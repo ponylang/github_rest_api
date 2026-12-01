@@ -512,7 +512,7 @@ primitive GetGistCommits
     let r =
       PaginatedResultReceiver[GistCommit](creds, p, plc)
 
-    LinkedJSONRequester(creds, url, r)
+    req.LinkedJSONRequester(creds, url, r)
     p
 
 primitive StarGist
@@ -626,7 +626,7 @@ primitive _GetPaginatedGists
     let r =
       PaginatedResultReceiver[Gist](creds, p, plc)
 
-    LinkedJSONRequester(creds, url, r)
+    req.LinkedJSONRequester(creds, url, r)
     p
 
 primitive GistJSONConverter is req.JSONConverter[Gist]

@@ -90,7 +90,12 @@ actor \nodoc\ Main is TestList
     test(_TestIssueListQueryParamsInclusionRule)
     test(_TestRepositoryGetIssuesSendsQuery)
     test(_TestRepositoryGetIssuesDefaultQuery)
+    test(_TestJSONRequesterSendsGitHubHeaders)
+    test(_TestNoContentRequesterSendsGitHubHeaders)
+    test(_TestCheckRequesterSendsGitHubHeaders)
+    test(_TestLinkedJSONRequesterSendsGitHubHeaders)
     req.QueryParamsTests.make().tests(test)
+    req.GitHubRequestHeadersTests.make().tests(test)
 
 class \nodoc\ _TestExtractPaginationLinksNoLinks is UnitTest
   fun name(): String =>

@@ -272,7 +272,7 @@ primitive GetRepositoryIssues
     let r =
       PaginatedResultReceiver[Issue](creds, p, plc)
 
-    LinkedJSONRequester(creds, url, r)
+    req.LinkedJSONRequester(creds, url, r)
     p
 
 primitive IssueJSONConverter is req.JSONConverter[Issue]
