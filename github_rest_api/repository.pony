@@ -361,27 +361,15 @@ class val Repository
     | let tpl: ut.URITemplate =>
       let u: String val =
         tpl.expand(ut.URITemplateVariables)
-      let params =
-        recover val
-          let p = Array[(String, String)]
-          p.push(("state", state))
-          p.push(("sort", sort.query_value()))
-          p.push((
-            "direction", direction.query_value()))
-          if labels.size() > 0 then
-            p.push(("labels", labels))
-          end
-          if since.size() > 0 then
-            p.push(("since", since))
-          end
-          match per_page
-          | let n: I64 =>
-            p.push(("per_page", n.string()))
-          end
-          p
-        end
       GetRepositoryIssues.by_url(
-        u + req.QueryParams(params), _creds)
+        u + _IssueListQueryParams(
+          where labels = labels,
+          state = state,
+          sort = sort,
+          direction = direction,
+          since = since,
+          per_page = per_page),
+        _creds)
     | let e: ut.URITemplateParseError =>
       Promise[(PaginatedList[Issue] | req.RequestError)]
         .> apply(

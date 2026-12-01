@@ -87,6 +87,9 @@ actor \nodoc\ Main is TestList
     test(_TestSearchPrevPageFollowsLink)
     test(_TestListNextPageFollowsLink)
     test(_TestListPrevPageFollowsLink)
+    test(_TestIssueListQueryParamsInclusionRule)
+    test(_TestRepositoryGetIssuesSendsQuery)
+    test(_TestRepositoryGetIssuesDefaultQuery)
     req.QueryParamsTests.make().tests(test)
 
 class \nodoc\ _TestExtractPaginationLinksNoLinks is UnitTest
