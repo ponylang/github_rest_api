@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file. This projec
 
 - Move `LinkedJSONRequester` and `LinkedResultReceiver` to the `request` package ([PR #163](https://github.com/ponylang/github_rest_api/pull/163))
 - Verify TLS certificates by default ([PR #165](https://github.com/ponylang/github_rest_api/pull/165))
+- Refuse redirects to a different origin ([PR #169](https://github.com/ponylang/github_rest_api/pull/169))
 
 ## [0.15.0] - 2026-11-06
 
