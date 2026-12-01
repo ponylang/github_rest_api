@@ -7,7 +7,11 @@ actor LinkedJSONRequester
   is http_client.HTTPClientConnectionActor
   """
   Issues an HTTP GET request and delivers the JSON response and the `Link`
-  header to a `LinkedResultReceiver`. Follows 301 and 307 redirects.
+  header to a `LinkedResultReceiver`. Follows a 301 or 307 redirect when its
+  `Location` is an absolute URL with the same origin (scheme, host, and port).
+  The requester does not follow a redirect to a different origin; the receiver
+  gets a failure with the redirect's status, an empty body, and a message that
+  names the other origin.
   """
   var _http: http_client.HTTPClientConnection =
     http_client.HTTPClientConnection.none()
@@ -17,6 +21,8 @@ actor LinkedJSONRequester
   let _receiver: LinkedResultReceiver
   var _request_path: String = ""
   var _redirected: Bool = false
+  var _reported: Bool = false
+  var _origin: http_client.Origin = http_client.Origin(true, "", "443")
   var _status: U16 = 0
   var _link_header: String = ""
 
@@ -43,11 +49,7 @@ actor LinkedJSONRequester
         | let q: String =>
           _request_path = _request_path + "?" + q
         end
-        let port =
-          match \exhaustive\ auth.port
-          | let p: U16 => p.string()
-          | None => "443"
-          end
+        _origin = _ConnectionOrigin(auth)
         let ctx =
           match \exhaustive\ _creds.ssl_ctx
           | let c: SSLContext val => c
@@ -59,7 +61,7 @@ actor LinkedJSONRequester
             _creds.auth,
             ctx,
             auth.host,
-            port,
+            _origin.port,
             this,
             config)
       else
@@ -90,7 +92,8 @@ actor LinkedJSONRequester
   fun ref on_response(response: http_client.Response val) =>
     """
     Records the status and the `Link` header. On a 301 or 307 response with a
-    `Location` header, starts a new request to that URL.
+    `Location` header: if the `Location` names a different origin, reports a
+    failure to the receiver; otherwise, starts a new request to that URL.
     """
     _status = response.status
     _link_header =
@@ -102,9 +105,17 @@ actor LinkedJSONRequester
     if (_status == 301) or (_status == 307) then
       match response.headers.get("location")
       | let loc: String =>
-        _redirected = true
         _http.close()
-        LinkedJSONRequester(_creds, loc, _receiver)
+        match \exhaustive\ _CrossOriginRedirect(_origin, loc)
+        | let target: http_client.Origin =>
+          _reported = true
+          _receiver.failure(
+            _status, "", "Refused redirect to a different origin: " +
+              target.string())
+        | None =>
+          _redirected = true
+          LinkedJSONRequester(_creds, loc, _receiver)
+        end
         return
       end
     end
@@ -116,7 +127,7 @@ actor LinkedJSONRequester
     _collector.add_chunk(data)
 
   fun ref on_response_complete() =>
-    if _redirected then return end
+    if _redirected or _reported then return end
     _http.close()
     try
       let response = _collector.build()?
@@ -160,6 +171,7 @@ actor LinkedJSONRequester
     _receiver.failure(0, "", consume msg)
 
   fun ref on_parse_error(err: http_client.ParseError) =>
+    if _redirected or _reported then return end
     _http.close()
     _receiver.failure(0, "", "HTTP parse error")
 

@@ -13,11 +13,14 @@ interface tag JSONRequesterResultReceiver
 
 actor JSONRequester is http_client.HTTPClientConnectionActor
   """
-  Issues an HTTP request that expects a JSON response. Supports GET (200),
-  POST (201), and PATCH (200) methods. GET requests follow 301/307 redirects
-  automatically. On success, the response body is parsed as JSON and delivered
-  to the receiver; on failure, the receiver gets the status code, raw response
-  body, and an error message.
+  Issues an HTTP request that expects a JSON response. Supports GET (200), POST
+  (201), and PATCH (200) methods. GET requests follow a 301 or 307 redirect
+  automatically when its `Location` is an absolute URL with the same origin
+  (scheme, host, and port). The requester does not follow a redirect to a
+  different origin; the receiver gets a failure with the redirect's status, an
+  empty body, and a message that names the other origin. On success, the
+  response body is parsed as JSON and delivered to the receiver; on failure, the
+  receiver gets the status code, raw response body, and an error message.
   """
   var _http: http_client.HTTPClientConnection = http_client.HTTPClientConnection.none()
   var _collector: http_client.ResponseCollector = http_client.ResponseCollector
@@ -28,6 +31,8 @@ actor JSONRequester is http_client.HTTPClientConnectionActor
   let _body: (String | None)
   var _request_path: String = ""
   var _redirected: Bool = false
+  var _reported: Bool = false
+  var _origin: http_client.Origin = http_client.Origin(true, "", "443")
   var _status: U16 = 0
 
   new get(creds: Credentials,
@@ -83,17 +88,14 @@ actor JSONRequester is http_client.HTTPClientConnectionActor
         match parsed.query
         | let q: String => _request_path = _request_path + "?" + q
         end
-        let port = match \exhaustive\ auth.port
-        | let p: U16 => p.string()
-        | None => "443"
-        end
+        _origin = _ConnectionOrigin(auth)
         let ctx = match \exhaustive\ _creds.ssl_ctx
         | let c: SSLContext val => c
         | None => SSLContextFactory()
         end
         let config = http_client.ClientConnectionConfig
         _http = http_client.HTTPClientConnection.ssl(
-          _creds.auth, ctx, auth.host, port, this, config)
+          _creds.auth, ctx, auth.host, _origin.port, this, config)
       else
         _fail("Unable to parse URL: " + url)
       end
@@ -127,9 +129,17 @@ actor JSONRequester is http_client.HTTPClientConnectionActor
     then
       match response.headers.get("location")
       | let loc: String =>
-        _redirected = true
         _http.close()
-        JSONRequester.get(_creds, loc, _receiver)
+        match \exhaustive\ _CrossOriginRedirect(_origin, loc)
+        | let target: http_client.Origin =>
+          _reported = true
+          _receiver.failure(
+            _status, "", "Refused redirect to a different origin: " +
+              target.string())
+        | None =>
+          _redirected = true
+          JSONRequester.get(_creds, loc, _receiver)
+        end
         return
       end
     end
@@ -140,7 +150,7 @@ actor JSONRequester is http_client.HTTPClientConnectionActor
     _collector.add_chunk(data)
 
   fun ref on_response_complete() =>
-    if _redirected then return end
+    if _redirected or _reported then return end
     _http.close()
     try
       let response = _collector.build()?
@@ -170,6 +180,7 @@ actor JSONRequester is http_client.HTTPClientConnectionActor
     _receiver.failure(0, "", consume msg)
 
   fun ref on_parse_error(err: http_client.ParseError) =>
+    if _redirected or _reported then return end
     _http.close()
     _receiver.failure(0, "", "HTTP parse error")
 
