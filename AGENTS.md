@@ -34,6 +34,7 @@ If you are running on an Anthropic model, use `claude-opus-4-6` for writing comm
 make ssl=libressl                       # build + run unit tests + build examples
 make unit-tests ssl=libressl            # unit tests only
 make test-one t=TestName ssl=libressl   # run a single test by name
+make integration-tests ssl=libressl     # tests against the real api.github.com (needs network; CI doesn't run them)
 make examples ssl=libressl              # build examples only
 make config=debug ssl=libressl          # debug build
 make lint                            # run pony-lint (no ssl= needed)

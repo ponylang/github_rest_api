@@ -7,9 +7,30 @@ class val Credentials
   Holds authentication context for GitHub API requests: a TCP connection
   authority, an optional personal access token, and an optional SSL context.
 
-  When `ssl_ctx` is provided, request actors use it instead of the default
-  `SSLContextFactory`. This allows callers to supply a custom SSL context
-  (e.g., one configured for self-signed certificates in tests).
+  When `ssl_ctx` is None, request actors use `SSLContextFactory`, which verifies
+  the server's certificate. When `ssl_ctx` is set, request actors use it
+  instead. For example, if the TLS library's default locations hold no usable
+  certificate authorities, load a CA bundle and keep verification on:
+
+  ```pony
+  let ctx =
+    try
+      recover val
+        SSLContext
+          .> set_client_verify(true)
+          .> set_authority(
+            FilePath(FileAuth(env.root), "/path/to/ca-bundle.pem"))?
+      end
+    else
+      // handle a bundle that fails to load
+      return
+    end
+  let creds = Credentials(TCPConnectAuth(env.root), token where ssl_ctx' = ctx)
+  ```
+
+  `set_client_verify(false)` turns verification off. Use such a context only
+  when you accept that anyone on the network path can read the token and change
+  the responses.
   """
   let auth: TCPConnectAuth
   let token: (String | None)

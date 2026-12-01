@@ -94,6 +94,11 @@ actor \nodoc\ Main is TestList
     test(_TestNoContentRequesterSendsGitHubHeaders)
     test(_TestCheckRequesterSendsGitHubHeaders)
     test(_TestLinkedJSONRequesterSendsGitHubHeaders)
+    test(_TestDefaultSSLJSONRequesterRejectsUntrustedCert)
+    test(_TestDefaultSSLNoContentRequesterRejectsUntrustedCert)
+    test(_TestDefaultSSLCheckRequesterRejectsUntrustedCert)
+    test(_TestDefaultSSLLinkedJSONRequesterRejectsUntrustedCert)
+    test(_TestDefaultSSLVerifiesGitHub)
     req.QueryParamsTests.make().tests(test)
     req.GitHubRequestHeadersTests.make().tests(test)
 
