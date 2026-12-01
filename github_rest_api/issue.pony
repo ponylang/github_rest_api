@@ -175,6 +175,41 @@ primitive GetIssue
     req.JSONRequester.get(creds, url, receiver)
     p
 
+primitive _IssueListQueryParams
+  """
+  Builds the query string for listing a repository's issues. The string
+  always has `state`, `sort` and `direction`. It has `labels` and `since`
+  only when they are not empty, and `per_page` only when it is an `I64`.
+  """
+  fun apply(
+    labels: String,
+    state: String,
+    sort: IssueSort,
+    direction: SortDirection,
+    since: String,
+    per_page: (I64 | None))
+    : String val
+  =>
+    let params =
+      recover val
+        let p = Array[(String, String)]
+        p.push(("state", state))
+        p.push(("sort", sort.query_value()))
+        p.push(("direction", direction.query_value()))
+        if labels.size() > 0 then
+          p.push(("labels", labels))
+        end
+        if since.size() > 0 then
+          p.push(("since", since))
+        end
+        match per_page
+        | let n: I64 =>
+          p.push(("per_page", n.string()))
+        end
+        p
+      end
+    req.QueryParams(params)
+
 primitive GetRepositoryIssues
   """
   Lists issues in a repository as a paginated list, optionally
@@ -203,27 +238,15 @@ primitive GetRepositoryIssues
         .> set("owner", owner)
         .> set("repo", repo)
       let u: String val = tpl.expand(vars)
-      let params =
-        recover val
-          let p = Array[(String, String)]
-          p.push(("state", state))
-          p.push(("sort", sort.query_value()))
-          p.push((
-            "direction", direction.query_value()))
-          if labels.size() > 0 then
-            p.push(("labels", labels))
-          end
-          if since.size() > 0 then
-            p.push(("since", since))
-          end
-          match per_page
-          | let n: I64 =>
-            p.push(("per_page", n.string()))
-          end
-          p
-        end
       by_url(
-        u + req.QueryParams(params), creds)
+        u + _IssueListQueryParams(
+          where labels = labels,
+          state = state,
+          sort = sort,
+          direction = direction,
+          since = since,
+          per_page = per_page),
+        creds)
     | let e: ut.URITemplateParseError =>
       Promise[
         (PaginatedList[Issue] | req.RequestError)
