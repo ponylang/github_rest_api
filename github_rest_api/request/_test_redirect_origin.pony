@@ -47,7 +47,7 @@ class \nodoc\ _TestCrossOriginRedirectDecision is UnitTest
     // Host case doesn't matter.
     h.assert_false(_TestIsCrossOrigin(origin, "https://API.GitHub.com/y"))
     // A different host or port is a different origin, and the result names it.
-    match _CrossOriginRedirect(origin, "https://evil.example/y")
+    match \exhaustive\ _CrossOriginRedirect(origin, "https://evil.example/y")
     | let target: http_client.Origin =>
       h.assert_eq[http_client.Origin](
         http_client.Origin(true, "evil.example", "443"), target)
