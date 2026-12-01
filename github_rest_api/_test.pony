@@ -99,8 +99,19 @@ actor \nodoc\ Main is TestList
     test(_TestDefaultSSLCheckRequesterRejectsUntrustedCert)
     test(_TestDefaultSSLLinkedJSONRequesterRejectsUntrustedCert)
     test(_TestDefaultSSLVerifiesGitHub)
+    test(_TestJSONRequesterRefusesCrossOriginRedirect)
+    test(_TestLinkedJSONRequesterRefusesCrossOriginRedirect)
+    test(_TestLinkedJSONRequesterFollowsSameOriginRedirect)
+    test(_TestJSONRequesterRefusesCrossSchemeRedirect)
+    test(_TestJSONRequesterRelativeRedirect)
+    test(_TestLinkedJSONRequesterRelativeRedirect)
+    test(_TestJSONRequesterRefusedRedirectIgnoresParseError)
+    test(_TestLinkedJSONRequesterRefusedRedirectIgnoresParseError)
+    test(_TestJSONRequesterFollowedRedirectIgnoresParseError)
+    test(_TestLinkedJSONRequesterFollowedRedirectIgnoresParseError)
     req.QueryParamsTests.make().tests(test)
     req.GitHubRequestHeadersTests.make().tests(test)
+    req.RedirectOriginTests.make().tests(test)
 
 class \nodoc\ _TestExtractPaginationLinksNoLinks is UnitTest
   fun name(): String =>

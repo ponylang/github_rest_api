@@ -1,0 +1,570 @@
+use "json"
+use "net"
+use "pony_test"
+use "time"
+use req = "request"
+
+actor \nodoc\ _TestOneJSONFailureReceiver
+  is (req.JSONRequesterResultReceiver & _TestGraceTarget)
+  """
+  Fails the test unless it gets exactly one callback: a failure with the given
+  status, an empty body, and the given message. It completes the test 300 ms
+  after the first callback, so a second callback in that window fails the test.
+  """
+  let _h: TestHelper
+  let _status: U16
+  let _message: String
+  let _timers: Timers = Timers
+  var _calls: USize = 0
+
+  new create(h: TestHelper, status: U16, message: String) =>
+    _h = h
+    _status = status
+    _message = message
+    h.dispose_when_done(_timers)
+
+  be success(json: JSONNav) =>
+    _h.fail("Expected a failure, got success")
+    _count()
+
+  be failure(status: U16, response_body: String, message: String) =>
+    _h.assert_eq[U16](_status, status)
+    _h.assert_eq[String]("", response_body)
+    _h.assert_eq[String](_message, message)
+    _count()
+
+  fun ref _count() =>
+    _calls = _calls + 1
+    if _calls == 1 then
+      _timers(Timer(_TestGraceNotify(this), 300_000_000))
+    end
+
+  be _grace_over() =>
+    _h.assert_eq[USize](1, _calls)
+    _h.complete(_calls == 1)
+
+actor \nodoc\ _TestOneLinkedFailureReceiver
+  is (req.LinkedResultReceiver & _TestGraceTarget)
+  """
+  Fails the test unless it gets exactly one callback: a failure with the given
+  status, an empty body, and the given message. It completes the test 300 ms
+  after the first callback, so a second callback in that window fails the test.
+  """
+  let _h: TestHelper
+  let _status: U16
+  let _message: String
+  let _timers: Timers = Timers
+  var _calls: USize = 0
+
+  new create(h: TestHelper, status: U16, message: String) =>
+    _h = h
+    _status = status
+    _message = message
+    h.dispose_when_done(_timers)
+
+  be success(json: JSONNav, link_header: String) =>
+    _h.fail("Expected a failure, got success")
+    _count()
+
+  be failure(status: U16, response_body: String, message: String) =>
+    _h.assert_eq[U16](_status, status)
+    _h.assert_eq[String]("", response_body)
+    _h.assert_eq[String](_message, message)
+    _count()
+
+  fun ref _count() =>
+    _calls = _calls + 1
+    if _calls == 1 then
+      _timers(Timer(_TestGraceNotify(this), 300_000_000))
+    end
+
+  be _grace_over() =>
+    _h.assert_eq[USize](1, _calls)
+    _h.complete(_calls == 1)
+
+primitive \nodoc\ _TestRedirectResponse
+  """
+  A redirect with an empty body. With no body, the connection calls
+  `on_response_complete` right after `on_response`, so a requester that keeps
+  going after it refuses the redirect sends the receiver a second callback.
+  """
+  fun apply(status: String, location: String): String =>
+    "HTTP/1.1 " + status + "\r\n" +
+      "Location: " + location + "\r\n" +
+      "Content-Length: 0\r\n" +
+      "\r\n"
+
+primitive \nodoc\ _TestOtherOriginResponder
+  """
+  The responder for a server that a refused redirect points at. Any request it
+  receives means the requester followed the redirect, so it fails the test.
+  """
+  fun apply(h: TestHelper): _Responder =>
+    {(request: String)(h): String =>
+      h.fail("A request reached the other origin: " + request)
+      let body = """{"status":"followed"}"""
+      "HTTP/1.1 200 OK\r\n" +
+        "Content-Length: " + body.size().string() + "\r\n" +
+        "\r\n" +
+        body
+    } val
+
+class \nodoc\ _TestJSONRequesterRefusesCrossOriginRedirect is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/get-redirect-cross-origin"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let url = _TestURL(host, "48129", "/start")
+    let location = _TestURL(host, "48130", "/x")
+    let target: String val = "https://" + host + ":48130"
+    let creds =
+      req.Credentials(
+        TCPConnectAuth(h.env.root)
+        where token' = "ghp_secret", ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneJSONFailureReceiver(
+        h, 307, "Refused redirect to a different origin: " + target)
+    let responder: _Responder =
+      {(request: String)(location): String =>
+        _TestRedirectResponse("307 Temporary Redirect", location)
+      } val
+    let other =
+      _MockHTTPListener(
+        h,
+        "48130",
+        sslctx,
+        _TestOtherOriginResponder(h),
+        {()(h, sslctx, responder, creds, url, receiver) =>
+          let first =
+            _MockHTTPListener(
+              h,
+              "48129",
+              sslctx,
+              responder,
+              {()(creds, url, receiver) =>
+                req.JSONRequester.get(creds, url, receiver)
+              } val)
+          h.dispose_when_done(first)
+        } val)
+    h.dispose_when_done(other)
+
+class \nodoc\ _TestLinkedJSONRequesterRefusesCrossOriginRedirect is UnitTest
+  fun name(): String =>
+    "request-actors/linked-requester/redirect-cross-origin"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let url = _TestURL(host, "48131", "/start")
+    let location = _TestURL(host, "48132", "/x")
+    let target: String val = "https://" + host + ":48132"
+    let creds =
+      req.Credentials(
+        TCPConnectAuth(h.env.root)
+        where token' = "ghp_secret", ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneLinkedFailureReceiver(
+        h, 301, "Refused redirect to a different origin: " + target)
+    let responder: _Responder =
+      {(request: String)(location): String =>
+        _TestRedirectResponse("301 Moved Permanently", location)
+      } val
+    let other =
+      _MockHTTPListener(
+        h,
+        "48132",
+        sslctx,
+        _TestOtherOriginResponder(h),
+        {()(h, sslctx, responder, creds, url, receiver) =>
+          let first =
+            _MockHTTPListener(
+              h,
+              "48131",
+              sslctx,
+              responder,
+              {()(creds, url, receiver) =>
+                req.LinkedJSONRequester(creds, url, receiver)
+              } val)
+          h.dispose_when_done(first)
+        } val)
+    h.dispose_when_done(other)
+
+class \nodoc\ _TestLinkedJSONRequesterFollowsSameOriginRedirect is UnitTest
+  fun name(): String =>
+    "request-actors/linked-requester/redirect-same-origin"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let port: String = "48133"
+    let url = _TestURL(host, port, "/original")
+    let location = _TestURL(host, port, "/redirected")
+    let link: String val =
+      "<" + _TestURL(host, port, "/redirected?page=2") + ">; rel=\"next\""
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestLinkedSuccessReceiver(h, "status", "redirected", link)
+    let responder: _Responder =
+      {(request: String)(location, link): String =>
+        if request.contains("GET /redirected") then
+          let body = """{"status":"redirected"}"""
+          "HTTP/1.1 200 OK\r\n" +
+            "Content-Length: " + body.size().string() + "\r\n" +
+            "Link: " + link + "\r\n" +
+            "\r\n" +
+            body
+        else
+          _TestRedirectResponse("301 Moved Permanently", location)
+        end
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.LinkedJSONRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestJSONRequesterRefusesCrossSchemeRedirect is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/get-redirect-cross-scheme"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let port: String = "48134"
+    let url = _TestURL(host, port, "/original")
+    let location: String val = "http://" + host + ":" + port + "/x"
+    let target: String val = "http://" + host + ":" + port
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneJSONFailureReceiver(
+        h, 307, "Refused redirect to a different origin: " + target)
+    let responder: _Responder =
+      {(request: String)(h, location): String =>
+        if request.contains("GET /x") then
+          h.fail("The requester followed a redirect to a different scheme")
+          let body = """{"status":"followed"}"""
+          "HTTP/1.1 200 OK\r\n" +
+            "Content-Length: " + body.size().string() + "\r\n" +
+            "\r\n" +
+            body
+        else
+          _TestRedirectResponse("307 Temporary Redirect", location)
+        end
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.get(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestJSONRequesterRelativeRedirect is UnitTest
+  """
+  A Location with no authority is not a cross-origin redirect. The requester
+  follows it, and the follow-up request fails because the URL has no authority.
+  """
+  fun name(): String =>
+    "request-actors/json-requester/get-redirect-relative-location"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48135"
+    let url = _TestURL(_TestHost(), port, "/original")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneJSONFailureReceiver(h, 0, "Unable to parse URL: /elsewhere")
+    let responder: _Responder =
+      {(request: String): String =>
+        _TestRedirectResponse("307 Temporary Redirect", "/elsewhere")
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.get(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestLinkedJSONRequesterRelativeRedirect is UnitTest
+  """
+  A Location with no authority is not a cross-origin redirect. The requester
+  follows it, and the follow-up request fails because the URL has no authority.
+  """
+  fun name(): String =>
+    "request-actors/linked-requester/redirect-relative-location"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48136"
+    let url = _TestURL(_TestHost(), port, "/original")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneLinkedFailureReceiver(h, 0, "Unable to parse URL: /elsewhere")
+    let responder: _Responder =
+      {(request: String): String =>
+        _TestRedirectResponse("301 Moved Permanently", "/elsewhere")
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.LinkedJSONRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+primitive \nodoc\ _TestOversizedRedirectResponse
+  """
+  A redirect that declares a body larger than the connection accepts. The
+  connection reports a parse error for it after `on_response`, so a requester
+  that keeps going after it refuses the redirect sends the receiver a second
+  callback.
+  """
+  fun apply(status: String, location: String): String =>
+    "HTTP/1.1 " + status + "\r\n" +
+      "Location: " + location + "\r\n" +
+      "Content-Length: 99999999\r\n" +
+      "\r\n"
+
+class \nodoc\ _TestJSONRequesterRefusedRedirectIgnoresParseError is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/get-redirect-cross-origin-oversized"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let url = _TestURL(host, "48137", "/start")
+    let location = _TestURL(host, "48139", "/x")
+    let target: String val = "https://" + host + ":48139"
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneJSONFailureReceiver(
+        h, 307, "Refused redirect to a different origin: " + target)
+    let responder: _Responder =
+      {(request: String)(location): String =>
+        _TestOversizedRedirectResponse("307 Temporary Redirect", location)
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        "48137",
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.get(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestLinkedJSONRequesterRefusedRedirectIgnoresParseError
+  is UnitTest
+  fun name(): String =>
+    "request-actors/linked-requester/redirect-cross-origin-oversized"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let url = _TestURL(host, "48138", "/start")
+    let location = _TestURL(host, "48139", "/x")
+    let target: String val = "https://" + host + ":48139"
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneLinkedFailureReceiver(
+        h, 301, "Refused redirect to a different origin: " + target)
+    let responder: _Responder =
+      {(request: String)(location): String =>
+        _TestOversizedRedirectResponse("301 Moved Permanently", location)
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        "48138",
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.LinkedJSONRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+actor \nodoc\ _TestOneJSONSuccessReceiver
+  is (req.JSONRequesterResultReceiver & _TestGraceTarget)
+  """
+  Fails the test unless it gets exactly one callback: a success whose JSON has
+  `key` set to `value`. It completes the test 300 ms after the first callback,
+  so a second callback in that window fails the test.
+  """
+  let _h: TestHelper
+  let _key: String
+  let _value: String
+  let _timers: Timers = Timers
+  var _calls: USize = 0
+
+  new create(h: TestHelper, key: String, value: String) =>
+    _h = h
+    _key = key
+    _value = value
+    h.dispose_when_done(_timers)
+
+  be success(json: JSONNav) =>
+    try
+      _h.assert_eq[String](_value, json(_key).as_string()?)
+    else
+      _h.fail("The JSON has no string at " + _key)
+    end
+    _count()
+
+  be failure(status: U16, response_body: String, message: String) =>
+    _h.fail(
+      "Expected success, got failure: status=" + status.string() +
+        " body=" + response_body + " msg=" + message)
+    _count()
+
+  fun ref _count() =>
+    _calls = _calls + 1
+    if _calls == 1 then
+      _timers(Timer(_TestGraceNotify(this), 300_000_000))
+    end
+
+  be _grace_over() =>
+    _h.assert_eq[USize](1, _calls)
+    _h.complete(_calls == 1)
+
+actor \nodoc\ _TestOneLinkedSuccessReceiver
+  is (req.LinkedResultReceiver & _TestGraceTarget)
+  """
+  Fails the test unless it gets exactly one callback: a success whose JSON has
+  `key` set to `value`. It completes the test 300 ms after the first callback,
+  so a second callback in that window fails the test.
+  """
+  let _h: TestHelper
+  let _key: String
+  let _value: String
+  let _timers: Timers = Timers
+  var _calls: USize = 0
+
+  new create(h: TestHelper, key: String, value: String) =>
+    _h = h
+    _key = key
+    _value = value
+    h.dispose_when_done(_timers)
+
+  be success(json: JSONNav, link_header: String) =>
+    try
+      _h.assert_eq[String](_value, json(_key).as_string()?)
+    else
+      _h.fail("The JSON has no string at " + _key)
+    end
+    _count()
+
+  be failure(status: U16, response_body: String, message: String) =>
+    _h.fail(
+      "Expected success, got failure: status=" + status.string() +
+        " body=" + response_body + " msg=" + message)
+    _count()
+
+  fun ref _count() =>
+    _calls = _calls + 1
+    if _calls == 1 then
+      _timers(Timer(_TestGraceNotify(this), 300_000_000))
+    end
+
+  be _grace_over() =>
+    _h.assert_eq[USize](1, _calls)
+    _h.complete(_calls == 1)
+
+primitive \nodoc\ _TestFollowedOversizedResponder
+  """
+  A server that answers `/start` with an oversized same-origin redirect to
+  `/x`, and `/x` with a 200 JSON body.
+  """
+  fun apply(status: String, location: String): _Responder =>
+    {(request: String)(status, location): String =>
+      if request.contains("GET /x") then
+        let body = """{"status":"followed"}"""
+        "HTTP/1.1 200 OK\r\n" +
+          "Content-Length: " + body.size().string() + "\r\n" +
+          "\r\n" +
+          body
+      else
+        _TestOversizedRedirectResponse(status, location)
+      end
+    } val
+
+class \nodoc\ _TestJSONRequesterFollowedRedirectIgnoresParseError is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/get-redirect-same-origin-oversized"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let port: String = "48140"
+    let url = _TestURL(host, port, "/start")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneJSONSuccessReceiver(h, "status", "followed")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        _TestFollowedOversizedResponder(
+          "307 Temporary Redirect", _TestURL(host, port, "/x")),
+        {()(creds, url, receiver) =>
+          req.JSONRequester.get(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestLinkedJSONRequesterFollowedRedirectIgnoresParseError
+  is UnitTest
+  fun name(): String =>
+    "request-actors/linked-requester/redirect-same-origin-oversized"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let port: String = "48141"
+    let url = _TestURL(host, port, "/start")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneLinkedSuccessReceiver(h, "status", "followed")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        _TestFollowedOversizedResponder(
+          "301 Moved Permanently", _TestURL(host, port, "/x")),
+        {()(creds, url, receiver) =>
+          req.LinkedJSONRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
