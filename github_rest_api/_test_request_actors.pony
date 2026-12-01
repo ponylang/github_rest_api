@@ -170,7 +170,7 @@ actor \nodoc\ _TestCheckFailureReceiver is req.CheckResultReceiver
     _h.assert_eq[String](_expected_body, response_body)
     _h.complete(true)
 
-actor \nodoc\ _TestLinkedSuccessReceiver is LinkedResultReceiver
+actor \nodoc\ _TestLinkedSuccessReceiver is req.LinkedResultReceiver
   let _h: TestHelper
   let _expected_key: String
   let _expected_value: String
@@ -209,7 +209,7 @@ actor \nodoc\ _TestLinkedSuccessReceiver is LinkedResultReceiver
         " msg=" + message)
     _h.complete(false)
 
-actor \nodoc\ _TestLinkedFailureReceiver is LinkedResultReceiver
+actor \nodoc\ _TestLinkedFailureReceiver is req.LinkedResultReceiver
   let _h: TestHelper
   let _expected_status: U16
   let _expected_body: String
@@ -638,7 +638,7 @@ class \nodoc\ _TestLinkedWithLink is UnitTest
         sslctx,
         responder,
         {()(creds, url, receiver) =>
-          LinkedJSONRequester(creds, url, receiver)
+          req.LinkedJSONRequester(creds, url, receiver)
         } val)
     h.dispose_when_done(listener)
 
@@ -675,7 +675,7 @@ class \nodoc\ _TestLinkedNoLink is UnitTest
         sslctx,
         responder,
         {()(creds, url, receiver) =>
-          LinkedJSONRequester(creds, url, receiver)
+          req.LinkedJSONRequester(creds, url, receiver)
         } val)
     h.dispose_when_done(listener)
 
@@ -712,7 +712,7 @@ class \nodoc\ _TestLinkedFailure is UnitTest
         sslctx,
         responder,
         {()(creds, url, receiver) =>
-          LinkedJSONRequester(creds, url, receiver)
+          req.LinkedJSONRequester(creds, url, receiver)
         } val)
     h.dispose_when_done(listener)
 

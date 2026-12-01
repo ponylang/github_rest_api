@@ -255,7 +255,7 @@ class \nodoc\ _TestSearchNextPageFollowsLink is UnitTest
         sslctx,
         responder,
         {()(creds, page1_url, receiver) =>
-          LinkedJSONRequester(
+          req.LinkedJSONRequester(
             creds, page1_url, receiver)
         } val)
     h.dispose_when_done(listener)
@@ -376,7 +376,7 @@ class \nodoc\ _TestSearchPrevPageFollowsLink is UnitTest
         sslctx,
         responder,
         {()(creds, page2_url, receiver) =>
-          LinkedJSONRequester(
+          req.LinkedJSONRequester(
             creds, page2_url, receiver)
         } val)
     h.dispose_when_done(listener)
@@ -495,7 +495,7 @@ class \nodoc\ _TestListNextPageFollowsLink is UnitTest
         sslctx,
         responder,
         {()(creds, page1_url, receiver) =>
-          LinkedJSONRequester(
+          req.LinkedJSONRequester(
             creds, page1_url, receiver)
         } val)
     h.dispose_when_done(listener)
@@ -614,7 +614,7 @@ class \nodoc\ _TestListPrevPageFollowsLink is UnitTest
         sslctx,
         responder,
         {()(creds, page2_url, receiver) =>
-          LinkedJSONRequester(
+          req.LinkedJSONRequester(
             creds, page2_url, receiver)
         } val)
     h.dispose_when_done(listener)

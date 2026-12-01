@@ -125,7 +125,7 @@ primitive GetGistComments
     let r =
       PaginatedResultReceiver[GistComment](creds, p, plc)
 
-    LinkedJSONRequester(creds, url, r)
+    req.LinkedJSONRequester(creds, url, r)
     p
 
 primitive CreateGistComment

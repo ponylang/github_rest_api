@@ -486,7 +486,7 @@ primitive GetRepositoryLabels
     let r =
       PaginatedResultReceiver[Label](creds, p, plc)
 
-    LinkedJSONRequester(creds, url, r)
+    req.LinkedJSONRequester(creds, url, r)
     p
 
 primitive GetOrganizationRepositories
@@ -536,7 +536,7 @@ primitive GetOrganizationRepositories
     let r =
       PaginatedResultReceiver[Repository](creds, p, plc)
 
-    LinkedJSONRequester(creds, url, r)
+    req.LinkedJSONRequester(creds, url, r)
     p
 
 primitive RepositoryJSONConverter

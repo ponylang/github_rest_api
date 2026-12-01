@@ -86,14 +86,7 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
     _http
 
   fun ref on_connected() =>
-    let hdrs = recover trn http_client.Headers end
-    hdrs.set("User-Agent", "Pony GitHub Rest API Client")
-    hdrs.set("Accept", "application/vnd.github.v3+json")
-    match _creds.token
-    | let t: String =>
-      (let n, let v) = http_client.BearerAuth(t)
-      hdrs.set(n, v)
-    end
+    let hdrs = _GitHubRequestHeaders(_creds)
     let request = http_client.HTTPRequest(
       http_client.GET,
       _request_path,

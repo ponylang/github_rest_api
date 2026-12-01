@@ -31,7 +31,7 @@ primitive SearchIssues
             recover val [("q", query)] end)
       end
 
-    LinkedJSONRequester(creds, url, r)
+    req.LinkedJSONRequester(creds, url, r)
 
     p
 
@@ -105,7 +105,7 @@ class val SearchResults[A: Any val]
       Promise[(SearchResults[A] | req.RequestError)]
     let r =
       SearchResultReceiver[A](_creds, p, _converter)
-    LinkedJSONRequester(_creds, link, r)
+    req.LinkedJSONRequester(_creds, link, r)
     p
 
 class val PaginatedSearchJSONConverter[A: Any val]

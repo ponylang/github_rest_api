@@ -9,9 +9,11 @@ All notable changes to this project will be documented in this file. This projec
 
 ### Added
 
+- Send the GitHub REST API version with every request ([PR #163](https://github.com/ponylang/github_rest_api/pull/163))
 
 ### Changed
 
+- Move `LinkedJSONRequester` and `LinkedResultReceiver` to the `request` package ([PR #163](https://github.com/ponylang/github_rest_api/pull/163))
 
 ## [0.15.0] - 2026-11-06
 
