@@ -92,6 +92,8 @@ actor \nodoc\ Main is TestList
     test(_TestListNextPageFollowsLink)
     test(_TestListPrevPageFollowsLink)
     test(_TestIssueListQueryParamsInclusionRule)
+    test(_TestPerPageValidValues)
+    test(_TestPerPageInvalidValues)
     test(_TestRepositoryGetIssuesSendsQuery)
     test(_TestRepositoryGetIssuesDefaultQuery)
     test(_TestJSONRequesterSendsGitHubHeaders)

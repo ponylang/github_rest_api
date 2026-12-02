@@ -5,6 +5,41 @@ use ut = "uri/template"
 
 type IssueOrError is (Issue | req.RequestError)
 
+primitive StateOpen
+  """
+  Filter to open issues.
+  """
+  fun query_value(): String val =>
+    """
+    Returns the query parameter value for this issue state.
+    """
+    "open"
+
+primitive StateClosed
+  """
+  Filter to closed issues.
+  """
+  fun query_value(): String val =>
+    """
+    Returns the query parameter value for this issue state.
+    """
+    "closed"
+
+primitive StateAll
+  """
+  Include both open and closed issues.
+  """
+  fun query_value(): String val =>
+    """
+    Returns the query parameter value for this issue state.
+    """
+    "all"
+
+type IssueState is (StateOpen | StateClosed | StateAll)
+  """
+  Controls which issue states are returned when listing repository issues.
+  """
+
 primitive SortByCreated
   """
   Sort issues by creation time.
@@ -177,23 +212,23 @@ primitive GetIssue
 
 primitive _IssueListQueryParams
   """
-  Builds the query string for listing a repository's issues. The string
-  always has `state`, `sort` and `direction`. It has `labels` and `since`
-  only when they are not empty, and `per_page` only when it is an `I64`.
+  Builds the query string for listing a repository's issues. The string always
+  has `state`, `sort`, and `direction`. It has `labels` and `since` only when
+  they are not empty, and `per_page` only when `per_page` is a `PerPage`.
   """
   fun apply(
     labels: String,
-    state: String,
+    state: IssueState,
     sort: IssueSort,
     direction: SortDirection,
     since: String,
-    per_page: (I64 | None))
+    per_page: (PerPage | None))
     : String val
   =>
     let params =
       recover val
         let p = Array[(String, String)]
-        p.push(("state", state))
+        p.push(("state", state.query_value()))
         p.push(("sort", sort.query_value()))
         p.push(("direction", direction.query_value()))
         if labels.size() > 0 then
@@ -202,9 +237,10 @@ primitive _IssueListQueryParams
         if since.size() > 0 then
           p.push(("since", since))
         end
-        match per_page
-        | let n: I64 =>
-          p.push(("per_page", n.string()))
+        match \exhaustive\ per_page
+        | let n: PerPage =>
+          p.push(("per_page", n().string()))
+        | None => None
         end
         p
       end
@@ -219,11 +255,11 @@ primitive GetRepositoryIssues
     repo: String,
     creds: req.Credentials,
     labels: String = "",
-    state: String = "open",
+    state: IssueState = StateOpen,
     sort: IssueSort = SortByCreated,
     direction: SortDirection = SortDescending,
     since: String = "",
-    per_page: (I64 | None) = None
+    per_page: (PerPage | None) = None
   ): Promise[(PaginatedList[Issue] | req.RequestError)]
   =>
     """
@@ -233,12 +269,7 @@ primitive GetRepositoryIssues
     when it has all listed labels. When `labels` is empty,
     `GetRepositoryIssues` omits the filter.
 
-    `state` filters issues by state. `GetRepositoryIssues` sends `state`
-    unchanged, including an empty string. GitHub accepts `"open"`, `"closed"`,
-    or `"all"`. For any other value, GitHub responds with status 422. In that
-    case, `GetRepositoryIssues` fulfills the returned promise with a
-    `RequestError` that has `status` 422 and GitHub's response in
-    `response_body`.
+    `state` filters issues by state: `StateOpen`, `StateClosed`, or `StateAll`.
 
     `sort` orders results by creation time, update time, or comment count.
     `direction` orders results ascending or descending.
@@ -250,10 +281,8 @@ primitive GetRepositoryIssues
     promise with a `RequestError` that has `status` 422 and GitHub's response
     in `response_body`.
 
-    `per_page` sets the page size. When `per_page` is `None`, GitHub uses its
-    default of 30. GitHub documents a maximum of 100 and leaves behavior for
-    other values undocumented. `GetRepositoryIssues` sends any `I64` unchanged
-    without checking its value.
+    `per_page` sets the page size from 1 to 100 (construct with `MakePerPage`).
+    When `per_page` is `None`, GitHub uses its default of 30.
     """
     match \exhaustive\ ut.URITemplateParse(
       "https://api.github.com/repos" +

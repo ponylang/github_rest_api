@@ -340,11 +340,11 @@ class val Repository
 
   fun get_issues(
     labels: String = "",
-    state: String = "open",
+    state: IssueState = StateOpen,
     sort: IssueSort = SortByCreated,
     direction: SortDirection = SortDescending,
     since: String = "",
-    per_page: (I64 | None) = None)
+    per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Issue] | req.RequestError)]
   =>
     """
@@ -354,11 +354,7 @@ class val Repository
     when it has all listed labels. When `labels` is empty, `get_issues` omits
     the filter.
 
-    `state` filters issues by state. `get_issues` sends `state` unchanged,
-    including an empty string. GitHub accepts `"open"`, `"closed"`, or `"all"`.
-    For any other value, GitHub responds with status 422. In that case,
-    `get_issues` fulfills the returned promise with a `RequestError` that has
-    `status` 422 and GitHub's response in `response_body`.
+    `state` filters issues by state: `StateOpen`, `StateClosed`, or `StateAll`.
 
     `sort` orders results by creation time, update time, or comment count.
     `direction` orders results ascending or descending.
@@ -370,10 +366,8 @@ class val Repository
     `RequestError` that has `status` 422 and GitHub's response in
     `response_body`.
 
-    `per_page` sets the page size. When `per_page` is `None`, GitHub uses its
-    default of 30. GitHub documents a maximum of 100 and leaves behavior for
-    other values undocumented. `get_issues` sends any `I64` unchanged without
-    checking its value.
+    `per_page` sets the page size from 1 to 100 (construct with `MakePerPage`).
+    When `per_page` is `None`, GitHub uses its default of 30.
     """
     match \exhaustive\ ut.URITemplateParse(issues_url)
     | let tpl: ut.URITemplate =>
