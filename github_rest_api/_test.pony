@@ -100,6 +100,7 @@ actor \nodoc\ Main is TestList
     test(_TestDefaultSSLNoContentRequesterRejectsUntrustedCert)
     test(_TestDefaultSSLCheckRequesterRejectsUntrustedCert)
     test(_TestDefaultSSLLinkedJSONRequesterRejectsUntrustedCert)
+    test(_TestDefaultSSLSharedAcrossConcurrentRequests)
     test(_TestDefaultSSLVerifiesGitHub)
     test(_TestJSONRequesterRefusesCrossOriginRedirect)
     test(_TestLinkedJSONRequesterRefusesCrossOriginRedirect)
@@ -116,6 +117,7 @@ actor \nodoc\ Main is TestList
     req.GitHubRequestHeadersTests.make().tests(test)
     req.RedirectOriginTests.make().tests(test)
     req.OpenConnectionTests.tests(test)
+    req.CredentialsTests.tests(test)
 
 class \nodoc\ _TestExtractPaginationLinksNoLinks is UnitTest
   fun name(): String =>

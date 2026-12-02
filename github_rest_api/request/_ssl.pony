@@ -2,10 +2,10 @@ use "net"
 
 primitive SSLContextFactory
   """
-  Creates the SSL context that request actors use when `Credentials.ssl_ctx` is
-  None. The context always verifies the server's certificate chain and hostname.
-  It trusts the certificate authorities in the Windows root store on Windows,
-  and in the TLS library's default locations on other platforms.
+  Creates the default SSL context that `Credentials` loads when `ssl_ctx` is
+  None. The context always verifies the server's certificate chain and
+  hostname. It trusts the certificate authorities in the Windows root store on
+  Windows, and in the TLS library's default locations on other platforms.
 
   If those hold no usable certificate authorities, verification fails and each
   request fails with `SSL handshake failed`. The context never falls back to an

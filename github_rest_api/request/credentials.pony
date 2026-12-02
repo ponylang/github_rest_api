@@ -4,13 +4,19 @@ use "promises"
 
 class val Credentials
   """
-  Holds authentication context for GitHub API requests: a TCP connection
-  authority, an optional personal access token, and an optional SSL context.
+  Authentication context for GitHub API requests: a TCP connection authority,
+  an optional personal access token, and an optional SSL context.
 
-  When `ssl_ctx` is None, request actors use `SSLContextFactory`, which verifies
-  the server's certificate. When `ssl_ctx` is set, request actors use it
-  instead. For example, if the TLS library's default locations hold no usable
-  certificate authorities, load a CA bundle and keep verification on:
+  When `ssl_ctx` is None, creating a `Credentials` loads the default
+  `SSLContext` (see `SSLContextFactory`) once on the creating actor, trusting
+  the system certificate authorities. Request actors reuse that `SSLContext`
+  for every request that uses this `Credentials`, including requests through
+  models fetched with this `Credentials`. Later changes to the system
+  certificate authorities do not affect an existing `Credentials`; create a new
+  `Credentials` to reload the certificate authorities. When `ssl_ctx` is set,
+  request actors use it instead. For example, if the TLS library's default
+  locations hold no usable certificate authorities, load a CA bundle and keep
+  verification on:
 
   ```pony
   let ctx =
@@ -35,6 +41,7 @@ class val Credentials
   let auth: TCPConnectAuth
   let token: (String | None)
   let ssl_ctx: (SSLContext val | None)
+  let _effective_ssl_ctx: SSLContext val
 
   new val create(auth': TCPConnectAuth,
     token': (String | None) = None,
@@ -43,6 +50,14 @@ class val Credentials
     auth = auth'
     token = token'
     ssl_ctx = ssl_ctx'
+    _effective_ssl_ctx =
+      match \exhaustive\ ssl_ctx'
+      | let ctx: SSLContext val => ctx
+      | None => SSLContextFactory()
+      end
+
+  fun _resolved_ssl_ctx(): SSLContext val =>
+    _effective_ssl_ctx
 
 actor ResultReceiver[A: Any val]
   """

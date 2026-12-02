@@ -172,6 +172,64 @@ class \nodoc\ _TestDefaultSSLLinkedJSONRequesterRejectsUntrustedCert is UnitTest
         } val)
     h.dispose_when_done(listener)
 
+actor \nodoc\ _TestSSLRejectedMultiJSONReceiver
+  is req.JSONRequesterResultReceiver
+  let _h: TestHelper
+  let _expected: USize
+  var _failures: USize = 0
+
+  new create(h: TestHelper, expected: USize) =>
+    _h = h
+    _expected = expected
+
+  be success(json: JSONNav) =>
+    _h.fail("Expected an SSL handshake failure, got success")
+    _h.complete(false)
+
+  be failure(status: U16, response_body: String, message: String) =>
+    _h.assert_eq[U16](0, status)
+    _h.assert_eq[String]("", response_body)
+    _h.assert_eq[String]("SSL handshake failed", message)
+    _failures = _failures + 1
+    if _failures == _expected then
+      _h.complete(true)
+    end
+
+class \nodoc\ _TestDefaultSSLSharedAcrossConcurrentRequests is UnitTest
+  fun name(): String =>
+    "request-actors/default-ssl/shared-across-concurrent-requests"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48142"
+    let url = _TestURL(_TestHost(), port, "/tls")
+    let creds = req.Credentials(TCPConnectAuth(h.env.root), "test-token")
+    let count: USize = 4
+    let receiver = _TestSSLRejectedMultiJSONReceiver(h, count)
+    let body = """{"greeting":"hello"}"""
+    let responder =
+      _TestUnverifiedRequestResponder(
+        h,
+        "HTTP/1.1 200 OK\r\n" +
+          "Content-Length: " + body.size().string() + "\r\n" +
+          "\r\n" +
+          body)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver, count) =>
+          var i: USize = 0
+          while i < count do
+            req.JSONRequester.get(creds, url, receiver)
+            i = i + 1
+          end
+        } val)
+    h.dispose_when_done(listener)
+
 class \nodoc\ _TestDefaultSSLVerifiesGitHub is UnitTest
   """
   Sends a request to the real api.github.com with the default SSL context.
