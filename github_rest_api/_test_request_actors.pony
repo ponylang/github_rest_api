@@ -221,15 +221,18 @@ actor \nodoc\ _TestLinkedFailureReceiver is req.LinkedResultReceiver
   let _h: TestHelper
   let _expected_status: U16
   let _expected_body: String
+  let _expected_message: String
 
   new create(
     h: TestHelper,
     expected_status: U16,
-    expected_body: String)
+    expected_body: String,
+    expected_message: String = "")
   =>
     _h = h
     _expected_status = expected_status
     _expected_body = expected_body
+    _expected_message = expected_message
 
   be success(json: JSONNav, link_header: String) =>
     _h.fail("Expected failure, got success")
@@ -242,6 +245,7 @@ actor \nodoc\ _TestLinkedFailureReceiver is req.LinkedResultReceiver
   =>
     _h.assert_eq[U16](_expected_status, status)
     _h.assert_eq[String](_expected_body, response_body)
+    _h.assert_eq[String](_expected_message, message)
     _h.complete(true)
 
 // --- Test classes ---
@@ -839,6 +843,51 @@ class \nodoc\ iso _TestCheckRequesterInvalidURL is UnitTest
     let receiver =
       _TestCheckFailureReceiver(h, 0, "", "Unable to parse URL: /no-authority")
     req.CheckRequester(creds, "/no-authority", receiver)
+
+class \nodoc\ iso _TestJSONRequesterRejectsControlCharsURL is UnitTest
+  fun name(): String => "request-actors/json-requester/rejects-control-chars"
+
+  fun ref apply(h: TestHelper) =>
+    h.long_test(5_000_000_000)
+    let url = _TestURL(_TestHost(), "1", "/a\r\nX-Injected: 1")
+    let creds = req.Credentials(TCPConnectAuth(h.env.root))
+    let receiver =
+      _TestJSONFailureReceiver(h, 0, "", "Unable to parse URL: " + url)
+    req.JSONRequester.get(creds, url, receiver)
+
+class \nodoc\ iso _TestLinkedRequesterRejectsControlCharsURL is UnitTest
+  fun name(): String => "request-actors/linked-requester/rejects-control-chars"
+
+  fun ref apply(h: TestHelper) =>
+    h.long_test(5_000_000_000)
+    let url = _TestURL(_TestHost(), "1", "/a\r\nX-Injected: 1")
+    let creds = req.Credentials(TCPConnectAuth(h.env.root))
+    let receiver =
+      _TestLinkedFailureReceiver(h, 0, "", "Unable to parse URL: " + url)
+    req.LinkedJSONRequester(creds, url, receiver)
+
+class \nodoc\ iso _TestNoContentRequesterRejectsControlCharsURL is UnitTest
+  fun name(): String =>
+    "request-actors/no-content-requester/rejects-control-chars"
+
+  fun ref apply(h: TestHelper) =>
+    h.long_test(5_000_000_000)
+    let url = _TestURL(_TestHost(), "1", "/a\r\nX-Injected: 1")
+    let creds = req.Credentials(TCPConnectAuth(h.env.root))
+    let receiver =
+      _TestDeleteFailureReceiver(h, 0, "", "Unable to parse URL: " + url)
+    req.NoContentRequester.delete(creds, url, receiver)
+
+class \nodoc\ iso _TestCheckRequesterRejectsControlCharsURL is UnitTest
+  fun name(): String => "request-actors/check-requester/rejects-control-chars"
+
+  fun ref apply(h: TestHelper) =>
+    h.long_test(5_000_000_000)
+    let url = _TestURL(_TestHost(), "1", "/a\r\nX-Injected: 1")
+    let creds = req.Credentials(TCPConnectAuth(h.env.root))
+    let receiver =
+      _TestCheckFailureReceiver(h, 0, "", "Unable to parse URL: " + url)
+    req.CheckRequester(creds, url, receiver)
 
 // --- URL helper ---
 primitive \nodoc\ _TestURL

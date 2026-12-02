@@ -15,12 +15,26 @@ class val _RequestTarget
 
 class val _InvalidRequestURL
   """
-  Failure returned when a request URL does not parse or lacks a non-empty host.
+  Failure returned when a request URL does not parse, contains ASCII whitespace
+  or control characters, or lacks a non-empty host.
   """
   let message: String
 
   new val create(message': String) =>
     message = message'
+
+primitive _HasControlOrWhitespace
+  """
+  Returns whether `s` contains any ASCII control byte (`0x00` through `0x1F`,
+  or `0x7F`) or ASCII space (`0x20`).
+  """
+  fun apply(s: String): Bool =>
+    for b in s.values() do
+      if (b <= 0x20) or (b == 0x7F) then
+        return true
+      end
+    end
+    false
 
 class _OpenedConnection
   """
@@ -45,9 +59,13 @@ primitive _ParseRequestURL
   Parses `url` into its request path (normalizing an empty path to "/" and
   keeping any query string) and TLS connection origin. Always produces a secure
   origin regardless of the URL scheme, defaulting the port to 443. Rejects URLs
-  that do not parse or have no host.
+  that contain ASCII whitespace or control characters, do not parse, or have no
+  host.
   """
   fun apply(url: String): (_RequestTarget | _InvalidRequestURL) =>
+    if _HasControlOrWhitespace(url) then
+      return _InvalidRequestURL("Unable to parse URL: " + url)
+    end
     match \exhaustive\ uri.ParseURI(url)
     | let parsed: uri.URI val =>
       match \exhaustive\ parsed.authority
