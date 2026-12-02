@@ -7,8 +7,9 @@ class val IssuePullRequest
 
   When listing issues via the GitHub REST API, pull requests are included in
   the results. Each pull request has a `pull_request` sub-object containing
-  URLs and merge status. This class captures that sub-object, allowing callers
-  to both distinguish PRs from true issues and access PR-specific URLs.
+  URLs and optional merge timestamp. `merged_at` is `None` both when GitHub
+  returns `null` (unmerged) and when GitHub omits the `merged_at` key from the
+  response.
   """
   let url: String
   let html_url: String
@@ -39,14 +40,22 @@ primitive IssuePullRequestJSONConverter is
     creds: req.Credentials): IssuePullRequest ?
   =>
     """
-    Builds an IssuePullRequest from its JSON representation.
+    Builds an IssuePullRequest from its JSON representation. Treats both a
+    `null` value and an absent `merged_at` key as `None`, and raises an error
+    if `merged_at` has any other JSON type.
     """
     let url = json("url").as_string()?
     let html_url = json("html_url").as_string()?
     let diff_url = json("diff_url").as_string()?
     let patch_url = json("patch_url").as_string()?
-    let merged_at =
-      JSONNavUtil.string_or_none(json("merged_at"))?
+    let merged_at: (String | None) =
+      match json("merged_at").json()
+      | let s: String => s
+      | None => None
+      | JSONNotFound => None
+      else
+        error
+      end
 
     IssuePullRequest(
       url, html_url, diff_url, patch_url, merged_at)

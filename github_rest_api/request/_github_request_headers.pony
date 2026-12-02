@@ -7,14 +7,15 @@ primitive _GitHubRequestHeaders
   depend on the request, such as `Content-Length`.
 
   `X-GitHub-Api-Version` names the API version that the models' JSON
-  converters are written for. Change it only together with those converters.
+  converters are written for. Change it only together with those converters
+  and the package docstrings in `github_rest_api.pony` and `request.pony`.
   """
   fun apply(creds: Credentials): http_client.Headers iso^ =>
     recover iso
       let hdrs = http_client.Headers
       hdrs.set("User-Agent", "Pony GitHub Rest API Client")
       hdrs.set("Accept", "application/vnd.github.v3+json")
-      hdrs.set("X-GitHub-Api-Version", "2022-11-28")
+      hdrs.set("X-GitHub-Api-Version", "2026-03-10")
       match creds.token
       | let t: String =>
         (let n, let v) = http_client.BearerAuth(t)

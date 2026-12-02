@@ -1,6 +1,6 @@
 ## Send the GitHub REST API version with every request
 
-Every request now sends the header `X-GitHub-Api-Version: 2022-11-28`. That is the REST API version that the library's models are written for. GitHub already uses 2022-11-28 for requests that don't send the header, so no response changes today. When GitHub moves its default to a newer version, responses to this library keep the shape that its models parse.
+Every request now sends the header `X-GitHub-Api-Version: 2026-03-10`. That is the REST API version that the library's models are written for. Requests in earlier releases omitted this header and received GitHub's `2022-11-28` default. Callers that use `github_rest_api/request` actors directly or write custom `JSONConverter` implementations now receive `2026-03-10` responses. Check custom parsers against GitHub's `2026-03-10` breaking changes. When GitHub moves its default to a newer version, responses to this library keep the shape that its models parse.
 
 ## Move `LinkedJSONRequester` and `LinkedResultReceiver` to the `request` package
 

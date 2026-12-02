@@ -1,0 +1,16 @@
+"""
+HTTP request infrastructure for the GitHub REST API.
+
+Pass `Credentials` to configure authentication and TLS for any request actor:
+
+- `JSONRequester`: sends a GET, POST, or PATCH request and parses a JSON
+  response.
+- `LinkedJSONRequester`: sends a GET request for a paginated JSON response
+  and returns the HTTP `Link` header alongside the JSON body.
+- `NoContentRequester`: sends a PUT or DELETE request that expects a
+  `204 No Content` response.
+- `CheckRequester`: sends a GET request for a boolean membership or status
+  check that returns `204 No Content` (true) or `404 Not Found` (false).
+
+Every request actor in this package sends `X-GitHub-Api-Version: 2026-03-10`.
+"""

@@ -450,41 +450,59 @@ class \nodoc\ _TestIssuePRJSONConverterPreservesValues is UnitTest
       })?
 
 class \nodoc\ _TestIssuePRJSONConverterMissingField is UnitTest
-  fun name(): String =>
-    "issue-pull-request-json-converter/missing-field"
+  fun name(): String => "issue-pull-request-json-converter/missing-field"
 
-  fun ref apply(h: TestHelper) ? =>
+  fun ref apply(h: TestHelper) =>
     let creds = _TestDummyCredentials(h)
-    h.for_all2[String, USize](
-      recover val Generators.ascii_printable(1, 20) end,
-      recover val Generators.usize(0, 4) end)(
-      {(base, skip_idx, h)(creds) =>
-        let b: String val = base.clone()
-        var obj = JSONObject
-        if skip_idx != 0 then
-          obj = obj.update("url", "url_" + b)
-        end
-        if skip_idx != 1 then
-          obj = obj.update("html_url", "html_" + b)
-        end
-        if skip_idx != 2 then
-          obj = obj.update("diff_url", "diff_" + b)
-        end
-        if skip_idx != 3 then
-          obj = obj.update("patch_url", "patch_" + b)
-        end
-        if skip_idx != 4 then
-          obj = obj.update("merged_at", "m_" + b)
-        end
-        let json = JSONNav(obj)
-        try
-          IssuePullRequestJSONConverter(json, creds)?
-          h.fail(
-            "converter should have raised " +
-              "for missing field at index " +
-              skip_idx.string())
-        end
-      })?
+    let base = _TestIssuePullRequestJSON("test")
+    try
+      IssuePullRequestJSONConverter(JSONNav(base), creds)?
+    else
+      h.fail("base fixture should convert")
+      return
+    end
+    let required: Array[String] val =
+      ["url"; "html_url"; "diff_url"; "patch_url"]
+    for field in required.values() do
+      let json = JSONNav(base.remove(field))
+      try
+        IssuePullRequestJSONConverter(json, creds)?
+        h.fail("converter should have raised for missing field " + field)
+      end
+    end
+
+class \nodoc\ _TestIssuePRJSONConverterAbsentMergedAt is UnitTest
+  fun name(): String => "issue-pull-request-json-converter/absent-merged-at"
+
+  fun ref apply(h: TestHelper) =>
+    let creds = _TestDummyCredentials(h)
+    let absent_obj = _TestIssuePullRequestJSON("test").remove("merged_at")
+    try
+      let pr = IssuePullRequestJSONConverter(JSONNav(absent_obj), creds)?
+      h.assert_eq[String]("prurl_test", pr.url)
+      h.assert_eq[String]("prhtml_test", pr.html_url)
+      h.assert_eq[String]("prdiff_test", pr.diff_url)
+      h.assert_eq[String]("prpatch_test", pr.patch_url)
+      h.assert_true(pr.merged_at is None, "absent merged_at should be None")
+    else
+      h.fail("converter should succeed when merged_at is absent")
+    end
+
+class \nodoc\ _TestIssuePRJSONConverterInvalidMergedAt is UnitTest
+  fun name(): String => "issue-pull-request-json-converter/invalid-merged-at"
+
+  fun ref apply(h: TestHelper) =>
+    let creds = _TestDummyCredentials(h)
+    let base = _TestIssuePullRequestJSON("test")
+    let invalid: Array[JSONValue] val =
+      [I64(123); F64(1.5); true; JSONObject; JSONArray]
+    for bad in invalid.values() do
+      let obj = base.update("merged_at", bad)
+      try
+        IssuePullRequestJSONConverter(JSONNav(obj), creds)?
+        h.fail("converter should raise for invalid merged_at type")
+      end
+    end
 
 class \nodoc\ _TestAssetJSONConverterPreservesValues is UnitTest
   fun name(): String =>
@@ -1147,7 +1165,6 @@ primitive \nodoc\ _TestRepositoryJSON
       .update("license", _TestLicenseJSON(b))
       .update("archived", false)
       .update("disabled", false)
-      .update("has_downloads", true)
       .update("has_issues", true)
       .update("has_pages", false)
       .update("has_projects", true)
@@ -1488,9 +1505,6 @@ class \nodoc\ _TestRepoJSONConverterPreservesValues
             repo.disabled,
             "disabled should be false")
           h.assert_true(
-            repo.has_downloads,
-            "has_downloads should be true")
-          h.assert_true(
             repo.has_issues,
             "has_issues should be true")
           h.assert_false(
@@ -1645,7 +1659,7 @@ class \nodoc\ _TestRepoJSONConverterMissingField
         "watchers"; "watchers_count"
         "language"
         "archived"; "disabled"
-        "has_downloads"; "has_issues"
+        "has_issues"
         "has_pages"; "has_projects"
         "has_wiki"
         "url"; "html_url"
@@ -1672,29 +1686,22 @@ class \nodoc\ _TestRepoJSONConverterMissingField
         "mirror_url"; "ssh_url"; "svn_url" ]
     end
 
-  fun ref apply(h: TestHelper) ? =>
+  fun ref apply(h: TestHelper) =>
     let creds = _TestDummyCredentials(h)
-    let required = _required_fields()
-    h.for_all2[String, USize](
-      recover val
-        Generators.ascii_printable(1, 20)
-      end,
-      recover val
-        Generators.usize(0, 68)
-      end)(
-      {(base, skip_idx, h)(required, creds) =>
-        let b: String val = base.clone()
-        try
-          let obj = _TestRepositoryJSON(b)
-            .remove(required(skip_idx)?)
-          let json = JSONNav(obj)
-          RepositoryJSONConverter(json, creds)?
-          h.fail(
-            "converter should have raised for " +
-              "missing field at index " +
-              skip_idx.string())
-        end
-      })?
+    let base = _TestRepositoryJSON("test")
+    try
+      RepositoryJSONConverter(JSONNav(base), creds)?
+    else
+      h.fail("base fixture should convert")
+      return
+    end
+    for field in _required_fields().values() do
+      let json = JSONNav(base.remove(field))
+      try
+        RepositoryJSONConverter(json, creds)?
+        h.fail("converter should have raised for missing field " + field)
+      end
+    end
 
 class \nodoc\ _TestRepoJSONConverterAbsentOptionalFields
   is UnitTest
@@ -1877,29 +1884,22 @@ class \nodoc\ _TestGistJSONConverterMissingField
         "git_pull_url"; "git_push_url" ]
     end
 
-  fun ref apply(h: TestHelper) ? =>
+  fun ref apply(h: TestHelper) =>
     let creds = _TestDummyCredentials(h)
-    let required = _required_fields()
-    h.for_all2[String, USize](
-      recover val
-        Generators.ascii_printable(1, 20)
-      end,
-      recover val
-        Generators.usize(0, 15)
-      end)(
-      {(base, skip_idx, h)(required, creds) =>
-        let b: String val = base.clone()
-        try
-          let obj = _TestGistJSON(b)
-            .remove(required(skip_idx)?)
-          let json = JSONNav(obj)
-          GistJSONConverter(json, creds)?
-          h.fail(
-            "converter should have raised for " +
-              "missing field at index " +
-              skip_idx.string())
-        end
-      })?
+    let base = _TestGistJSON("test")
+    try
+      GistJSONConverter(JSONNav(base), creds)?
+    else
+      h.fail("base fixture should convert")
+      return
+    end
+    for field in _required_fields().values() do
+      let json = JSONNav(base.remove(field))
+      try
+        GistJSONConverter(json, creds)?
+        h.fail("converter should have raised for missing field " + field)
+      end
+    end
 
 class \nodoc\ _TestGistJSONConverterAbsentOptionalFields
   is UnitTest
