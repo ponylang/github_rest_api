@@ -45,7 +45,7 @@ actor Main
               where default' = "")?
             OptionSpec.i64(
               "per-page",
-              "Results per page (1-100, default 30)"
+              "Results per page (max 100; <= 0 uses default 30)"
               where default' = 0)?
           ]
         )? .> add_help()?

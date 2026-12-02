@@ -212,11 +212,7 @@ primitive _IssueListQueryParams
 
 primitive GetRepositoryIssues
   """
-  Lists issues in a repository as a paginated list, optionally
-  filtered by labels and state. Results can be sorted by creation
-  time, update time, or comment count, and ordered ascending or
-  descending. The per_page parameter controls page size (1-100,
-  GitHub defaults to 30).
+  Lists issues in a repository as a paginated list.
   """
   fun apply(
     owner: String,
@@ -230,6 +226,35 @@ primitive GetRepositoryIssues
     per_page: (I64 | None) = None
   ): Promise[(PaginatedList[Issue] | req.RequestError)]
   =>
+    """
+    Lists issues in a repository as a paginated list.
+
+    `labels` is a comma-separated list of label names. An issue matches only
+    when it has all listed labels. When `labels` is empty,
+    `GetRepositoryIssues` omits the filter.
+
+    `state` filters issues by state. `GetRepositoryIssues` sends `state`
+    unchanged, including an empty string. GitHub accepts `"open"`, `"closed"`,
+    or `"all"`. For any other value, GitHub responds with status 422. In that
+    case, `GetRepositoryIssues` fulfills the returned promise with a
+    `RequestError` that has `status` 422 and GitHub's response in
+    `response_body`.
+
+    `sort` orders results by creation time, update time, or comment count.
+    `direction` orders results ascending or descending.
+
+    `since` filters to issues updated at or after an ISO 8601 timestamp
+    (`YYYY-MM-DDTHH:MM:SSZ`). When `since` is empty, `GetRepositoryIssues`
+    omits the filter. For an invalid non-empty value, GitHub responds with
+    status 422. In that case, `GetRepositoryIssues` fulfills the returned
+    promise with a `RequestError` that has `status` 422 and GitHub's response
+    in `response_body`.
+
+    `per_page` sets the page size. When `per_page` is `None`, GitHub uses its
+    default of 30. GitHub documents a maximum of 100 and leaves behavior for
+    other values undocumented. `GetRepositoryIssues` sends any `I64` unchanged
+    without checking its value.
+    """
     match \exhaustive\ ut.URITemplateParse(
       "https://api.github.com/repos" +
       "{/owner}{/repo}/issues")
