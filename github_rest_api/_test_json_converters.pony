@@ -3,15 +3,19 @@ use "pony_test"
 use "net"
 use req = "request"
 
+primitive \nodoc\ _TestDummyCredentials
+  fun apply(h: TestHelper): req.Credentials =>
+    req.Credentials(
+      TCPConnectAuth(h.env.root) where ssl_ctx' = recover val SSLContext end)
+
 class \nodoc\ _TestGitPersonJSONConverterPreservesValues is UnitTest
   fun name(): String => "git-person-json-converter/preserves-values"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all[String](
       recover val Generators.ascii_printable(1, 20) end)(
-      {(base, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, h)(creds) =>
         let b: String val = base.clone()
         let name_val: String val = "name_" + b
         let email_val: String val = "email_" + b
@@ -32,12 +36,11 @@ class \nodoc\ _TestGitPersonJSONConverterMissingField is UnitTest
   fun name(): String => "git-person-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, USize](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.usize(0, 1) end)(
-      {(base, skip_idx, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, skip_idx, h)(creds) =>
         let b: String val = base.clone()
         var obj = JSONObject
         if skip_idx != 0 then obj = obj.update("name", "name_" + b) end
@@ -56,11 +59,10 @@ class \nodoc\ _TestLicenseJSONConverterPreservesValues is UnitTest
   fun name(): String => "license-json-converter/preserves-values"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all[String](
       recover val Generators.ascii_printable(1, 20) end)(
-      {(base, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, h)(creds) =>
         let b: String val = base.clone()
         let node_id_val: String val = "node_id_" + b
         let name_val: String val = "name_" + b
@@ -90,12 +92,11 @@ class \nodoc\ _TestLicenseJSONConverterMissingField is UnitTest
   fun name(): String => "license-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, USize](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.usize(0, 4) end)(
-      {(base, skip_idx, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, skip_idx, h)(creds) =>
         let b: String val = base.clone()
         var obj = JSONObject
         if skip_idx != 0 then obj = obj.update("node_id", "node_id_" + b) end
@@ -117,11 +118,10 @@ class \nodoc\ _TestCommitFileJSONConverterPreservesValues is UnitTest
   fun name(): String => "commit-file-json-converter/preserves-values"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all[String](
       recover val Generators.ascii_printable(1, 20) end)(
-      {(base, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, h)(creds) =>
         let b: String val = base.clone()
         let sha_val: String val = "sha_" + b
         let status_val: String val = "status_" + b
@@ -145,12 +145,11 @@ class \nodoc\ _TestCommitFileJSONConverterMissingField is UnitTest
   fun name(): String => "commit-file-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, USize](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.usize(0, 2) end)(
-      {(base, skip_idx, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, skip_idx, h)(creds) =>
         let b: String val = base.clone()
         var obj = JSONObject
         if skip_idx != 0 then obj = obj.update("sha", "sha_" + b) end
@@ -173,13 +172,12 @@ class \nodoc\ _TestGistChangeStatusJSONConverterPreservesValues is UnitTest
     "gist-change-status-json-converter/preserves-values"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all3[I64, I64, I64](
       recover val Generators.i64() end,
       recover val Generators.i64() end,
       recover val Generators.i64() end)(
-      {(additions, deletions, total, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(additions, deletions, total, h)(creds) =>
         let obj = JSONObject
           .update("additions", additions)
           .update("deletions", deletions)
@@ -200,12 +198,11 @@ class \nodoc\ _TestGistChangeStatusJSONConverterMissingField is UnitTest
     "gist-change-status-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[I64, USize](
       recover val Generators.i64() end,
       recover val Generators.usize(0, 2) end)(
-      {(value, skip_idx, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(value, skip_idx, h)(creds) =>
         var obj = JSONObject
         if skip_idx != 0 then obj = obj.update("additions", value) end
         if skip_idx != 1 then obj = obj.update("deletions", value) end
@@ -309,12 +306,11 @@ class \nodoc\ _TestLabelJSONConverterPreservesValues is UnitTest
   fun name(): String => "label-json-converter/preserves-values"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, Bool](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.bool() end)(
-      {(base, desc_is_null, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, desc_is_null, h)(creds) =>
         let b: String val = base.clone()
         let id_val: I64 = 42
         let node_id_val: String val = "nid_" + b
@@ -366,12 +362,11 @@ class \nodoc\ _TestLabelJSONConverterMissingField is UnitTest
   fun name(): String => "label-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, USize](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.usize(0, 6) end)(
-      {(base, skip_idx, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, skip_idx, h)(creds) =>
         let b: String val = base.clone()
         var obj = JSONObject
         if skip_idx != 0 then obj = obj.update("id", I64(42)) end
@@ -406,12 +401,11 @@ class \nodoc\ _TestIssuePRJSONConverterPreservesValues is UnitTest
     "issue-pull-request-json-converter/preserves-values"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, Bool](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.bool() end)(
-      {(base, merged_is_null, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, merged_is_null, h)(creds) =>
         let b: String val = base.clone()
         let url_val: String val = "url_" + b
         let html_url_val: String val = "html_" + b
@@ -460,12 +454,11 @@ class \nodoc\ _TestIssuePRJSONConverterMissingField is UnitTest
     "issue-pull-request-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, USize](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.usize(0, 4) end)(
-      {(base, skip_idx, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, skip_idx, h)(creds) =>
         let b: String val = base.clone()
         var obj = JSONObject
         if skip_idx != 0 then
@@ -498,12 +491,11 @@ class \nodoc\ _TestAssetJSONConverterPreservesValues is UnitTest
     "asset-json-converter/preserves-values"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, Bool](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.bool() end)(
-      {(base, label_is_null, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, label_is_null, h)(creds) =>
         let b: String val = base.clone()
         let id_val: I64 = 42
         let node_id_val: String val = "nid_" + b
@@ -578,12 +570,11 @@ class \nodoc\ _TestAssetJSONConverterMissingField is UnitTest
     "asset-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, USize](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.usize(0, 12) end)(
-      {(base, skip_idx, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, skip_idx, h)(creds) =>
         let b: String val = base.clone()
         let uploader_obj = _TestUserJSON(b)
         var obj = JSONObject
@@ -643,12 +634,11 @@ class \nodoc\ _TestGistFileJSONConverterPreservesValues is UnitTest
     "gist-file-json-converter/preserves-values"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, Bool](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.bool() end)(
-      {(base, lang_is_null, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, lang_is_null, h)(creds) =>
         let b: String val = base.clone()
         let fn_val: String val = "fn_" + b
         let ct_val: String val = "ct_" + b
@@ -719,12 +709,11 @@ class \nodoc\ _TestGistFileJSONConverterMissingField is UnitTest
     "gist-file-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, USize](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.usize(0, 4) end)(
-      {(base, skip_idx, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, skip_idx, h)(creds) =>
         let b: String val = base.clone()
         var obj = JSONObject
         if skip_idx != 0 then
@@ -757,11 +746,10 @@ class \nodoc\ _TestGistFileJSONConverterAbsentOptionalFields is UnitTest
     "gist-file-json-converter/absent-optional-fields"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all[String](
       recover val Generators.ascii_printable(1, 20) end)(
-      {(base, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, h)(creds) =>
         let b: String val = base.clone()
         let obj = JSONObject
           .update("filename", "fn_" + b)
@@ -800,11 +788,10 @@ class \nodoc\ _TestGitCommitJSONConverterPreservesValues is UnitTest
     "git-commit-json-converter/preserves-values"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all[String](
       recover val Generators.ascii_printable(1, 20) end)(
-      {(base, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, h)(creds) =>
         let b: String val = base.clone()
         let message_val: String val = "message_" + b
         let url_val: String val = "gcurl_" + b
@@ -836,12 +823,11 @@ class \nodoc\ _TestGitCommitJSONConverterMissingField is UnitTest
     "git-commit-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, USize](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.usize(0, 3) end)(
-      {(base, skip_idx, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, skip_idx, h)(creds) =>
         let b: String val = base.clone()
         var obj = JSONObject
         if skip_idx != 0 then
@@ -875,11 +861,10 @@ class \nodoc\ _TestCommitJSONConverterPreservesValues is UnitTest
     "commit-json-converter/preserves-values"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all[String](
       recover val Generators.ascii_printable(1, 20) end)(
-      {(base, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, h)(creds) =>
         let b: String val = base.clone()
         let sha_val: String val = "sha_" + b
         let url_val: String val = "url_" + b
@@ -934,12 +919,11 @@ class \nodoc\ _TestCommitJSONConverterMissingField is UnitTest
     "commit-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, USize](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.usize(0, 5) end)(
-      {(base, skip_idx, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, skip_idx, h)(creds) =>
         let b: String val = base.clone()
         var obj = JSONObject
         if skip_idx != 0 then
@@ -984,13 +968,12 @@ class \nodoc\ _TestIssueJSONConverterPreservesValues is UnitTest
     "issue-json-converter/preserves-values"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all3[String, Bool, Bool](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.bool() end,
       recover val Generators.bool() end)(
-      {(base, state_is_null, body_is_null, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, state_is_null, body_is_null, h)(creds) =>
         let b: String val = base.clone()
         let url_val: String val = "url_" + b
         let repo_url_val: String val = "rurl_" + b
@@ -1249,12 +1232,11 @@ class \nodoc\ _TestIssueJSONConverterMissingField is UnitTest
     "issue-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, USize](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.usize(0, 11) end)(
-      {(base, skip_idx, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, skip_idx, h)(creds) =>
         let b: String val = base.clone()
         var obj = JSONObject
         if skip_idx != 0 then
@@ -1319,11 +1301,10 @@ class \nodoc\ _TestIssueJSONConverterAbsentPullRequest is UnitTest
     "issue-json-converter/absent-pull-request"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all[String](
       recover val Generators.ascii_printable(1, 20) end)(
-      {(base, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, h)(creds) =>
         let b: String val = base.clone()
         let obj = JSONObject
           .update("url", "url_" + b)
@@ -1361,12 +1342,11 @@ class \nodoc\ _TestRepoJSONConverterPreservesValues
     "repo-json-converter/preserves-values"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, USize](
       recover val Generators.ascii_printable(1, 20) end,
       recover val Generators.usize(0, 15) end)(
-      {(base, mask, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, mask, h)(creds) =>
         let b: String val = base.clone()
         var obj = _TestRepositoryJSON(b)
         if (mask and 1) != 0 then
@@ -1693,6 +1673,7 @@ class \nodoc\ _TestRepoJSONConverterMissingField
     end
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     let required = _required_fields()
     h.for_all2[String, USize](
       recover val
@@ -1701,9 +1682,7 @@ class \nodoc\ _TestRepoJSONConverterMissingField
       recover val
         Generators.usize(0, 68)
       end)(
-      {(base, skip_idx, h)(required) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, skip_idx, h)(required, creds) =>
         let b: String val = base.clone()
         try
           let obj = _TestRepositoryJSON(b)
@@ -1723,13 +1702,12 @@ class \nodoc\ _TestRepoJSONConverterAbsentOptionalFields
     "repo-json-converter/absent-optional-fields"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all[String](
       recover val
         Generators.ascii_printable(1, 20)
       end)(
-      {(base, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, h)(creds) =>
         let b: String val = base.clone()
         let obj = _TestRepositoryJSON(b)
           .remove("organization")
@@ -1780,14 +1758,13 @@ class \nodoc\ _TestGistJSONConverterPreservesValues
     "gist-json-converter/preserves-values"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all2[String, Bool](
       recover val
         Generators.ascii_printable(1, 20)
       end,
       recover val Generators.bool() end)(
-      {(base, desc_is_null, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, desc_is_null, h)(creds) =>
         let b: String val = base.clone()
         var obj = _TestGistJSON(b)
         if desc_is_null then
@@ -1901,6 +1878,7 @@ class \nodoc\ _TestGistJSONConverterMissingField
     end
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     let required = _required_fields()
     h.for_all2[String, USize](
       recover val
@@ -1909,9 +1887,7 @@ class \nodoc\ _TestGistJSONConverterMissingField
       recover val
         Generators.usize(0, 15)
       end)(
-      {(base, skip_idx, h)(required) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, skip_idx, h)(required, creds) =>
         let b: String val = base.clone()
         try
           let obj = _TestGistJSON(b)
@@ -1931,13 +1907,12 @@ class \nodoc\ _TestGistJSONConverterAbsentOptionalFields
     "gist-json-converter/absent-optional-fields"
 
   fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
     h.for_all[String](
       recover val
         Generators.ascii_printable(1, 20)
       end)(
-      {(base, h) =>
-        let auth = TCPConnectAuth(h.env.root)
-        let creds = req.Credentials(auth)
+      {(base, h)(creds) =>
         let b: String val = base.clone()
         let obj = _TestGistJSON(b)
           .remove("owner")

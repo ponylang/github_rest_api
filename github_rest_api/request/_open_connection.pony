@@ -1,5 +1,4 @@
 use http_client = "http_client"
-use "net"
 use uri = "uri"
 
 class val _RequestTarget
@@ -73,9 +72,9 @@ primitive _ParseRequestURL
 
 primitive _OpenConnection
   """
-  Parses `url` and opens a TLS `HTTPClientConnection` for `client`, using
-  `creds.ssl_ctx` when set or `SSLContextFactory` otherwise. Always connects
-  with TLS regardless of the URL scheme.
+  Parses `url` and opens a TLS `HTTPClientConnection` for `client`, using the
+  SSL context from `creds`. Always connects with TLS regardless of the URL
+  scheme.
   """
   fun apply(
     creds: Credentials,
@@ -85,16 +84,11 @@ primitive _OpenConnection
   =>
     match \exhaustive\ _ParseRequestURL(url)
     | let target: _RequestTarget =>
-      let ctx =
-        match \exhaustive\ creds.ssl_ctx
-        | let c: SSLContext val => c
-        | None => SSLContextFactory()
-        end
       let config = http_client.ClientConnectionConfig
       let http =
         http_client.HTTPClientConnection.ssl(
           creds.auth,
-          ctx,
+          creds._resolved_ssl_ctx(),
           target.origin.host,
           target.origin.port,
           client,
