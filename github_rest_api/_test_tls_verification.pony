@@ -69,7 +69,6 @@ class \nodoc\ _TestDefaultSSLJSONRequesterRejectsUntrustedCert is UnitTest
     "request-actors/default-ssl/json-requester-rejects-untrusted-cert"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48125"
     let url = _TestURL(_TestHost(), port, "/tls")
@@ -83,6 +82,7 @@ class \nodoc\ _TestDefaultSSLJSONRequesterRejectsUntrustedCert is UnitTest
           "Content-Length: " + body.size().string() + "\r\n" +
           "\r\n" +
           body)
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -99,7 +99,6 @@ class \nodoc\ _TestDefaultSSLNoContentRequesterRejectsUntrustedCert is UnitTest
     "request-actors/default-ssl/no-content-requester-rejects-untrusted-cert"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48126"
     let url = _TestURL(_TestHost(), port, "/tls")
@@ -107,6 +106,7 @@ class \nodoc\ _TestDefaultSSLNoContentRequesterRejectsUntrustedCert is UnitTest
     let receiver = _TestSSLRejectedDeleteReceiver(h)
     let responder =
       _TestUnverifiedRequestResponder(h, "HTTP/1.1 204 No Content\r\n\r\n")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -123,7 +123,6 @@ class \nodoc\ _TestDefaultSSLCheckRequesterRejectsUntrustedCert is UnitTest
     "request-actors/default-ssl/check-requester-rejects-untrusted-cert"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48127"
     let url = _TestURL(_TestHost(), port, "/tls")
@@ -131,6 +130,7 @@ class \nodoc\ _TestDefaultSSLCheckRequesterRejectsUntrustedCert is UnitTest
     let receiver = _TestSSLRejectedCheckReceiver(h)
     let responder =
       _TestUnverifiedRequestResponder(h, "HTTP/1.1 204 No Content\r\n\r\n")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -147,7 +147,6 @@ class \nodoc\ _TestDefaultSSLLinkedJSONRequesterRejectsUntrustedCert is UnitTest
     "request-actors/default-ssl/linked-requester-rejects-untrusted-cert"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48128"
     let url = _TestURL(_TestHost(), port, "/tls")
@@ -161,6 +160,7 @@ class \nodoc\ _TestDefaultSSLLinkedJSONRequesterRejectsUntrustedCert is UnitTest
           "Content-Length: " + body.size().string() + "\r\n" +
           "\r\n" +
           body)
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -200,7 +200,6 @@ class \nodoc\ _TestDefaultSSLSharedAcrossConcurrentRequests is UnitTest
     "request-actors/default-ssl/shared-across-concurrent-requests"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48142"
     let url = _TestURL(_TestHost(), port, "/tls")
@@ -215,6 +214,7 @@ class \nodoc\ _TestDefaultSSLSharedAcrossConcurrentRequests is UnitTest
           "Content-Length: " + body.size().string() + "\r\n" +
           "\r\n" +
           body)
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,

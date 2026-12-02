@@ -249,7 +249,6 @@ class \nodoc\ _TestJSONRequesterGetSuccess is UnitTest
   fun name(): String => "request-actors/json-requester/get-success"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48100"
@@ -269,6 +268,7 @@ class \nodoc\ _TestJSONRequesterGetSuccess is UnitTest
           "\r\n" +
           body
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -285,7 +285,6 @@ class \nodoc\ _TestJSONRequesterGetFailure is UnitTest
     "request-actors/json-requester/get-failure"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48101"
@@ -306,6 +305,7 @@ class \nodoc\ _TestJSONRequesterGetFailure is UnitTest
           "\r\n" +
           body
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -322,7 +322,6 @@ class \nodoc\ _TestJSONRequesterPostSuccess is UnitTest
     "request-actors/json-requester/post-success"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48102"
@@ -342,6 +341,7 @@ class \nodoc\ _TestJSONRequesterPostSuccess is UnitTest
           "\r\n" +
           body
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -359,7 +359,6 @@ class \nodoc\ _TestJSONRequesterGetRedirect is UnitTest
     "request-actors/json-requester/get-redirect"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48103"
@@ -389,6 +388,7 @@ class \nodoc\ _TestJSONRequesterGetRedirect is UnitTest
             "\r\n"
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -405,7 +405,6 @@ class \nodoc\ _TestJSONRequesterGetParseError is UnitTest
     "request-actors/json-requester/get-parse-error"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48104"
@@ -426,6 +425,7 @@ class \nodoc\ _TestJSONRequesterGetParseError is UnitTest
           "\r\n" +
           body
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -442,7 +442,6 @@ class \nodoc\ _TestNoContentDeleteSuccess is UnitTest
     "request-actors/no-content-requester/delete-success"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48105"
@@ -464,6 +463,7 @@ class \nodoc\ _TestNoContentDeleteSuccess is UnitTest
             "\r\n"
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -481,7 +481,6 @@ class \nodoc\ _TestNoContentDeleteFailure is UnitTest
     "request-actors/no-content-requester/delete-failure"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48106"
@@ -501,6 +500,7 @@ class \nodoc\ _TestNoContentDeleteFailure is UnitTest
           "\r\n" +
           body
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -518,7 +518,6 @@ class \nodoc\ _TestCheckRequester204 is UnitTest
     "request-actors/check-requester/204-true"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48107"
@@ -541,6 +540,7 @@ class \nodoc\ _TestCheckRequester204 is UnitTest
             "\r\n"
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -557,7 +557,6 @@ class \nodoc\ _TestCheckRequester404 is UnitTest
     "request-actors/check-requester/404-false"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48108"
@@ -574,6 +573,7 @@ class \nodoc\ _TestCheckRequester404 is UnitTest
           "Content-Length: 0\r\n" +
           "\r\n"
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -590,7 +590,6 @@ class \nodoc\ _TestCheckRequesterOther is UnitTest
     "request-actors/check-requester/other-failure"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48109"
@@ -610,6 +609,7 @@ class \nodoc\ _TestCheckRequesterOther is UnitTest
           "\r\n" +
           body
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -626,7 +626,6 @@ class \nodoc\ _TestLinkedWithLink is UnitTest
     "request-actors/linked-requester/with-link-header"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48110"
@@ -651,6 +650,7 @@ class \nodoc\ _TestLinkedWithLink is UnitTest
           "\r\n" +
           body
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -667,7 +667,6 @@ class \nodoc\ _TestLinkedNoLink is UnitTest
     "request-actors/linked-requester/no-link-header"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48111"
@@ -688,6 +687,7 @@ class \nodoc\ _TestLinkedNoLink is UnitTest
           "\r\n" +
           body
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -704,7 +704,6 @@ class \nodoc\ _TestLinkedFailure is UnitTest
     "request-actors/linked-requester/failure"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48112"
@@ -725,6 +724,7 @@ class \nodoc\ _TestLinkedFailure is UnitTest
           "\r\n" +
           body
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -741,7 +741,6 @@ class \nodoc\ _TestBearerTokenSent is UnitTest
     "request-actors/bearer-token-sent"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48113"
@@ -769,6 +768,7 @@ class \nodoc\ _TestBearerTokenSent is UnitTest
           "\r\n" +
           body
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -785,7 +785,6 @@ class \nodoc\ _TestNoTokenNoAuthHeader is UnitTest
     "request-actors/no-token-no-auth-header"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48114"
@@ -809,6 +808,7 @@ class \nodoc\ _TestNoTokenNoAuthHeader is UnitTest
           "\r\n" +
           body
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,

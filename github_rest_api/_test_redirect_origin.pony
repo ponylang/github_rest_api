@@ -121,7 +121,6 @@ class \nodoc\ _TestJSONRequesterRefusesCrossOriginRedirect is UnitTest
     "request-actors/json-requester/get-redirect-cross-origin"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let url = _TestURL(host, "48129", "/start")
@@ -138,6 +137,7 @@ class \nodoc\ _TestJSONRequesterRefusesCrossOriginRedirect is UnitTest
       {(request: String)(location): String =>
         _TestRedirectResponse("307 Temporary Redirect", location)
       } val
+    h.long_test(5_000_000_000)
     let other =
       _MockHTTPListener(
         h,
@@ -163,7 +163,6 @@ class \nodoc\ _TestLinkedJSONRequesterRefusesCrossOriginRedirect is UnitTest
     "request-actors/linked-requester/redirect-cross-origin"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let url = _TestURL(host, "48131", "/start")
@@ -180,6 +179,7 @@ class \nodoc\ _TestLinkedJSONRequesterRefusesCrossOriginRedirect is UnitTest
       {(request: String)(location): String =>
         _TestRedirectResponse("301 Moved Permanently", location)
       } val
+    h.long_test(5_000_000_000)
     let other =
       _MockHTTPListener(
         h,
@@ -205,7 +205,6 @@ class \nodoc\ _TestLinkedJSONRequesterFollowsSameOriginRedirect is UnitTest
     "request-actors/linked-requester/redirect-same-origin"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48133"
@@ -229,6 +228,7 @@ class \nodoc\ _TestLinkedJSONRequesterFollowsSameOriginRedirect is UnitTest
           _TestRedirectResponse("301 Moved Permanently", location)
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -245,7 +245,6 @@ class \nodoc\ _TestJSONRequesterRefusesCrossSchemeRedirect is UnitTest
     "request-actors/json-requester/get-redirect-cross-scheme"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48134"
@@ -270,6 +269,7 @@ class \nodoc\ _TestJSONRequesterRefusesCrossSchemeRedirect is UnitTest
           _TestRedirectResponse("307 Temporary Redirect", location)
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -290,7 +290,6 @@ class \nodoc\ _TestJSONRequesterRelativeRedirect is UnitTest
     "request-actors/json-requester/get-redirect-relative-location"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48135"
     let url = _TestURL(_TestHost(), port, "/dir/original")
@@ -311,6 +310,7 @@ class \nodoc\ _TestJSONRequesterRelativeRedirect is UnitTest
           "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -331,7 +331,6 @@ class \nodoc\ _TestLinkedJSONRequesterRelativeRedirect is UnitTest
     "request-actors/linked-requester/redirect-relative-location"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48136"
@@ -357,6 +356,7 @@ class \nodoc\ _TestLinkedJSONRequesterRelativeRedirect is UnitTest
           "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -386,7 +386,6 @@ class \nodoc\ _TestJSONRequesterRefusedRedirectIgnoresParseError is UnitTest
     "request-actors/json-requester/get-redirect-cross-origin-oversized"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let url = _TestURL(host, "48137", "/start")
@@ -401,6 +400,7 @@ class \nodoc\ _TestJSONRequesterRefusedRedirectIgnoresParseError is UnitTest
       {(request: String)(location): String =>
         _TestOversizedRedirectResponse("307 Temporary Redirect", location)
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -418,7 +418,6 @@ class \nodoc\ _TestLinkedJSONRequesterRefusedRedirectIgnoresParseError
     "request-actors/linked-requester/redirect-cross-origin-oversized"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let url = _TestURL(host, "48138", "/start")
@@ -433,6 +432,7 @@ class \nodoc\ _TestLinkedJSONRequesterRefusedRedirectIgnoresParseError
       {(request: String)(location): String =>
         _TestOversizedRedirectResponse("301 Moved Permanently", location)
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -562,7 +562,6 @@ class \nodoc\ _TestJSONRequesterFollowedRedirectIgnoresParseError is UnitTest
     "request-actors/json-requester/get-redirect-same-origin-oversized"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48140"
@@ -570,6 +569,7 @@ class \nodoc\ _TestJSONRequesterFollowedRedirectIgnoresParseError is UnitTest
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver = _TestOneJSONSuccessReceiver(h, "status", "followed")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -588,7 +588,6 @@ class \nodoc\ _TestLinkedJSONRequesterFollowedRedirectIgnoresParseError
     "request-actors/linked-requester/redirect-same-origin-oversized"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48141"
@@ -596,6 +595,7 @@ class \nodoc\ _TestLinkedJSONRequesterFollowedRedirectIgnoresParseError
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver = _TestOneLinkedSuccessReceiver(h, "status", "followed")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -665,7 +665,6 @@ class \nodoc\ _TestJSONRequesterFollowsMaxRedirects is UnitTest
     "request-actors/json-requester/get-redirect-max-hops"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48143"
     let url = _TestURL(_TestHost(), port, "/hop/0")
@@ -674,6 +673,7 @@ class \nodoc\ _TestJSONRequesterFollowsMaxRedirects is UnitTest
     let receiver = _TestOneJSONSuccessReceiver(h, "status", "done")
     let responder =
       _TestHopChainResponder(h, "307 Temporary Redirect", 5, true)
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -690,7 +690,6 @@ class \nodoc\ _TestLinkedJSONRequesterFollowsMaxRedirects is UnitTest
     "request-actors/linked-requester/redirect-max-hops"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48144"
@@ -702,6 +701,7 @@ class \nodoc\ _TestLinkedJSONRequesterFollowsMaxRedirects is UnitTest
     let receiver = _TestOneLinkedSuccessReceiver(h, "status", "done", link)
     let responder =
       _TestHopChainResponder(h, "307 Temporary Redirect", 5, true, link)
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -718,7 +718,6 @@ class \nodoc\ _TestJSONRequesterRefusesTooManyRedirects is UnitTest
     "request-actors/json-requester/get-redirect-too-many-hops"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48145"
     let url = _TestURL(_TestHost(), port, "/hop/0")
@@ -727,6 +726,7 @@ class \nodoc\ _TestJSONRequesterRefusesTooManyRedirects is UnitTest
     let receiver = _TestOneJSONFailureReceiver(h, 307, "Too many redirects")
     let responder =
       _TestHopChainResponder(h, "307 Temporary Redirect", 5, false)
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -743,7 +743,6 @@ class \nodoc\ _TestLinkedJSONRequesterRefusesTooManyRedirects is UnitTest
     "request-actors/linked-requester/redirect-too-many-hops"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48146"
     let url = _TestURL(_TestHost(), port, "/hop/0")
@@ -752,6 +751,7 @@ class \nodoc\ _TestLinkedJSONRequesterRefusesTooManyRedirects is UnitTest
     let receiver = _TestOneLinkedFailureReceiver(h, 307, "Too many redirects")
     let responder =
       _TestHopChainResponder(h, "307 Temporary Redirect", 5, false)
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -768,7 +768,6 @@ class \nodoc\ _TestJSONRequesterInvalidRedirectLocation is UnitTest
     "request-actors/json-requester/get-redirect-invalid-location"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48147"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -782,6 +781,7 @@ class \nodoc\ _TestJSONRequesterInvalidRedirectLocation is UnitTest
       {(request: String)(bad_loc): String =>
         _TestRedirectResponse("307 Temporary Redirect", bad_loc)
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -798,7 +798,6 @@ class \nodoc\ _TestLinkedJSONRequesterInvalidRedirectLocation is UnitTest
     "request-actors/linked-requester/redirect-invalid-location"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48148"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -812,6 +811,7 @@ class \nodoc\ _TestLinkedJSONRequesterInvalidRedirectLocation is UnitTest
       {(request: String)(bad_loc): String =>
         _TestRedirectResponse("301 Moved Permanently", bad_loc)
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -940,7 +940,6 @@ class \nodoc\ _TestJSONRequesterGetFollows302And308 is UnitTest
     "request-actors/json-requester/get-redirect-302-and-308"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48149"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -963,6 +962,7 @@ class \nodoc\ _TestJSONRequesterGetFollows302And308 is UnitTest
           "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -979,7 +979,6 @@ class \nodoc\ _TestLinkedJSONRequesterFollows302And308 is UnitTest
     "request-actors/linked-requester/redirect-302-and-308"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48150"
@@ -1006,6 +1005,7 @@ class \nodoc\ _TestLinkedJSONRequesterFollows302And308 is UnitTest
           "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1022,7 +1022,6 @@ class \nodoc\ _TestJSONRequesterPostFollows307And308 is UnitTest
     "request-actors/json-requester/post-redirect-307-and-308"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48151"
     let url = _TestURL(_TestHost(), port, "/dir/start")
@@ -1059,6 +1058,7 @@ class \nodoc\ _TestJSONRequesterPostFollows307And308 is UnitTest
           "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1075,7 +1075,6 @@ class \nodoc\ _TestJSONRequesterPostDoesNotFollow301 is UnitTest
     "request-actors/json-requester/post-no-redirect-301"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48152"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -1084,6 +1083,7 @@ class \nodoc\ _TestJSONRequesterPostDoesNotFollow301 is UnitTest
     let receiver =
       _TestOneJSONFailureReceiver(h, 301, "", """{"message":"Moved"}""")
     let responder = _TestNonFollowedResponder(h, "301 Moved Permanently")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1100,7 +1100,6 @@ class \nodoc\ _TestJSONRequesterPostDoesNotFollow302 is UnitTest
     "request-actors/json-requester/post-no-redirect-302"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48153"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -1109,6 +1108,7 @@ class \nodoc\ _TestJSONRequesterPostDoesNotFollow302 is UnitTest
     let receiver =
       _TestOneJSONFailureReceiver(h, 302, "", """{"message":"Moved"}""")
     let responder = _TestNonFollowedResponder(h, "302 Found")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1125,7 +1125,6 @@ class \nodoc\ _TestJSONRequesterPostDoesNotFollow303 is UnitTest
     "request-actors/json-requester/post-no-redirect-303"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48154"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -1134,6 +1133,7 @@ class \nodoc\ _TestJSONRequesterPostDoesNotFollow303 is UnitTest
     let receiver =
       _TestOneJSONFailureReceiver(h, 303, "", """{"message":"Moved"}""")
     let responder = _TestNonFollowedResponder(h, "303 See Other")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1150,7 +1150,6 @@ class \nodoc\ _TestJSONRequesterPostRefusesCrossOrigin307 is UnitTest
     "request-actors/json-requester/post-redirect-cross-origin"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let url = _TestURL(host, "48155", "/start")
@@ -1167,6 +1166,7 @@ class \nodoc\ _TestJSONRequesterPostRefusesCrossOrigin307 is UnitTest
       {(request: String)(location): String =>
         _TestRedirectResponse("307 Temporary Redirect", location)
       } val
+    h.long_test(5_000_000_000)
     let other =
       _MockHTTPListener(
         h,
@@ -1192,7 +1192,6 @@ class \nodoc\ _TestJSONRequesterPostRefusesTooMany307 is UnitTest
     "request-actors/json-requester/post-redirect-too-many-hops"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48157"
     let url = _TestURL(_TestHost(), port, "/hop/0")
@@ -1202,6 +1201,7 @@ class \nodoc\ _TestJSONRequesterPostRefusesTooMany307 is UnitTest
     let responder =
       _TestHopChainResponder(
         h, "307 Temporary Redirect", 5, false where method = "POST")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1218,7 +1218,6 @@ class \nodoc\ _TestJSONRequesterPatchFollows307 is UnitTest
     "request-actors/json-requester/patch-redirect-307"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48158"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -1245,6 +1244,7 @@ class \nodoc\ _TestJSONRequesterPatchFollows307 is UnitTest
           "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1261,7 +1261,6 @@ class \nodoc\ _TestJSONRequesterPatchDoesNotFollow302 is UnitTest
     "request-actors/json-requester/patch-no-redirect-302"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48159"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -1270,6 +1269,7 @@ class \nodoc\ _TestJSONRequesterPatchDoesNotFollow302 is UnitTest
     let receiver =
       _TestOneJSONFailureReceiver(h, 302, "", """{"message":"Moved"}""")
     let responder = _TestNonFollowedResponder(h, "302 Found")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1286,7 +1286,6 @@ class \nodoc\ _TestNoContentDeleteFollows307And308 is UnitTest
     "request-actors/no-content-requester/delete-redirect-307-and-308"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48160"
     let url = _TestURL(_TestHost(), port, "/dir/old")
@@ -1313,6 +1312,7 @@ class \nodoc\ _TestNoContentDeleteFollows307And308 is UnitTest
           "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1329,7 +1329,6 @@ class \nodoc\ _TestNoContentDeleteFollowsMaxRedirects is UnitTest
     "request-actors/no-content-requester/delete-redirect-max-hops"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48161"
     let url = _TestURL(_TestHost(), port, "/hop/0")
@@ -1345,6 +1344,7 @@ class \nodoc\ _TestNoContentDeleteFollowsMaxRedirects is UnitTest
         where method = "DELETE",
         final_status = "204 No Content",
         final_body = "")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1361,7 +1361,6 @@ class \nodoc\ _TestNoContentDeleteRefusesTooManyRedirects is UnitTest
     "request-actors/no-content-requester/delete-redirect-too-many-hops"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48162"
     let url = _TestURL(_TestHost(), port, "/hop/0")
@@ -1371,6 +1370,7 @@ class \nodoc\ _TestNoContentDeleteRefusesTooManyRedirects is UnitTest
     let responder =
       _TestHopChainResponder(
         h, "307 Temporary Redirect", 5, false where method = "DELETE")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1387,7 +1387,6 @@ class \nodoc\ _TestNoContentDeleteRefusesCrossOrigin307 is UnitTest
     "request-actors/no-content-requester/delete-redirect-cross-origin"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let url = _TestURL(host, "48163", "/start")
@@ -1404,6 +1403,7 @@ class \nodoc\ _TestNoContentDeleteRefusesCrossOrigin307 is UnitTest
       {(request: String)(location): String =>
         _TestRedirectResponse("307 Temporary Redirect", location)
       } val
+    h.long_test(5_000_000_000)
     let other =
       _MockHTTPListener(
         h,
@@ -1429,7 +1429,6 @@ class \nodoc\ _TestNoContentDeleteRefusedRedirectIgnoresParseError is UnitTest
     "request-actors/no-content-requester/delete-redirect-cross-origin-oversized"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let url = _TestURL(host, "48165", "/start")
@@ -1444,6 +1443,7 @@ class \nodoc\ _TestNoContentDeleteRefusedRedirectIgnoresParseError is UnitTest
       {(request: String)(location): String =>
         _TestOversizedRedirectResponse("307 Temporary Redirect", location)
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1460,7 +1460,6 @@ class \nodoc\ _TestNoContentDeleteFollowedRedirectIgnoresParseError is UnitTest
     "request-actors/no-content-requester/delete-redirect-same-origin-oversized"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48166"
@@ -1477,6 +1476,7 @@ class \nodoc\ _TestNoContentDeleteFollowedRedirectIgnoresParseError is UnitTest
           _TestOversizedRedirectResponse("307 Temporary Redirect", location)
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1493,7 +1493,6 @@ class \nodoc\ _TestNoContentDeleteDoesNotFollow301 is UnitTest
     "request-actors/no-content-requester/delete-no-redirect-301"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48167"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -1502,6 +1501,7 @@ class \nodoc\ _TestNoContentDeleteDoesNotFollow301 is UnitTest
     let receiver =
       _TestOneDeleteFailureReceiver(h, 301, "", """{"message":"Moved"}""")
     let responder = _TestNonFollowedResponder(h, "301 Moved Permanently")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1518,7 +1518,6 @@ class \nodoc\ _TestNoContentDeleteDoesNotFollow302 is UnitTest
     "request-actors/no-content-requester/delete-no-redirect-302"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48168"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -1527,6 +1526,7 @@ class \nodoc\ _TestNoContentDeleteDoesNotFollow302 is UnitTest
     let receiver =
       _TestOneDeleteFailureReceiver(h, 302, "", """{"message":"Moved"}""")
     let responder = _TestNonFollowedResponder(h, "302 Found")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1543,7 +1543,6 @@ class \nodoc\ _TestNoContentDeleteDoesNotFollow303 is UnitTest
     "request-actors/no-content-requester/delete-no-redirect-303"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48169"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -1552,6 +1551,7 @@ class \nodoc\ _TestNoContentDeleteDoesNotFollow303 is UnitTest
     let receiver =
       _TestOneDeleteFailureReceiver(h, 303, "", """{"message":"Moved"}""")
     let responder = _TestNonFollowedResponder(h, "303 See Other")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1568,7 +1568,6 @@ class \nodoc\ _TestNoContentPutFollows307 is UnitTest
     "request-actors/no-content-requester/put-redirect-307"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48170"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -1585,6 +1584,7 @@ class \nodoc\ _TestNoContentPutFollows307 is UnitTest
           "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1601,7 +1601,6 @@ class \nodoc\ _TestNoContentPutDoesNotFollow301 is UnitTest
     "request-actors/no-content-requester/put-no-redirect-301"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48171"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -1610,6 +1609,7 @@ class \nodoc\ _TestNoContentPutDoesNotFollow301 is UnitTest
     let receiver =
       _TestOneDeleteFailureReceiver(h, 301, "", """{"message":"Moved"}""")
     let responder = _TestNonFollowedResponder(h, "301 Moved Permanently")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1626,7 +1626,6 @@ class \nodoc\ _TestJSONRequesterPostMissingLocation307 is UnitTest
     "request-actors/json-requester/post-redirect-missing-location"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48172"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -1641,6 +1640,7 @@ class \nodoc\ _TestJSONRequesterPostMissingLocation307 is UnitTest
           "\r\n" +
           body
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1657,7 +1657,6 @@ class \nodoc\ _TestNoContentDeleteMissingLocation307 is UnitTest
     "request-actors/no-content-requester/delete-redirect-missing-location"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48173"
     let url = _TestURL(_TestHost(), port, "/start")
@@ -1672,6 +1671,7 @@ class \nodoc\ _TestNoContentDeleteMissingLocation307 is UnitTest
           "\r\n" +
           body
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -1688,7 +1688,6 @@ class \nodoc\ _TestJSONRequesterPostFollowsMaxRedirects is UnitTest
     "request-actors/json-requester/post-redirect-max-hops"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48174"
     let url = _TestURL(_TestHost(), port, "/hop/0")
@@ -1703,6 +1702,7 @@ class \nodoc\ _TestJSONRequesterPostFollowsMaxRedirects is UnitTest
         true
         where method = "POST",
         final_status = "201 Created")
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,

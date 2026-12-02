@@ -143,7 +143,6 @@ class \nodoc\ _TestSearchNextPageFollowsLink is UnitTest
     "search-pagination/search/next-page-follows-link"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(10_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48115"
@@ -248,6 +247,7 @@ class \nodoc\ _TestSearchNextPageFollowsLink is UnitTest
 
     let receiver =
       SearchResultReceiver[String](creds, p, converter)
+    h.long_test(10_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -265,7 +265,6 @@ class \nodoc\ _TestSearchPrevPageFollowsLink is UnitTest
     "search-pagination/search/prev-page-follows-link"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(10_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48116"
@@ -369,6 +368,7 @@ class \nodoc\ _TestSearchPrevPageFollowsLink is UnitTest
 
     let receiver =
       SearchResultReceiver[String](creds, p, converter)
+    h.long_test(10_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -386,7 +386,6 @@ class \nodoc\ _TestListNextPageFollowsLink is UnitTest
     "search-pagination/list/next-page-follows-link"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(10_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48117"
@@ -488,6 +487,7 @@ class \nodoc\ _TestListNextPageFollowsLink is UnitTest
     let receiver =
       PaginatedResultReceiver[String](
         creds, p, converter)
+    h.long_test(10_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -505,7 +505,6 @@ class \nodoc\ _TestListPrevPageFollowsLink is UnitTest
     "search-pagination/list/prev-page-follows-link"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(10_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let port: String = "48118"
@@ -607,6 +606,7 @@ class \nodoc\ _TestListPrevPageFollowsLink is UnitTest
     let receiver =
       PaginatedResultReceiver[String](
         creds, p, converter)
+    h.long_test(10_000_000_000)
     let listener =
       _MockHTTPListener(
         h,

@@ -39,7 +39,6 @@ class \nodoc\ _TestJSONRequesterSendsGitHubHeaders is UnitTest
     "request-actors/json-requester/github-headers-sent"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48121"
     let url = _TestURL(_TestHost(), port, "/headers")
@@ -64,6 +63,7 @@ class \nodoc\ _TestJSONRequesterSendsGitHubHeaders is UnitTest
             missing
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -80,7 +80,6 @@ class \nodoc\ _TestNoContentRequesterSendsGitHubHeaders is UnitTest
     "request-actors/no-content-requester/github-headers-sent"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48122"
     let url = _TestURL(_TestHost(), port, "/headers")
@@ -103,6 +102,7 @@ class \nodoc\ _TestNoContentRequesterSendsGitHubHeaders is UnitTest
             missing
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -119,7 +119,6 @@ class \nodoc\ _TestCheckRequesterSendsGitHubHeaders is UnitTest
     "request-actors/check-requester/github-headers-sent"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48123"
     let url = _TestURL(_TestHost(), port, "/headers")
@@ -140,6 +139,7 @@ class \nodoc\ _TestCheckRequesterSendsGitHubHeaders is UnitTest
             missing
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
@@ -156,7 +156,6 @@ class \nodoc\ _TestLinkedJSONRequesterSendsGitHubHeaders is UnitTest
     "request-actors/linked-requester/github-headers-sent"
 
   fun ref apply(h: TestHelper) ? =>
-    h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48124"
     let url = _TestURL(_TestHost(), port, "/headers")
@@ -181,6 +180,7 @@ class \nodoc\ _TestLinkedJSONRequesterSendsGitHubHeaders is UnitTest
             missing
         end
       } val
+    h.long_test(5_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
