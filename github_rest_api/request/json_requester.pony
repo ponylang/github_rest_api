@@ -13,13 +13,14 @@ interface tag JSONRequesterResultReceiver
 actor JSONRequester is http_client.HTTPClientConnectionActor
   """
   Issues an HTTP request that expects a JSON response. Supports GET (200), POST
-  (201), and PATCH (200) methods. GET requests follow a 301 or 307 redirect
-  automatically when its `Location` is an absolute URL with the same origin
-  (scheme, host, and port). The requester does not follow a redirect to a
-  different origin; the receiver gets a failure with the redirect's status, an
-  empty body, and a message that names the other origin. On success, the
-  response body is parsed as JSON and delivered to the receiver; on failure, the
-  receiver gets the status code, raw response body, and an error message.
+  (201), and PATCH (200) methods. GET requests follow up to 5 same-origin 301
+  or 307 redirects, resolving relative `Location` values against the request
+  URL. If a redirect crosses origins, has an invalid `Location`, or exceeds the
+  5-redirect limit, the requester stops and reports a failure with the
+  redirect's status, an empty body, and an error message. On success, the
+  requester parses the response body as JSON and delivers it to the receiver;
+  on failure, the requester delivers the status code, raw response body, and an
+  error message.
   """
   var _http: http_client.HTTPClientConnection = http_client.HTTPClientConnection.none()
   var _collector: http_client.ResponseCollector = http_client.ResponseCollector
@@ -28,6 +29,7 @@ actor JSONRequester is http_client.HTTPClientConnectionActor
   let _method: http_client.Method
   let _expected_status: U16
   let _body: (String | None)
+  let _remaining_redirects: USize
   var _request_path: String = ""
   var _redirected: Bool = false
   var _reported: Bool = false
@@ -46,6 +48,20 @@ actor JSONRequester is http_client.HTTPClientConnectionActor
     _method = http_client.GET
     _expected_status = 200
     _body = None
+    _remaining_redirects = _MaxRedirects()
+    _connect(url)
+
+  new _get_redirect(creds: Credentials,
+    url: String,
+    receiver: JSONRequesterResultReceiver,
+    remaining_redirects: USize)
+  =>
+    _creds = creds
+    _receiver = receiver
+    _method = http_client.GET
+    _expected_status = 200
+    _body = None
+    _remaining_redirects = remaining_redirects
     _connect(url)
 
   new post(creds: Credentials,
@@ -61,6 +77,7 @@ actor JSONRequester is http_client.HTTPClientConnectionActor
     _method = http_client.POST
     _expected_status = 201
     _body = body
+    _remaining_redirects = _MaxRedirects()
     _connect(url)
 
   new patch(creds: Credentials,
@@ -76,6 +93,7 @@ actor JSONRequester is http_client.HTTPClientConnectionActor
     _method = http_client.PATCH
     _expected_status = 200
     _body = body
+    _remaining_redirects = _MaxRedirects()
     _connect(url)
 
   fun ref _connect(url: String) =>
@@ -115,15 +133,15 @@ actor JSONRequester is http_client.HTTPClientConnectionActor
       match response.headers.get("location")
       | let loc: String =>
         _http.close()
-        match \exhaustive\ _CrossOriginRedirect(_origin, loc)
-        | let target: http_client.Origin =>
-          _reported = true
-          _receiver.failure(
-            _status, "", "Refused redirect to a different origin: " +
-              target.string())
-        | None =>
+        match \exhaustive\ _ResolveRedirect(
+          _origin, _request_path, loc, _remaining_redirects)
+        | let next: _FollowRedirect =>
           _redirected = true
-          JSONRequester.get(_creds, loc, _receiver)
+          JSONRequester._get_redirect(
+            _creds, next.url, _receiver, next.remaining)
+        | let refused: _RedirectRefused =>
+          _reported = true
+          _receiver.failure(_status, "", refused.message)
         end
         return
       end

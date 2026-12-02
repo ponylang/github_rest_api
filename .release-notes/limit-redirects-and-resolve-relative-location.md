@@ -1,0 +1,5 @@
+## Limit redirect hops and resolve relative Location headers
+
+Before this change, for GET requests, paginated list requests, and search requests, the library followed same-origin 301 and 307 redirects without a hop limit. On a redirect loop, the library kept sending requests and never fulfilled the promise. The library did not resolve a relative `Location` header such as `/repositories/123/issues` against the request URL, so the follow-up request failed with status `0` and `Unable to parse URL: <location>`.
+
+Now the library resolves relative `Location` headers against the request URL before checking the origin and follows at most 5 redirects per request. If a server redirects again after 5 hops, the library stops and fulfills the promise with a `RequestError` with the redirect's HTTP status and the message `Too many redirects`. If a redirect has an invalid `Location` header, the library stops and fulfills the promise with a `RequestError` with the redirect's HTTP status and the message `Invalid redirect Location: <location>`.

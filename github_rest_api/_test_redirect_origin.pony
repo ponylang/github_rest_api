@@ -276,8 +276,8 @@ class \nodoc\ _TestJSONRequesterRefusesCrossSchemeRedirect is UnitTest
 
 class \nodoc\ _TestJSONRequesterRelativeRedirect is UnitTest
   """
-  A Location with no authority is not a cross-origin redirect. The requester
-  follows it, and the follow-up request fails because the URL has no authority.
+  `JSONRequester` resolves a path-relative `Location` against the request URL
+  and follows it on the same origin.
   """
   fun name(): String =>
     "request-actors/json-requester/get-redirect-relative-location"
@@ -286,14 +286,23 @@ class \nodoc\ _TestJSONRequesterRelativeRedirect is UnitTest
     h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let port: String = "48135"
-    let url = _TestURL(_TestHost(), port, "/original")
+    let url = _TestURL(_TestHost(), port, "/dir/original")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneJSONFailureReceiver(h, 0, "Unable to parse URL: /elsewhere")
+    let receiver = _TestOneJSONSuccessReceiver(h, "status", "resolved")
     let responder: _Responder =
       {(request: String): String =>
-        _TestRedirectResponse("307 Temporary Redirect", "/elsewhere")
+        if request.at("GET /dir/elsewhere HTTP/1.1\r\n", 0) then
+          let body = """{"status":"resolved"}"""
+          "HTTP/1.1 200 OK\r\n" +
+            "Content-Length: " + body.size().string() + "\r\n" +
+            "\r\n" +
+            body
+        elseif request.at("GET /dir/original HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("307 Temporary Redirect", "elsewhere")
+        else
+          "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+        end
       } val
     let listener =
       _MockHTTPListener(
@@ -308,8 +317,8 @@ class \nodoc\ _TestJSONRequesterRelativeRedirect is UnitTest
 
 class \nodoc\ _TestLinkedJSONRequesterRelativeRedirect is UnitTest
   """
-  A Location with no authority is not a cross-origin redirect. The requester
-  follows it, and the follow-up request fails because the URL has no authority.
+  `LinkedJSONRequester` resolves a path-relative `Location` against the request
+  URL and follows it on the same origin, returning both JSON and `Link`.
   """
   fun name(): String =>
     "request-actors/linked-requester/redirect-relative-location"
@@ -317,15 +326,29 @@ class \nodoc\ _TestLinkedJSONRequesterRelativeRedirect is UnitTest
   fun ref apply(h: TestHelper) ? =>
     h.long_test(5_000_000_000)
     let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
     let port: String = "48136"
-    let url = _TestURL(_TestHost(), port, "/original")
+    let url = _TestURL(host, port, "/dir/original")
+    let link: String val =
+      "<" + _TestURL(host, port, "/dir/elsewhere?page=2") + ">; rel=\"next\""
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
-      _TestOneLinkedFailureReceiver(h, 0, "Unable to parse URL: /elsewhere")
+      _TestOneLinkedSuccessReceiver(h, "status", "resolved", link)
     let responder: _Responder =
-      {(request: String): String =>
-        _TestRedirectResponse("301 Moved Permanently", "/elsewhere")
+      {(request: String)(link): String =>
+        if request.at("GET /dir/elsewhere HTTP/1.1\r\n", 0) then
+          let body = """{"status":"resolved"}"""
+          "HTTP/1.1 200 OK\r\n" +
+            "Content-Length: " + body.size().string() + "\r\n" +
+            "Link: " + link + "\r\n" +
+            "\r\n" +
+            body
+        elseif request.at("GET /dir/original HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("301 Moved Permanently", "elsewhere")
+        else
+          "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+        end
       } val
     let listener =
       _MockHTTPListener(
@@ -461,19 +484,27 @@ actor \nodoc\ _TestOneLinkedSuccessReceiver
   is (req.LinkedResultReceiver & _TestGraceTarget)
   """
   Fails the test unless it gets exactly one callback: a success whose JSON has
-  `key` set to `value`. It completes the test 300 ms after the first callback,
-  so a second callback in that window fails the test.
+  `key` set to `value` and whose `Link` header equals `expected_link`. It
+  completes the test 300 ms after the first callback, so a second callback in
+  that window fails the test.
   """
   let _h: TestHelper
   let _key: String
   let _value: String
+  let _expected_link: String
   let _timers: Timers = Timers
   var _calls: USize = 0
 
-  new create(h: TestHelper, key: String, value: String) =>
+  new create(
+    h: TestHelper,
+    key: String,
+    value: String,
+    expected_link: String = "")
+  =>
     _h = h
     _key = key
     _value = value
+    _expected_link = expected_link
     h.dispose_when_done(_timers)
 
   be success(json: JSONNav, link_header: String) =>
@@ -482,6 +513,7 @@ actor \nodoc\ _TestOneLinkedSuccessReceiver
     else
       _h.fail("The JSON has no string at " + _key)
     end
+    _h.assert_eq[String](_expected_link, link_header)
     _count()
 
   be failure(status: U16, response_body: String, message: String) =>
@@ -564,6 +596,212 @@ class \nodoc\ _TestLinkedJSONRequesterFollowedRedirectIgnoresParseError
         sslctx,
         _TestFollowedOversizedResponder(
           "301 Moved Permanently", _TestURL(host, port, "/x")),
+        {()(creds, url, receiver) =>
+          req.LinkedJSONRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+primitive \nodoc\ _TestHopChainResponder
+  """
+  Answers `/hop/0` through `/hop/<hops - 1>` with redirects to the next hop.
+  Answers `/hop/<hops>` with 200 JSON (and an optional `Link` header) when
+  `succeed_at_limit` is true, or redirects to `/hop/<hops + 1>` when false.
+  Fails the test if any request arrives past `/hop/<hops>`.
+  """
+  fun apply(
+    h: TestHelper,
+    status: String,
+    hops: USize,
+    succeed_at_limit: Bool,
+    link: String = "")
+    : _Responder
+  =>
+    {(request: String)(h, status, hops, succeed_at_limit, link): String =>
+      var i: USize = 0
+      while i < hops do
+        let expected: String val = "GET /hop/" + i.string() + " HTTP/1.1\r\n"
+        if request.at(expected, 0) then
+          return _TestRedirectResponse(status, "/hop/" + (i + 1).string())
+        end
+        i = i + 1
+      end
+      let limit_req: String val = "GET /hop/" + hops.string() + " HTTP/1.1\r\n"
+      if request.at(limit_req, 0) then
+        if succeed_at_limit then
+          let body = """{"status":"done"}"""
+          let link_line =
+            if link.size() > 0 then "Link: " + link + "\r\n" else "" end
+          return "HTTP/1.1 200 OK\r\n" +
+            "Content-Length: " + body.size().string() + "\r\n" +
+            link_line +
+            "\r\n" +
+            body
+        else
+          return _TestRedirectResponse(status, "/hop/" + (hops + 1).string())
+        end
+      end
+      h.fail("Unexpected request beyond hop limit: " + request)
+      "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}"
+    } val
+
+class \nodoc\ _TestJSONRequesterFollowsMaxRedirects is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/get-redirect-max-hops"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48143"
+    let url = _TestURL(_TestHost(), port, "/hop/0")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneJSONSuccessReceiver(h, "status", "done")
+    let responder =
+      _TestHopChainResponder(h, "307 Temporary Redirect", 5, true)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.get(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestLinkedJSONRequesterFollowsMaxRedirects is UnitTest
+  fun name(): String =>
+    "request-actors/linked-requester/redirect-max-hops"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let port: String = "48144"
+    let url = _TestURL(host, port, "/hop/0")
+    let link: String val =
+      "<" + _TestURL(host, port, "/hop/5?page=2") + ">; rel=\"next\""
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneLinkedSuccessReceiver(h, "status", "done", link)
+    let responder =
+      _TestHopChainResponder(h, "307 Temporary Redirect", 5, true, link)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.LinkedJSONRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestJSONRequesterRefusesTooManyRedirects is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/get-redirect-too-many-hops"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48145"
+    let url = _TestURL(_TestHost(), port, "/hop/0")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneJSONFailureReceiver(h, 307, "Too many redirects")
+    let responder =
+      _TestHopChainResponder(h, "307 Temporary Redirect", 5, false)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.get(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestLinkedJSONRequesterRefusesTooManyRedirects is UnitTest
+  fun name(): String =>
+    "request-actors/linked-requester/redirect-too-many-hops"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48146"
+    let url = _TestURL(_TestHost(), port, "/hop/0")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneLinkedFailureReceiver(h, 307, "Too many redirects")
+    let responder =
+      _TestHopChainResponder(h, "307 Temporary Redirect", 5, false)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.LinkedJSONRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestJSONRequesterInvalidRedirectLocation is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/get-redirect-invalid-location"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48147"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let bad_loc = "https://evil.example:99999/y"
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneJSONFailureReceiver(
+        h, 307, "Invalid redirect Location: " + bad_loc)
+    let responder: _Responder =
+      {(request: String)(bad_loc): String =>
+        _TestRedirectResponse("307 Temporary Redirect", bad_loc)
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.get(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestLinkedJSONRequesterInvalidRedirectLocation is UnitTest
+  fun name(): String =>
+    "request-actors/linked-requester/redirect-invalid-location"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48148"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let bad_loc = "https://evil.example:99999/y"
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneLinkedFailureReceiver(
+        h, 301, "Invalid redirect Location: " + bad_loc)
+    let responder: _Responder =
+      {(request: String)(bad_loc): String =>
+        _TestRedirectResponse("301 Moved Permanently", bad_loc)
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
         {()(creds, url, receiver) =>
           req.LinkedJSONRequester(creds, url, receiver)
         } val)

@@ -6,11 +6,11 @@ actor LinkedJSONRequester
   is http_client.HTTPClientConnectionActor
   """
   Issues an HTTP GET request and delivers the JSON response and the `Link`
-  header to a `LinkedResultReceiver`. Follows a 301 or 307 redirect when its
-  `Location` is an absolute URL with the same origin (scheme, host, and port).
-  The requester does not follow a redirect to a different origin; the receiver
-  gets a failure with the redirect's status, an empty body, and a message that
-  names the other origin.
+  header to a `LinkedResultReceiver`. Follows up to 5 same-origin 301 or 307
+  redirects, resolving relative `Location` values against the request URL. If a
+  redirect crosses origins, has an invalid `Location`, or exceeds the
+  5-redirect limit, the requester stops and reports a failure with the
+  redirect's status, an empty body, and an error message.
   """
   var _http: http_client.HTTPClientConnection =
     http_client.HTTPClientConnection.none()
@@ -18,6 +18,7 @@ actor LinkedJSONRequester
     http_client.ResponseCollector
   let _creds: Credentials
   let _receiver: LinkedResultReceiver
+  let _remaining_redirects: USize
   var _request_path: String = ""
   var _redirected: Bool = false
   var _reported: Bool = false
@@ -36,6 +37,18 @@ actor LinkedJSONRequester
     """
     _creds = creds
     _receiver = receiver
+    _remaining_redirects = _MaxRedirects()
+    _connect(url)
+
+  new _redirect(
+    creds: Credentials,
+    url: String,
+    receiver: LinkedResultReceiver,
+    remaining_redirects: USize)
+  =>
+    _creds = creds
+    _receiver = receiver
+    _remaining_redirects = remaining_redirects
     _connect(url)
 
   fun ref _connect(url: String) =>
@@ -69,8 +82,9 @@ actor LinkedJSONRequester
   fun ref on_response(response: http_client.Response val) =>
     """
     Records the status and the `Link` header. On a 301 or 307 response with a
-    `Location` header: if the `Location` names a different origin, reports a
-    failure to the receiver; otherwise, starts a new request to that URL.
+    `Location` header, resolves `Location` against the request URL and starts a
+    new request on a valid same-origin redirect within the hop limit, or
+    reports a failure to the receiver.
     """
     _status = response.status
     _link_header =
@@ -83,15 +97,15 @@ actor LinkedJSONRequester
       match response.headers.get("location")
       | let loc: String =>
         _http.close()
-        match \exhaustive\ _CrossOriginRedirect(_origin, loc)
-        | let target: http_client.Origin =>
-          _reported = true
-          _receiver.failure(
-            _status, "", "Refused redirect to a different origin: " +
-              target.string())
-        | None =>
+        match \exhaustive\ _ResolveRedirect(
+          _origin, _request_path, loc, _remaining_redirects)
+        | let next: _FollowRedirect =>
           _redirected = true
-          LinkedJSONRequester(_creds, loc, _receiver)
+          LinkedJSONRequester._redirect(
+            _creds, next.url, _receiver, next.remaining)
+        | let refused: _RedirectRefused =>
+          _reported = true
+          _receiver.failure(_status, "", refused.message)
         end
         return
       end

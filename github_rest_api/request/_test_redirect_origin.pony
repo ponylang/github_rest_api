@@ -11,7 +11,11 @@ actor \nodoc\ RedirectOriginTests is TestList
 
   fun tag tests(test: PonyTest) =>
     test(_TestConnectionOriginIsAlwaysTLS)
-    test(_TestCrossOriginRedirectDecision)
+    test(_TestResolveRedirectSameOriginAndRelative)
+    test(_TestResolveRedirectCrossOriginAndInvalid)
+    test(_TestResolveRedirectHopBudget)
+    test(_TestResolveRedirectRelativeProperty)
+    test(_TestResolveRedirectCrossOriginPortProperty)
 
 primitive \nodoc\ _TestAuthority
   fun apply(url: String): uri.URIAuthority ? =>
@@ -20,11 +24,35 @@ primitive \nodoc\ _TestAuthority
     | let _: uri.URIParseError val => error
     end
 
-primitive \nodoc\ _TestIsCrossOrigin
-  fun apply(origin: http_client.Origin, location: String): Bool =>
-    _CrossOriginRedirect(origin, location) isnt None
+primitive \nodoc\ _AssertFollow
+  fun apply(
+    h: TestHelper,
+    result: (_FollowRedirect | _RedirectRefused),
+    expected_url: String,
+    expected_remaining: USize)
+  =>
+    match \exhaustive\ result
+    | let next: _FollowRedirect =>
+      h.assert_eq[String](expected_url, next.url)
+      h.assert_eq[USize](expected_remaining, next.remaining)
+    | let err: _RedirectRefused =>
+      h.fail("Expected _FollowRedirect, got refusal: " + err.message)
+    end
 
-class \nodoc\ _TestConnectionOriginIsAlwaysTLS is UnitTest
+primitive \nodoc\ _AssertRefused
+  fun apply(
+    h: TestHelper,
+    result: (_FollowRedirect | _RedirectRefused),
+    expected_message: String)
+  =>
+    match \exhaustive\ result
+    | let next: _FollowRedirect =>
+      h.fail("Expected _RedirectRefused, got follow: " + next.url)
+    | let err: _RedirectRefused =>
+      h.assert_eq[String](expected_message, err.message)
+    end
+
+class \nodoc\ iso _TestConnectionOriginIsAlwaysTLS is UnitTest
   fun name(): String => "request/redirect-origin/connection-origin"
 
   fun ref apply(h: TestHelper) ? =>
@@ -35,41 +63,264 @@ class \nodoc\ _TestConnectionOriginIsAlwaysTLS is UnitTest
       http_client.Origin(true, "api.github.com", "8443"),
       _ConnectionOrigin(_TestAuthority("https://api.github.com:8443/x")?))
 
-class \nodoc\ _TestCrossOriginRedirectDecision is UnitTest
-  fun name(): String => "request/redirect-origin/cross-origin-decision"
+class \nodoc\ iso _TestResolveRedirectSameOriginAndRelative is UnitTest
+  fun name(): String => "request/redirect-origin/resolve-same-origin"
 
   fun ref apply(h: TestHelper) ? =>
     let origin = _ConnectionOrigin(_TestAuthority("https://api.github.com/x")?)
-    // Same origin.
-    h.assert_false(_TestIsCrossOrigin(origin, "https://api.github.com/y"))
-    // An explicit default port is the same origin.
-    h.assert_false(_TestIsCrossOrigin(origin, "https://api.github.com:443/y"))
-    // Host case doesn't matter.
-    h.assert_false(_TestIsCrossOrigin(origin, "https://API.GitHub.com/y"))
-    // A different host or port is a different origin, and the result names it.
-    match \exhaustive\ _CrossOriginRedirect(origin, "https://evil.example/y")
-    | let target: http_client.Origin =>
-      h.assert_eq[http_client.Origin](
-        http_client.Origin(true, "evil.example", "443"), target)
-    | None => h.fail("https://evil.example/y should be a different origin")
-    end
-    h.assert_true(_TestIsCrossOrigin(origin, "https://api.github.com:8443/y"))
-    // A different scheme alone is a different origin.
-    h.assert_true(_TestIsCrossOrigin(origin, "http://api.github.com:443/y"))
-    // A Location with an authority and no scheme is not https, so it is a
-    // different origin even for the same host.
-    h.assert_true(_TestIsCrossOrigin(origin, "//api.github.com/y"))
-    // The host is what follows the userinfo.
-    h.assert_true(
-      _TestIsCrossOrigin(origin, "https://api.github.com@evil.example/y"))
-    // A Location with no authority is not a cross-origin redirect.
-    h.assert_false(_TestIsCrossOrigin(origin, "/y"))
-    // Neither is one that doesn't parse.
-    let unparseable = "https://evil.example:99999/y"
-    h.assert_true(uri.ParseURI(unparseable) is uri.InvalidPort)
-    h.assert_false(_TestIsCrossOrigin(origin, unparseable))
-    // A connection made for an http URL is still TLS on port 443, so an https
-    // Location for the same host is the same origin.
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/x", "https://api.github.com/y", 5),
+      "https://api.github.com/y",
+      4)
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/x", "https://api.github.com:443/y", 5),
+      "https://api.github.com:443/y",
+      4)
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/x", "HTTPS://API.GitHub.com/y", 5),
+      "HTTPS://API.GitHub.com/y",
+      4)
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/dir/x", "/y", 5),
+      "https://api.github.com:443/y",
+      4)
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/dir/x", "sub/y", 5),
+      "https://api.github.com:443/dir/sub/y",
+      4)
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/a/b/c", "../y", 5),
+      "https://api.github.com:443/a/y",
+      4)
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/dir/x?a=1", "y", 5),
+      "https://api.github.com:443/dir/y",
+      4)
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/issues?page=1", "?page=2", 5),
+      "https://api.github.com:443/issues?page=2",
+      4)
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/x", "/y#frag", 5),
+      "https://api.github.com:443/y#frag",
+      4)
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/x", "", 5),
+      "https://api.github.com:443/x",
+      4)
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/x", "https://api.github.com", 5),
+      "https://api.github.com",
+      4)
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/x", "//api.github.com", 5),
+      "https://api.github.com",
+      4)
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/x", "//api.github.com/y", 5),
+      "https://api.github.com/y",
+      4)
+    let v6_origin = _ConnectionOrigin(_TestAuthority("https://[::1]:8443/a")?)
+    _AssertFollow(
+      h,
+      _ResolveRedirect(v6_origin, "/dir/a", "b", 3),
+      "https://[::1]:8443/dir/b",
+      2)
     let from_http =
       _ConnectionOrigin(_TestAuthority("http://api.github.com/x")?)
-    h.assert_false(_TestIsCrossOrigin(from_http, "https://api.github.com/y"))
+    _AssertFollow(
+      h,
+      _ResolveRedirect(from_http, "/x", "https://api.github.com/y", 5),
+      "https://api.github.com/y",
+      4)
+
+class \nodoc\ iso _TestResolveRedirectCrossOriginAndInvalid is UnitTest
+  fun name(): String => "request/redirect-origin/resolve-cross-origin-invalid"
+
+  fun ref apply(h: TestHelper) ? =>
+    let origin = _ConnectionOrigin(_TestAuthority("https://api.github.com/x")?)
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "https://evil.example/y", 5),
+      "Refused redirect to a different origin: https://evil.example:443")
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "https://api.github.com:8443/y", 5),
+      "Refused redirect to a different origin: https://api.github.com:8443")
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "http://api.github.com:443/y", 5),
+      "Refused redirect to a different origin: http://api.github.com:443")
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "HTTP://api.github.com:443/y", 5),
+      "Refused redirect to a different origin: http://api.github.com:443")
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "//evil.example/y", 5),
+      "Refused redirect to a different origin: https://evil.example:443")
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "//api.github.com:8443/y", 5),
+      "Refused redirect to a different origin: https://api.github.com:8443")
+    let cross_userinfo = "https://api.github.com@evil.example/y"
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", cross_userinfo, 5),
+      "Refused redirect to a different origin: https://evil.example:443")
+    // Same-host userinfo is invalid per RFC 9110 section 4.2.4.
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "https://user@api.github.com/y", 5),
+      "Invalid redirect Location: https://user@api.github.com/y")
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "https://@api.github.com/y", 5),
+      "Invalid redirect Location: https://@api.github.com/y")
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "ftp://evil.example/x", 5),
+      "Invalid redirect Location: ftp://evil.example/x")
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "data:text/plain,hi", 5),
+      "Invalid redirect Location: data:text/plain,hi")
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "https:path", 5),
+      "Invalid redirect Location: https:path")
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "https:///y", 5),
+      "Invalid redirect Location: https:///y")
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "///y", 5),
+      "Invalid redirect Location: ///y")
+    let bad_chars: Array[String] val =
+      [ "/repos/a/b HTTP/1.1"
+        "/repos\t/a"
+        "\x0bhttps://evil.example/x"
+        "/a\r\nX-Injected: 1"
+        "/a\x7fb" ]
+    for bad in bad_chars.values() do
+      _AssertRefused(
+        h,
+        _ResolveRedirect(origin, "/x", bad, 5),
+        "Invalid redirect Location: " + bad)
+    end
+    let unparseable = "https://evil.example:99999/y"
+    h.assert_true(uri.ParseURI(unparseable) is uri.InvalidPort)
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", unparseable, 5),
+      "Invalid redirect Location: " + unparseable)
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "bad", "/y", 5),
+      "Invalid redirect Location: /y")
+
+class \nodoc\ iso _TestResolveRedirectHopBudget is UnitTest
+  fun name(): String => "request/redirect-origin/hop-budget"
+
+  fun ref apply(h: TestHelper) ? =>
+    let origin = _ConnectionOrigin(_TestAuthority("https://api.github.com/x")?)
+    h.assert_eq[USize](5, _MaxRedirects())
+    _AssertFollow(
+      h,
+      _ResolveRedirect(origin, "/x", "/y", 1),
+      "https://api.github.com:443/y",
+      0)
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "/y", 0),
+      "Too many redirects")
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "https://evil.example/y", 0),
+      "Refused redirect to a different origin: https://evil.example:443")
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", "https://user@api.github.com/y", 0),
+      "Invalid redirect Location: https://user@api.github.com/y")
+    let unparseable = "https://evil.example:99999/y"
+    _AssertRefused(
+      h,
+      _ResolveRedirect(origin, "/x", unparseable, 0),
+      "Invalid redirect Location: " + unparseable)
+
+class \nodoc\ iso _TestResolveRedirectRelativeProperty is UnitTest
+  fun name(): String => "request/redirect-origin/relative-property"
+
+  fun ref apply(h: TestHelper) ? =>
+    let origin = http_client.Origin(true, "api.github.com", "443")
+    h.for_all3[USize, String, String](
+      recover val Generators.usize(1, 20) end,
+      recover val Generators.ascii_letters(1, 12) end,
+      recover val Generators.ascii_letters(1, 12) end)(
+      {(hops, dir_ref, seg_ref, h)(origin) =>
+        let dir: String val = dir_ref.clone()
+        let seg: String val = seg_ref.clone()
+        let base_path: String val = "/" + dir + "/start"
+        let cases: Array[(String, String)] val =
+          [(seg, "/" + dir + "/" + seg); ("/" + seg, "/" + seg)]
+        for (location, expected_path) in cases.values() do
+          match \exhaustive\ _ResolveRedirect(origin, base_path, location, hops)
+          | let next: _FollowRedirect =>
+            h.assert_eq[USize](hops - 1, next.remaining)
+            match \exhaustive\ _ParseRequestURL(next.url)
+            | let target: _RequestTarget =>
+              h.assert_eq[http_client.Origin](origin, target.origin)
+              h.assert_eq[String](expected_path, target.request_path)
+            | let err: _InvalidRequestURL =>
+              h.fail("Resolved URL failed _ParseRequestURL: " + err.message)
+            end
+          | let err: _RedirectRefused =>
+            h.fail("Expected follow for " + location + ", got: " + err.message)
+          end
+        end
+      })?
+
+class \nodoc\ iso _TestResolveRedirectCrossOriginPortProperty is UnitTest
+  fun name(): String => "request/redirect-origin/cross-origin-port-property"
+
+  fun ref apply(h: TestHelper) ? =>
+    let origin = http_client.Origin(true, "api.github.com", "443")
+    let port_gen =
+      recover val
+        Generators.frequency[U16]([
+          (2, Generators.one_of[U16]([0; 80; 442; 444; 65535]))
+          (2, Generators.u16(1, 442))
+          (4, Generators.u16(444, 65535))
+        ])
+      end
+    h.for_all2[USize, U16](
+      recover val Generators.usize(0, 20) end,
+      port_gen)(
+      {(hops, port, h)(origin) =>
+        let port_str = port.string()
+        let location: String val =
+          "https://api.github.com:" + port_str + "/next"
+        let expected: String val =
+          "Refused redirect to a different origin: https://api.github.com:" +
+            port_str
+        match \exhaustive\ _ResolveRedirect(origin, "/start", location, hops)
+        | let next: _FollowRedirect =>
+          h.fail("Expected refusal for " + location + ", got: " + next.url)
+        | let err: _RedirectRefused =>
+          h.assert_eq[String](expected, err.message)
+        end
+      })?
