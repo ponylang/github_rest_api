@@ -71,9 +71,11 @@ actor \nodoc\ Main is TestList
     test(_TestJSONRequesterGetParseError)
     test(_TestNoContentDeleteSuccess)
     test(_TestNoContentDeleteFailure)
+    test(_TestNoContentRequesterInvalidURL)
     test(_TestCheckRequester204)
     test(_TestCheckRequester404)
     test(_TestCheckRequesterOther)
+    test(_TestCheckRequesterInvalidURL)
     test(_TestLinkedWithLink)
     test(_TestLinkedNoLink)
     test(_TestLinkedFailure)
@@ -113,6 +115,7 @@ actor \nodoc\ Main is TestList
     req.QueryParamsTests.make().tests(test)
     req.GitHubRequestHeadersTests.make().tests(test)
     req.RedirectOriginTests.make().tests(test)
+    req.OpenConnectionTests.tests(test)
 
 class \nodoc\ _TestExtractPaginationLinksNoLinks is UnitTest
   fun name(): String =>

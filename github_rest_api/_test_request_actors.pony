@@ -95,15 +95,18 @@ actor \nodoc\ _TestDeleteFailureReceiver is req.DeleteResultReceiver
   let _h: TestHelper
   let _expected_status: U16
   let _expected_body: String
+  let _expected_message: String
 
   new create(
     h: TestHelper,
     expected_status: U16,
-    expected_body: String)
+    expected_body: String,
+    expected_message: String = "")
   =>
     _h = h
     _expected_status = expected_status
     _expected_body = expected_body
+    _expected_message = expected_message
 
   be success() =>
     _h.fail("Expected failure, got success")
@@ -116,6 +119,7 @@ actor \nodoc\ _TestDeleteFailureReceiver is req.DeleteResultReceiver
   =>
     _h.assert_eq[U16](_expected_status, status)
     _h.assert_eq[String](_expected_body, response_body)
+    _h.assert_eq[String](_expected_message, message)
     _h.complete(true)
 
 actor \nodoc\ _TestCheckSuccessReceiver is req.CheckResultReceiver
@@ -145,15 +149,18 @@ actor \nodoc\ _TestCheckFailureReceiver is req.CheckResultReceiver
   let _h: TestHelper
   let _expected_status: U16
   let _expected_body: String
+  let _expected_message: String
 
   new create(
     h: TestHelper,
     expected_status: U16,
-    expected_body: String)
+    expected_body: String,
+    expected_message: String = "")
   =>
     _h = h
     _expected_status = expected_status
     _expected_body = expected_body
+    _expected_message = expected_message
 
   be success(value: Bool) =>
     _h.fail(
@@ -168,6 +175,7 @@ actor \nodoc\ _TestCheckFailureReceiver is req.CheckResultReceiver
   =>
     _h.assert_eq[U16](_expected_status, status)
     _h.assert_eq[String](_expected_body, response_body)
+    _h.assert_eq[String](_expected_message, message)
     _h.complete(true)
 
 actor \nodoc\ _TestLinkedSuccessReceiver is req.LinkedResultReceiver
@@ -446,9 +454,15 @@ class \nodoc\ _TestNoContentDeleteSuccess is UnitTest
     let receiver = _TestDeleteSuccessReceiver(h)
     let responder: _Responder =
       {(request: String): String =>
-        "HTTP/1.1 204 No Content\r\n" +
-          "Content-Length: 0\r\n" +
-          "\r\n"
+        if request.at("DELETE /delete-me HTTP/1.1\r\n", 0) then
+          "HTTP/1.1 204 No Content\r\n" +
+            "Content-Length: 0\r\n" +
+            "\r\n"
+        else
+          "HTTP/1.1 400 Bad Request\r\n" +
+            "Content-Length: 0\r\n" +
+            "\r\n"
+        end
       } val
     let listener =
       _MockHTTPListener(
@@ -517,9 +531,15 @@ class \nodoc\ _TestCheckRequester204 is UnitTest
       _TestCheckSuccessReceiver(h, true)
     let responder: _Responder =
       {(request: String): String =>
-        "HTTP/1.1 204 No Content\r\n" +
-          "Content-Length: 0\r\n" +
-          "\r\n"
+        if request.at("GET /starred HTTP/1.1\r\n", 0) then
+          "HTTP/1.1 204 No Content\r\n" +
+            "Content-Length: 0\r\n" +
+            "\r\n"
+        else
+          "HTTP/1.1 400 Bad Request\r\n" +
+            "Content-Length: 0\r\n" +
+            "\r\n"
+        end
       } val
     let listener =
       _MockHTTPListener(
@@ -799,6 +819,26 @@ class \nodoc\ _TestNoTokenNoAuthHeader is UnitTest
           req.JSONRequester.get(creds, url, receiver)
         } val)
     h.dispose_when_done(listener)
+
+class \nodoc\ iso _TestNoContentRequesterInvalidURL is UnitTest
+  fun name(): String => "request-actors/no-content-requester/invalid-url"
+
+  fun ref apply(h: TestHelper) =>
+    h.long_test(5_000_000_000)
+    let creds = req.Credentials(TCPConnectAuth(h.env.root))
+    let receiver =
+      _TestDeleteFailureReceiver(h, 0, "", "Unable to parse URL: /no-authority")
+    req.NoContentRequester.delete(creds, "/no-authority", receiver)
+
+class \nodoc\ iso _TestCheckRequesterInvalidURL is UnitTest
+  fun name(): String => "request-actors/check-requester/invalid-url"
+
+  fun ref apply(h: TestHelper) =>
+    h.long_test(5_000_000_000)
+    let creds = req.Credentials(TCPConnectAuth(h.env.root))
+    let receiver =
+      _TestCheckFailureReceiver(h, 0, "", "Unable to parse URL: /no-authority")
+    req.CheckRequester(creds, "/no-authority", receiver)
 
 // --- URL helper ---
 primitive \nodoc\ _TestURL
