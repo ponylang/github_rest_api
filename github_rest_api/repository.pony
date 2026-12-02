@@ -351,11 +351,32 @@ class val Repository
     : Promise[(PaginatedList[Issue] | req.RequestError)]
   =>
     """
-    Lists issues in this repository, optionally filtered by labels
-    and state. Results can be sorted by creation time, update time,
-    or comment count, and ordered ascending or descending. The
-    per_page parameter controls page size (1-100, GitHub defaults
-    to 30).
+    Lists issues in this repository as a paginated list.
+
+    `labels` is a comma-separated list of label names. An issue matches only
+    when it has all listed labels. When `labels` is empty, `get_issues` omits
+    the filter.
+
+    `state` filters issues by state. `get_issues` sends `state` unchanged,
+    including an empty string. GitHub accepts `"open"`, `"closed"`, or `"all"`.
+    For any other value, GitHub responds with status 422. In that case,
+    `get_issues` fulfills the returned promise with a `RequestError` that has
+    `status` 422 and GitHub's response in `response_body`.
+
+    `sort` orders results by creation time, update time, or comment count.
+    `direction` orders results ascending or descending.
+
+    `since` filters to issues updated at or after an ISO 8601 timestamp
+    (`YYYY-MM-DDTHH:MM:SSZ`). When `since` is empty, `get_issues` omits the
+    filter. For an invalid non-empty value, GitHub responds with status 422.
+    In that case, `get_issues` fulfills the returned promise with a
+    `RequestError` that has `status` 422 and GitHub's response in
+    `response_body`.
+
+    `per_page` sets the page size. When `per_page` is `None`, GitHub uses its
+    default of 30. GitHub documents a maximum of 100 and leaves behavior for
+    other values undocumented. `get_issues` sends any `I64` unchanged without
+    checking its value.
     """
     match \exhaustive\ ut.URITemplateParse(issues_url)
     | let tpl: ut.URITemplate =>
