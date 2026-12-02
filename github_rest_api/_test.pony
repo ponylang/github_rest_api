@@ -109,6 +109,7 @@ actor \nodoc\ Main is TestList
     test(_TestLinkedJSONRequesterRefusedRedirectIgnoresParseError)
     test(_TestJSONRequesterFollowedRedirectIgnoresParseError)
     test(_TestLinkedJSONRequesterFollowedRedirectIgnoresParseError)
+    test(_TestMockHTTPListenerBindFailure)
     req.QueryParamsTests.make().tests(test)
     req.GitHubRequestHeadersTests.make().tests(test)
     req.RedirectOriginTests.make().tests(test)
