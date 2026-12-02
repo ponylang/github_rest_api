@@ -38,8 +38,10 @@ actor \nodoc\ _MockHTTPListener is TCPListenerActor
   """
   A mock HTTPS server for testing request actors. Listens on a fixed port
   with SSL, accepts connections, and dispatches them to _MockHTTPConnection
-  actors that use the provided responder function to generate responses.
-  Fails the test immediately when the listener cannot bind.
+  actors that call the provided responder function and send any non-empty
+  response. When `close_after_response` is true, each connection closes
+  immediately after calling the responder. Fails the test immediately when
+  the listener cannot bind.
   """
   var _tcp_listener: TCPListener = TCPListener.none()
   let _h: TestHelper
@@ -49,12 +51,14 @@ actor \nodoc\ _MockHTTPListener is TCPListenerActor
   let _sslctx: SSLContext val
   let _responder: _Responder
   let _on_listening_cb: {()} val
+  let _close_after_response: Bool
 
   new create(h: TestHelper,
     port: String,
     sslctx: SSLContext val,
     responder: _Responder,
-    on_listening_cb: {()} val)
+    on_listening_cb: {()} val,
+    close_after_response: Bool = false)
   =>
     _h = h
     _host = _TestHost()
@@ -63,6 +67,7 @@ actor \nodoc\ _MockHTTPListener is TCPListenerActor
     _sslctx = sslctx
     _responder = responder
     _on_listening_cb = on_listening_cb
+    _close_after_response = close_after_response
     _tcp_listener =
       TCPListener(
         TCPListenAuth(h.env.root),
@@ -74,7 +79,8 @@ actor \nodoc\ _MockHTTPListener is TCPListenerActor
     _tcp_listener
 
   fun ref _on_accept(fd: U32): _MockHTTPConnection =>
-    _MockHTTPConnection(_server_auth, _sslctx, fd, _responder)
+    _MockHTTPConnection(
+      _server_auth, _sslctx, fd, _responder, _close_after_response)
 
   fun ref _on_listening() =>
     _on_listening_cb()
@@ -89,18 +95,22 @@ actor \nodoc\ _MockHTTPConnection
   Handles a single accepted SSL connection. Buffers incoming data until a
   complete HTTP request (headers terminated by `\r\n\r\n` plus any
   `Content-Length` body bytes) arrives, then calls the responder to generate a
-  response and sends it back.
+  response and sends it back when non-empty. When `close_after_response` is
+  true, closes the connection immediately after calling the responder.
   """
   var _tcp_connection: TCPConnection = TCPConnection.none()
   let _responder: _Responder
+  let _close_after_response: Bool
   var _buf: String ref = String
 
   new create(server_auth: TCPServerAuth,
     sslctx: SSLContext val,
     fd: U32,
-    responder: _Responder)
+    responder: _Responder,
+    close_after_response: Bool = false)
   =>
     _responder = responder
+    _close_after_response = close_after_response
     _tcp_connection =
       TCPConnection.ssl_server(
         server_auth,
@@ -130,7 +140,13 @@ actor \nodoc\ _MockHTTPConnection
         let request: String val = _buf.substring(0, total.isize())
         _buf.cut_in_place(0, total.isize())
         let response = _responder(request)
-        _tcp_connection.send(response)
+        if response.size() > 0 then
+          _tcp_connection.send(response)
+        end
+        if _close_after_response then
+          _tcp_connection.close()
+          break
+        end
       else
         break
       end
