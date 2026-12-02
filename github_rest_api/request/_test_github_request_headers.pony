@@ -23,7 +23,7 @@ class \nodoc\ _TestGitHubRequestHeadersWithToken is UnitTest
     h.assert_eq[USize](4, hdrs.size())
     _TestHeaderValue(h, hdrs, "user-agent", "Pony GitHub Rest API Client")
     _TestHeaderValue(h, hdrs, "accept", "application/vnd.github.v3+json")
-    _TestHeaderValue(h, hdrs, "x-github-api-version", "2022-11-28")
+    _TestHeaderValue(h, hdrs, "x-github-api-version", "2026-03-10")
     _TestHeaderValue(h, hdrs, "authorization", "Bearer ghp_hdr_test")
 
 class \nodoc\ _TestGitHubRequestHeadersNoToken is UnitTest
@@ -35,7 +35,7 @@ class \nodoc\ _TestGitHubRequestHeadersNoToken is UnitTest
     h.assert_eq[USize](3, hdrs.size())
     _TestHeaderValue(h, hdrs, "user-agent", "Pony GitHub Rest API Client")
     _TestHeaderValue(h, hdrs, "accept", "application/vnd.github.v3+json")
-    _TestHeaderValue(h, hdrs, "x-github-api-version", "2022-11-28")
+    _TestHeaderValue(h, hdrs, "x-github-api-version", "2026-03-10")
     h.assert_true(
       hdrs.get("authorization") is None, "authorization should be absent")
 

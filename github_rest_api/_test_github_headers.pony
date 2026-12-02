@@ -19,7 +19,7 @@ primitive \nodoc\ _TestMissingGitHubHeaders
       recover val
         [ "user-agent: Pony GitHub Rest API Client"
           "accept: application/vnd.github.v3+json"
-          "x-github-api-version: 2022-11-28"
+          "x-github-api-version: 2026-03-10"
           "authorization: Bearer " + token ]
           .> append(extra)
       end

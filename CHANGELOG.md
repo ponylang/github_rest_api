@@ -10,12 +10,9 @@ All notable changes to this project will be documented in this file. This projec
 - Limit redirect hops and resolve relative Location headers ([PR #177](https://github.com/ponylang/github_rest_api/pull/177))
 - Follow same-origin redirects for every method ([PR #178](https://github.com/ponylang/github_rest_api/pull/178))
 
-### Added
-
-- Send the GitHub REST API version with every request ([PR #163](https://github.com/ponylang/github_rest_api/pull/163))
-
 ### Changed
 
+- Send the GitHub REST API version with every request ([PR #163](https://github.com/ponylang/github_rest_api/pull/163))
 - Move `LinkedJSONRequester` and `LinkedResultReceiver` to the `request` package ([PR #163](https://github.com/ponylang/github_rest_api/pull/163))
 - Verify TLS certificates by default ([PR #165](https://github.com/ponylang/github_rest_api/pull/165))
 - Refuse redirects to a different origin ([PR #169](https://github.com/ponylang/github_rest_api/pull/169))

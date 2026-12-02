@@ -39,7 +39,6 @@ class val Repository
   let license: (License | None)
   let archived: Bool
   let disabled: Bool
-  let has_downloads: Bool
   let has_issues: Bool
   let has_pages: Bool
   let has_projects: Bool
@@ -116,7 +115,6 @@ class val Repository
     license': (License | None),
     archived': Bool,
     disabled': Bool,
-    has_downloads': Bool,
     has_issues': Bool,
     has_pages': Bool,
     has_projects': Bool,
@@ -191,7 +189,6 @@ class val Repository
     license = license'
     archived = archived'
     disabled = disabled'
-    has_downloads = has_downloads'
     has_issues = has_issues'
     has_pages = has_pages'
     has_projects = has_projects'
@@ -628,8 +625,6 @@ primitive RepositoryJSONConverter
 
     let archived = json("archived").as_bool()?
     let disabled = json("disabled").as_bool()?
-    let has_downloads =
-      json("has_downloads").as_bool()?
     let has_issues = json("has_issues").as_bool()?
     let has_pages = json("has_pages").as_bool()?
     let has_projects = json("has_projects").as_bool()?
@@ -731,7 +726,6 @@ primitive RepositoryJSONConverter
       license,
       archived,
       disabled,
-      has_downloads,
       has_issues,
       has_pages,
       has_projects,

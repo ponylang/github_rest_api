@@ -17,4 +17,6 @@ github.get_repo("ponylang", "ponyc")
 Returned model objects provide convenience methods for related API calls —
 for example, a `Repository` can create labels and releases, and an `Issue`
 can create comments.
+
+Every request sends `X-GitHub-Api-Version: 2026-03-10`.
 """

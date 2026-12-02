@@ -27,6 +27,8 @@ actor \nodoc\ Main is TestList
     test(_TestLabelJSONConverterMissingField)
     test(_TestIssuePRJSONConverterPreservesValues)
     test(_TestIssuePRJSONConverterMissingField)
+    test(_TestIssuePRJSONConverterAbsentMergedAt)
+    test(_TestIssuePRJSONConverterInvalidMergedAt)
     test(_TestAssetJSONConverterPreservesValues)
     test(_TestAssetJSONConverterMissingField)
     test(_TestGistFileJSONConverterPreservesValues)
