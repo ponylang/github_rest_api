@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file. This projec
 - Refuse redirects to a different origin ([PR #169](https://github.com/ponylang/github_rest_api/pull/169))
 - Load the default SSL context once per Credentials ([PR #176](https://github.com/ponylang/github_rest_api/pull/176))
 - Remove Repository.has_downloads for GitHub REST API 2026-03-10 ([PR #180](https://github.com/ponylang/github_rest_api/pull/180))
+- Use typed IssueState and PerPage for issue list operations ([PR #179](https://github.com/ponylang/github_rest_api/pull/179))
 
 ## [0.15.0] - 2026-11-06
 
