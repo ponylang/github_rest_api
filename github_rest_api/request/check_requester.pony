@@ -41,6 +41,7 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
   let _creds: Credentials
   let _receiver: CheckResultReceiver
   var _request_path: String = ""
+  var _done: Bool = false
   var _status: U16 = 0
 
   new create(creds: Credentials,
@@ -60,6 +61,7 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
       _http = conn.http
       _request_path = conn.request_path
     | let err: _InvalidRequestURL =>
+      _done = true
       _fail(err.message)
     end
 
@@ -67,22 +69,40 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
     _http
 
   fun ref on_connected() =>
+    if _done then return end
     let hdrs = _GitHubRequestHeaders(_creds)
     let request = http_client.HTTPRequest(
       http_client.GET,
       _request_path,
       consume hdrs)
-    _http.send_request(request)
+    match \exhaustive\ _http.send_request(request)
+    | http_client.SendRequestOK => None
+    | http_client.ConnectionClosed =>
+      if not _done then
+        _done = true
+        _receiver.failure(0, "", "Connection closed before response completed")
+      end
+    | http_client.ResponsePending =>
+      if not _done then
+        _done = true
+        _http.close()
+        _receiver.failure(0, "", "Failed to send request")
+      end
+    end
 
   fun ref on_response(response: http_client.Response val) =>
+    if _done then return end
     _status = response.status
     _collector = http_client.ResponseCollector
     _collector.set_response(response)
 
   fun ref on_body_chunk(data: Array[U8] val) =>
+    if _done then return end
     _collector.add_chunk(data)
 
   fun ref on_response_complete() =>
+    if _done then return end
+    _done = true
     _http.close()
     if _status == 204 then
       _receiver.success(true)
@@ -99,6 +119,8 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
     end
 
   fun ref on_connection_failure(reason: ConnectionFailureReason) =>
+    if _done then return end
+    _done = true
     let msg = match \exhaustive\ reason
     | ConnectionFailedDNS => "DNS resolution failed"
     | ConnectionFailedTCP => "Unable to connect"
@@ -109,8 +131,15 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
     _receiver.failure(0, "", consume msg)
 
   fun ref on_parse_error(err: http_client.ParseError) =>
+    if _done then return end
+    _done = true
     _http.close()
     _receiver.failure(0, "", "HTTP parse error")
+
+  fun ref on_closed() =>
+    if _done then return end
+    _done = true
+    _receiver.failure(0, "", "Connection closed before response completed")
 
   be _fail(message: String) =>
     _receiver.failure(0, "", message)

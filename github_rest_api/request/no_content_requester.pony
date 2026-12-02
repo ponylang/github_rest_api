@@ -53,8 +53,7 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
   let _method: http_client.Method
   let _remaining_redirects: USize
   var _request_path: String = ""
-  var _redirected: Bool = false
-  var _reported: Bool = false
+  var _done: Bool = false
   var _origin: http_client.Origin = http_client.Origin(true, "", "443")
   var _status: U16 = 0
 
@@ -105,6 +104,7 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
       _request_path = conn.request_path
       _origin = conn.origin
     | let err: _InvalidRequestURL =>
+      _done = true
       _fail(err.message)
     end
 
@@ -112,28 +112,42 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
     _http
 
   fun ref on_connected() =>
+    if _done then return end
     let hdrs = _GitHubRequestHeaders(_creds)
     hdrs.set("Content-Length", "0")
     let request = http_client.HTTPRequest(
       _method,
       _request_path,
       consume hdrs)
-    _http.send_request(request)
+    match \exhaustive\ _http.send_request(request)
+    | http_client.SendRequestOK => None
+    | http_client.ConnectionClosed =>
+      if not _done then
+        _done = true
+        _receiver.failure(0, "", "Connection closed before response completed")
+      end
+    | http_client.ResponsePending =>
+      if not _done then
+        _done = true
+        _http.close()
+        _receiver.failure(0, "", "Failed to send request")
+      end
+    end
 
   fun ref on_response(response: http_client.Response val) =>
+    if _done then return end
     _status = response.status
     if _ShouldFollowRedirect(_method, _status) then
       match response.headers.get("location")
       | let loc: String =>
+        _done = true
         _http.close()
         match \exhaustive\ _ResolveRedirect(
           _origin, _request_path, loc, _remaining_redirects)
         | let next: _FollowRedirect =>
-          _redirected = true
           NoContentRequester._redirect(
             _creds, next.url, _method, _receiver, next.remaining)
         | let refused: _RedirectRefused =>
-          _reported = true
           _receiver.failure(_status, "", refused.message)
         end
         return
@@ -143,10 +157,12 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
     _collector.set_response(response)
 
   fun ref on_body_chunk(data: Array[U8] val) =>
+    if _done then return end
     _collector.add_chunk(data)
 
   fun ref on_response_complete() =>
-    if _redirected or _reported then return end
+    if _done then return end
+    _done = true
     _http.close()
     if _status == 204 then
       _receiver.success()
@@ -161,6 +177,8 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
     end
 
   fun ref on_connection_failure(reason: ConnectionFailureReason) =>
+    if _done then return end
+    _done = true
     let msg = match \exhaustive\ reason
     | ConnectionFailedDNS => "DNS resolution failed"
     | ConnectionFailedTCP => "Unable to connect"
@@ -171,9 +189,15 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
     _receiver.failure(0, "", consume msg)
 
   fun ref on_parse_error(err: http_client.ParseError) =>
-    if _redirected or _reported then return end
+    if _done then return end
+    _done = true
     _http.close()
     _receiver.failure(0, "", "HTTP parse error")
+
+  fun ref on_closed() =>
+    if _done then return end
+    _done = true
+    _receiver.failure(0, "", "Connection closed before response completed")
 
   be _fail(message: String) =>
     _receiver.failure(0, "", message)

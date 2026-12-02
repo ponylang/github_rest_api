@@ -20,8 +20,7 @@ actor LinkedJSONRequester
   let _receiver: LinkedResultReceiver
   let _remaining_redirects: USize
   var _request_path: String = ""
-  var _redirected: Bool = false
-  var _reported: Bool = false
+  var _done: Bool = false
   var _origin: http_client.Origin = http_client.Origin(true, "", "443")
   var _status: U16 = 0
   var _link_header: String = ""
@@ -58,6 +57,7 @@ actor LinkedJSONRequester
       _request_path = conn.request_path
       _origin = conn.origin
     | let err: _InvalidRequestURL =>
+      _done = true
       _fail(err.message)
     end
 
@@ -68,16 +68,30 @@ actor LinkedJSONRequester
 
   fun ref on_connected() =>
     """
-    Sends the GET request with the headers that every GitHub REST API request
-    carries.
+    Sends the GET request, or reports a status-0 failure to the receiver if
+    sending fails.
     """
+    if _done then return end
     let hdrs = _GitHubRequestHeaders(_creds)
     let request =
       http_client.HTTPRequest(
         http_client.GET,
         _request_path,
         consume hdrs)
-    _http.send_request(request)
+    match \exhaustive\ _http.send_request(request)
+    | http_client.SendRequestOK => None
+    | http_client.ConnectionClosed =>
+      if not _done then
+        _done = true
+        _receiver.failure(0, "", "Connection closed before response completed")
+      end
+    | http_client.ResponsePending =>
+      if not _done then
+        _done = true
+        _http.close()
+        _receiver.failure(0, "", "Failed to send request")
+      end
+    end
 
   fun ref on_response(response: http_client.Response val) =>
     """
@@ -86,6 +100,7 @@ actor LinkedJSONRequester
     follows a valid same-origin redirect within the hop limit, or reports a
     failure to the receiver.
     """
+    if _done then return end
     _status = response.status
     _link_header =
       match \exhaustive\ response.headers.get("link")
@@ -96,15 +111,14 @@ actor LinkedJSONRequester
     if _ShouldFollowRedirect(http_client.GET, _status) then
       match response.headers.get("location")
       | let loc: String =>
+        _done = true
         _http.close()
         match \exhaustive\ _ResolveRedirect(
           _origin, _request_path, loc, _remaining_redirects)
         | let next: _FollowRedirect =>
-          _redirected = true
           LinkedJSONRequester._redirect(
             _creds, next.url, _receiver, next.remaining)
         | let refused: _RedirectRefused =>
-          _reported = true
           _receiver.failure(_status, "", refused.message)
         end
         return
@@ -115,10 +129,12 @@ actor LinkedJSONRequester
     _collector.set_response(response)
 
   fun ref on_body_chunk(data: Array[U8] val) =>
+    if _done then return end
     _collector.add_chunk(data)
 
   fun ref on_response_complete() =>
-    if _redirected or _reported then return end
+    if _done then return end
+    _done = true
     _http.close()
     try
       let response = _collector.build()?
@@ -146,6 +162,8 @@ actor LinkedJSONRequester
   fun ref on_connection_failure(
     reason: ConnectionFailureReason)
   =>
+    if _done then return end
+    _done = true
     let msg =
       match \exhaustive\ reason
       | ConnectionFailedDNS =>
@@ -162,9 +180,15 @@ actor LinkedJSONRequester
     _receiver.failure(0, "", consume msg)
 
   fun ref on_parse_error(err: http_client.ParseError) =>
-    if _redirected or _reported then return end
+    if _done then return end
+    _done = true
     _http.close()
     _receiver.failure(0, "", "HTTP parse error")
+
+  fun ref on_closed() =>
+    if _done then return end
+    _done = true
+    _receiver.failure(0, "", "Connection closed before response completed")
 
   be _fail(message: String) =>
     _receiver.failure(0, "", message)
