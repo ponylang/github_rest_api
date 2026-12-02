@@ -1,7 +1,6 @@
 use http_client = "http_client"
 use "promises"
 use "net"
-use uri = "uri"
 
 interface tag CheckResultReceiver
   """
@@ -56,30 +55,12 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
     _connect(url)
 
   fun ref _connect(url: String) =>
-    match \exhaustive\ uri.ParseURI(url)
-    | let parsed: uri.URI val =>
-      match \exhaustive\ parsed.authority
-      | let auth: uri.URIAuthority =>
-        _request_path = parsed.path
-        match parsed.query
-        | let q: String => _request_path = _request_path + "?" + q
-        end
-        let port = match \exhaustive\ auth.port
-        | let p: U16 => p.string()
-        | None => "443"
-        end
-        let ctx = match \exhaustive\ _creds.ssl_ctx
-        | let c: SSLContext val => c
-        | None => SSLContextFactory()
-        end
-        let config = http_client.ClientConnectionConfig
-        _http = http_client.HTTPClientConnection.ssl(
-          _creds.auth, ctx, auth.host, port, this, config)
-      else
-        _fail("Unable to parse URL: " + url)
-      end
-    | let _: uri.URIParseError val =>
-      _fail("Unable to parse URL: " + url)
+    match \exhaustive\ _OpenConnection(_creds, url, this)
+    | let conn: _OpenedConnection =>
+      _http = conn.http
+      _request_path = conn.request_path
+    | let err: _InvalidRequestURL =>
+      _fail(err.message)
     end
 
   fun ref _http_client_connection(): http_client.HTTPClientConnection =>
