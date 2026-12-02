@@ -10,6 +10,9 @@ All notable changes to this project will be documented in this file. This projec
 - Limit redirect hops and resolve relative Location headers ([PR #177](https://github.com/ponylang/github_rest_api/pull/177))
 - Follow same-origin redirects for every method ([PR #178](https://github.com/ponylang/github_rest_api/pull/178))
 
+### Added
+
+
 ### Changed
 
 - Send the GitHub REST API version with every request ([PR #163](https://github.com/ponylang/github_rest_api/pull/163))
@@ -17,6 +20,7 @@ All notable changes to this project will be documented in this file. This projec
 - Verify TLS certificates by default ([PR #165](https://github.com/ponylang/github_rest_api/pull/165))
 - Refuse redirects to a different origin ([PR #169](https://github.com/ponylang/github_rest_api/pull/169))
 - Load the default SSL context once per Credentials ([PR #176](https://github.com/ponylang/github_rest_api/pull/176))
+- Remove Repository.has_downloads for GitHub REST API 2026-03-10 ([PR #180](https://github.com/ponylang/github_rest_api/pull/180))
 
 ## [0.15.0] - 2026-11-06
 
