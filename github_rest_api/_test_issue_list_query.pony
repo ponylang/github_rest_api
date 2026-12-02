@@ -199,7 +199,6 @@ primitive \nodoc\ _TestRepositoryGetIssuesQuery
       : Promise[(PaginatedList[Issue] | req.RequestError)]} val)
     ?
   =>
-    h.long_test(10_000_000_000)
     let sslctx = _TestSSLContext(h)?
     let host = _TestHost()
     let creds =
@@ -229,6 +228,7 @@ primitive \nodoc\ _TestRepositoryGetIssuesQuery
         end
       } val
 
+    h.long_test(10_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
