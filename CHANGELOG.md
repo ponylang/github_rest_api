@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file. This projec
 
 ### Fixed
 
+- Fix empty host, IPv6 literal, and empty path handling in request URLs ([PR #175](https://github.com/ponylang/github_rest_api/pull/175))
 
 ### Added
 
