@@ -113,3 +113,39 @@ Before this change, the library followed only 301 and 307 redirects and only on 
 
 Now JSON GET requests, paginated list requests, and search requests follow up to 5 same-origin 301, 302, 307, or 308 redirects (the gist star check does not follow redirects). POST, PATCH, PUT, and DELETE requests follow up to 5 same-origin 307 or 308 redirects, resending the same method and request body. On POST, PATCH, PUT, and DELETE requests, the library does not follow 301, 302, or 303 redirects. For every redirect it handles, the library resolves relative `Location` headers against the request URL, refuses cross-origin targets, and stops after 5 hops.
 
+## Remove Repository.has_downloads for GitHub REST API 2026-03-10
+
+GitHub removed the `has_downloads` field from repository responses in REST API version `2026-03-10`. Because every request now sends `X-GitHub-Api-Version: 2026-03-10`, we removed `has_downloads` from `Repository` and `has_downloads'` from `Repository.create`.
+
+Remove any reads of `Repository.has_downloads`. If you call `Repository.create` directly, remove the `has_downloads'` argument.
+
+Before:
+
+```pony
+env.out.print("Issues: " + repo.has_issues.string())
+env.out.print("Downloads: " + repo.has_downloads.string())
+env.out.print("Wiki: " + repo.has_wiki.string())
+```
+
+After:
+
+```pony
+env.out.print("Issues: " + repo.has_issues.string())
+env.out.print("Wiki: " + repo.has_wiki.string())
+```
+
+Before (`Repository.create` call):
+
+```pony
+disabled' = false,
+has_downloads' = true,
+has_issues' = true,
+```
+
+After (`Repository.create` call):
+
+```pony
+disabled' = false,
+has_issues' = true,
+```
+
