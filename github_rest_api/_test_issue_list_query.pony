@@ -1,3 +1,4 @@
+use ct = "constrained_types"
 use "json"
 use "net"
 use "pony_test"
@@ -9,6 +10,15 @@ class \nodoc\ _TestIssueListQueryParamsInclusionRule is UnitTest
     "issue-list-query-params/inclusion-rule"
 
   fun ref apply(h: TestHelper) =>
+    let per_page_7: PerPage =
+      match \exhaustive\ MakePerPage(7)
+      | let p: PerPage => p
+      | let _: ct.ValidationFailure =>
+        h.fail("MakePerPage(7) should succeed")
+        return
+      end
+    let states: Array[(IssueState, String)] val =
+      [(StateOpen, "open"); (StateClosed, "closed"); (StateAll, "all")]
     let sorts: Array[(IssueSort, String)] val =
       [ (SortByCreated, "created")
         (SortByUpdated, "updated")
@@ -17,65 +27,148 @@ class \nodoc\ _TestIssueListQueryParamsInclusionRule is UnitTest
       [(SortAscending, "asc"); (SortDescending, "desc")]
     let label_values: Array[String] val = [""; "l"]
     let since_values: Array[String] val = [""; "s"]
-    let per_page_values: Array[(I64 | None)] val = [None; I64(7)]
+    let per_page_values: Array[(PerPage | None)] val = [None; per_page_7]
 
-    for (sort, sort_value) in sorts.values() do
-      for (direction, direction_value) in directions.values() do
-        for labels in label_values.values() do
-          for since in since_values.values() do
-            for per_page in per_page_values.values() do
-              let expected =
-                recover val
-                  let e = String
-                  e.append("?state=t&sort=")
-                  e.append(sort_value)
-                  e.append("&direction=")
-                  e.append(direction_value)
-                  if labels.size() > 0 then
-                    e.append("&labels=l")
+    for (state, state_value) in states.values() do
+      for (sort, sort_value) in sorts.values() do
+        for (direction, direction_value) in directions.values() do
+          for labels in label_values.values() do
+            for since in since_values.values() do
+              for per_page in per_page_values.values() do
+                let expected =
+                  recover val
+                    let e = String
+                    e.append("?state=")
+                    e.append(state_value)
+                    e.append("&sort=")
+                    e.append(sort_value)
+                    e.append("&direction=")
+                    e.append(direction_value)
+                    if labels.size() > 0 then
+                      e.append("&labels=l")
+                    end
+                    if since.size() > 0 then
+                      e.append("&since=s")
+                    end
+                    if per_page isnt None then
+                      e.append("&per_page=7")
+                    end
+                    e
                   end
-                  if since.size() > 0 then
-                    e.append("&since=s")
-                  end
-                  if per_page isnt None then
-                    e.append("&per_page=7")
-                  end
-                  e
-                end
-              let actual =
-                _IssueListQueryParams(
-                  where labels = labels,
-                  state = "t",
-                  sort = sort,
-                  direction = direction,
-                  since = since,
-                  per_page = per_page)
-              h.assert_eq[String](expected, actual)
+                let actual =
+                  _IssueListQueryParams(
+                    where labels = labels,
+                    state = state,
+                    sort = sort,
+                    direction = direction,
+                    since = since,
+                    per_page = per_page)
+                h.assert_eq[String](expected, actual)
+              end
             end
           end
         end
       end
     end
 
+class \nodoc\ _TestPerPageValidValues is UnitTest
+  fun name(): String =>
+    "per-page/valid"
+
+  fun ref apply(h: TestHelper) =>
+    var n: U64 = 1
+    while n <= 100 do
+      match \exhaustive\ MakePerPage(n)
+      | let p: PerPage => h.assert_eq[U64](n, p())
+      | let _: ct.ValidationFailure =>
+        h.fail("Expected MakePerPage(" + n.string() + ") to succeed")
+      end
+      n = n + 1
+    end
+
+primitive \nodoc\ _CheckPerPageInvalid
+  fun apply(n: U64): (String | None) =>
+    match \exhaustive\ MakePerPage(n)
+    | let _: PerPage =>
+      "Expected MakePerPage(" + n.string() + ") to fail"
+    | let e: ct.ValidationFailure =>
+      if e.errors().size() != 1 then
+        "Expected 1 error for " + n.string() + ", got " +
+          e.errors().size().string()
+      else
+        for msg in e.errors().values() do
+          if msg != "per_page must be between 1 and 100" then
+            return "Unexpected error message: " + msg
+          end
+        end
+        None
+      end
+    end
+
+class \nodoc\ _TestPerPageInvalidValues is UnitTest
+  fun name(): String =>
+    "per-page/invalid"
+
+  fun ref apply(h: TestHelper) ? =>
+    let bounds: Array[U64] val =
+      [ 0
+        101
+        255
+        256
+        257
+        I64.max_value().u64()
+        I64.min_value().u64()
+        U64.max_value() ]
+    for n in bounds.values() do
+      match \exhaustive\ _CheckPerPageInvalid(n)
+      | let err: String => h.fail(err)
+      | None => None
+      end
+    end
+    let invalid_gen =
+      recover val
+        Generators.frequency[U64](
+          [ (3, Generators.u64(101, 1000))
+            (3, Generators.u64(1001, 65535))
+            (2, Generators.u64(65536, U32.max_value().u64()))
+            (2, Generators.u64(U32.max_value().u64() + 1, U64.max_value())) ])
+      end
+    h.for_all[U64](invalid_gen)(
+      {(n, h) =>
+        match \exhaustive\ _CheckPerPageInvalid(n)
+        | let err: String => h.fail(err)
+        | None => None
+        end
+      })?
+
 class \nodoc\ _TestRepositoryGetIssuesSendsQuery is UnitTest
   fun name(): String =>
     "repository/get-issues-sends-query"
 
   fun ref apply(h: TestHelper) ? =>
+    let per_page_50: PerPage =
+      match \exhaustive\ MakePerPage(50)
+      | let p: PerPage => p
+      | let _: ct.ValidationFailure =>
+        h.fail("MakePerPage(50) should succeed")
+        return
+      end
     _TestRepositoryGetIssuesQuery(
       h,
       "48119",
       "/repos/o/r/issues?state=closed&sort=comments&direction=asc" +
         "&labels=bug%2Chelp%20wanted" +
         "&since=2024-01-01T00%3A00%3A00Z&per_page=50",
-      {(repo: Repository): Promise[(PaginatedList[Issue] | req.RequestError)] =>
+      {(repo: Repository)(per_page_50)
+        : Promise[(PaginatedList[Issue] | req.RequestError)]
+      =>
         repo.get_issues(
           "bug,help wanted",
-          "closed",
+          StateClosed,
           SortByComments,
           SortAscending,
           "2024-01-01T00:00:00Z",
-          50)
+          per_page_50)
       } val)?
 
 class \nodoc\ _TestRepositoryGetIssuesDefaultQuery is UnitTest

@@ -1,6 +1,7 @@
 use "../../github_rest_api"
 use "../../github_rest_api/request"
 use "cli"
+use ct = "constrained_types"
 use "net"
 use "promises"
 
@@ -43,9 +44,9 @@ actor Main
               "Only issues updated at or after " +
                 "this ISO 8601 timestamp"
               where default' = "")?
-            OptionSpec.i64(
+            OptionSpec.u64(
               "per-page",
-              "Results per page (max 100; <= 0 uses default 30)"
+              "Results per page (1-100; 0 uses default 30)"
               where default' = 0)?
           ]
         )? .> add_help()?
@@ -69,31 +70,58 @@ actor Main
       let repo = cmd.option("repo").string()
       let token = cmd.option("token").string()
       let labels = cmd.option("labels").string()
-      let state = cmd.option("state").string()
+      let state_str = cmd.option("state").string()
       let sort_str = cmd.option("sort").string()
       let direction_str =
         cmd.option("direction").string()
       let since = cmd.option("since").string()
-      let per_page_i = cmd.option("per-page").i64()
+      let per_page_u = cmd.option("per-page").u64()
+
+      let state: IssueState =
+        match state_str
+        | "open" => StateOpen
+        | "closed" => StateClosed
+        | "all" => StateAll
+        else
+          env.err.print("Invalid --state: must be open, closed, or all")
+          env.exitcode(1)
+          return
+        end
 
       let sort: IssueSort =
         match sort_str
+        | "created" => SortByCreated
         | "updated" => SortByUpdated
         | "comments" => SortByComments
-        else SortByCreated
+        else
+          env.err.print("Invalid --sort: must be created, updated, or comments")
+          env.exitcode(1)
+          return
         end
 
       let direction: SortDirection =
         match direction_str
         | "asc" => SortAscending
-        else SortDescending
+        | "desc" => SortDescending
+        else
+          env.err.print("Invalid --direction: must be asc or desc")
+          env.exitcode(1)
+          return
         end
 
-      let per_page: (I64 | None) =
-        if per_page_i > 0 then
-          per_page_i
-        else
+      let per_page: (PerPage | None) =
+        if per_page_u == 0 then
           None
+        else
+          match \exhaustive\ MakePerPage(per_page_u)
+          | let pp: PerPage => pp
+          | let e: ct.ValidationFailure =>
+            for msg in e.errors().values() do
+              env.err.print(msg)
+            end
+            env.exitcode(1)
+            return
+          end
         end
 
       let auth = TCPConnectAuth(env.root)
