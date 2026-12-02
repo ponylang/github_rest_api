@@ -1226,7 +1226,6 @@ primitive \nodoc\ _TestGistJSON
       .update("description", "gdesc_" + b)
       .update("public", true)
       .update("owner", _TestUserJSON(b))
-      .update("user", _TestUserJSON(b))
       .update(
         "files",
         JSONObject.update(
@@ -1856,13 +1855,6 @@ class \nodoc\ _TestGistJSONConverterPreservesValues
           | None =>
             h.fail("owner should be present")
           end
-          match \exhaustive\ gist.user
-          | let u: User =>
-            h.assert_eq[String](
-              "login_" + b, u.login)
-          | None =>
-            h.fail("user should be present")
-          end
         else
           h.fail("converter raised an error")
         end
@@ -1916,7 +1908,6 @@ class \nodoc\ _TestGistJSONConverterAbsentOptionalFields
         let b: String val = base.clone()
         let obj = _TestGistJSON(b)
           .remove("owner")
-          .remove("user")
           .remove("comments_enabled")
         let json = JSONNav(obj)
         try
@@ -1926,11 +1917,6 @@ class \nodoc\ _TestGistJSONConverterAbsentOptionalFields
           | None => None
           | let _: User =>
             h.fail("owner should be None")
-          end
-          match \exhaustive\ gist.user
-          | None => None
-          | let _: User =>
-            h.fail("user should be None")
           end
           h.assert_true(
             gist.comments_enabled,

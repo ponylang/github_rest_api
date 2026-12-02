@@ -21,7 +21,6 @@ class val Gist
   let description: (String | None)
   let public: Bool
   let owner: (User | None)
-  let user: (User | None)
   let files: Array[(String, GistFile)] val
   let comments: I64
   let comments_enabled: Bool
@@ -42,7 +41,6 @@ class val Gist
     description': (String | None),
     public': Bool,
     owner': (User | None),
-    user': (User | None),
     files': Array[(String, GistFile)] val,
     comments': I64,
     comments_enabled': Bool,
@@ -63,7 +61,6 @@ class val Gist
     description = description'
     public = public'
     owner = owner'
-    user = user'
     files = files'
     comments = comments'
     comments_enabled = comments_enabled'
@@ -648,10 +645,6 @@ primitive GistJSONConverter is req.JSONConverter[Gist]
       try UserJSONConverter(json("owner"), creds)?
       else None
       end
-    let user =
-      try UserJSONConverter(json("user"), creds)?
-      else None
-      end
 
     let files = recover trn Array[(String, GistFile)] end
     for (name, value) in json("files").as_object()?.pairs() do
@@ -687,7 +680,6 @@ primitive GistJSONConverter is req.JSONConverter[Gist]
       description,
       public,
       owner,
-      user,
       consume files,
       comments_count,
       comments_enabled,
