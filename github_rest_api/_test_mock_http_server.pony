@@ -39,8 +39,12 @@ actor \nodoc\ _MockHTTPListener is TCPListenerActor
   A mock HTTPS server for testing request actors. Listens on a fixed port
   with SSL, accepts connections, and dispatches them to _MockHTTPConnection
   actors that use the provided responder function to generate responses.
+  Fails the test immediately when the listener cannot bind.
   """
   var _tcp_listener: TCPListener = TCPListener.none()
+  let _h: TestHelper
+  let _host: String
+  let _port: String
   let _server_auth: TCPServerAuth
   let _sslctx: SSLContext val
   let _responder: _Responder
@@ -52,6 +56,9 @@ actor \nodoc\ _MockHTTPListener is TCPListenerActor
     responder: _Responder,
     on_listening_cb: {()} val)
   =>
+    _h = h
+    _host = _TestHost()
+    _port = port
     _server_auth = TCPServerAuth(h.env.root)
     _sslctx = sslctx
     _responder = responder
@@ -59,8 +66,8 @@ actor \nodoc\ _MockHTTPListener is TCPListenerActor
     _tcp_listener =
       TCPListener(
         TCPListenAuth(h.env.root),
-        _TestHost(),
-        port,
+        _host,
+        _port,
         this)
 
   fun ref _listener(): TCPListener =>
@@ -73,7 +80,8 @@ actor \nodoc\ _MockHTTPListener is TCPListenerActor
     _on_listening_cb()
 
   fun ref _on_listen_failure() =>
-    None
+    _h.fail("Mock HTTPS listener failed to bind " + _host + ":" + _port)
+    _h.complete(false)
 
 actor \nodoc\ _MockHTTPConnection
   is (TCPConnectionActor & ServerLifecycleEventReceiver)
@@ -115,3 +123,72 @@ actor \nodoc\ _MockHTTPConnection
       _tcp_connection.send(response)
     end
     KeepReading
+
+class \nodoc\ iso _TestMockHTTPListenerBindFailure is UnitTest
+  fun name(): String =>
+    "mock-http-server/bind-failure"
+
+  fun ref apply(h: TestHelper) =>
+    h.long_test(5_000_000_000)
+    let sub_env =
+      Env.create(
+        h.env.root,
+        h.env.input,
+        h.env.out,
+        h.env.err,
+        recover val ["test"] end,
+        h.env.vars,
+        {(code: I32) => None })
+    PonyTest(sub_env, _TestBindFailureList, _TestBindFailureReporter(h))
+
+primitive \nodoc\ _TestBindFailureList is TestList
+  fun tag tests(test: PonyTest) =>
+    test(_TestBindFailureInner)
+
+class \nodoc\ iso _TestBindFailureInner is UnitTest
+  fun name(): String =>
+    "mock-http-server/bind-failure/inner"
+
+  fun ref apply(inner_h: TestHelper) =>
+    inner_h.long_test(2_000_000_000)
+    let sslctx = recover val SSLContext end
+    // getaddrinfo rejects an unknown service name on all platforms.
+    let listener =
+      _MockHTTPListener(
+        inner_h,
+        "invalid-port",
+        sslctx,
+        {(request: String): String => "" } val,
+        {()(inner_h) =>
+          inner_h.fail("Mock listener unexpectedly bound invalid-port")
+          inner_h.complete(false)
+        } val)
+    inner_h.dispose_when_done(listener)
+
+actor \nodoc\ _TestBindFailureReporter is TestReporter
+  let _h: TestHelper
+
+  new create(h: TestHelper) =>
+    _h = h
+
+  be test_started(name: String) =>
+    None
+
+  be test_complete(result: TestResult val) =>
+    None
+
+  be testing_complete(results: Array[TestResult val] val) =>
+    _h.assert_eq[USize](1, results.size())
+    try
+      let r = results(0)?
+      _h.assert_false(r.passed)
+      _h.assert_eq[USize](2, r.log.size())
+      _h.assert_eq[String](
+        "Mock HTTPS listener failed to bind " + _TestHost() + ":invalid-port",
+        r.log(0)?)
+      _h.assert_eq[String]("Complete(false) called", r.log(1)?)
+      _h.complete(true)
+    else
+      _h.fail("Missing test result or log entries")
+      _h.complete(false)
+    end
