@@ -14,6 +14,7 @@ primitive \nodoc\ OpenConnectionTests is TestList
     test(_TestParseRequestURLRelativeFails)
     test(_TestParseRequestURLEmptyHostFails)
     test(_TestParseRequestURLUnparseableFails)
+    test(_TestParseRequestURLRejectsControlAndWhitespace)
 
 class \nodoc\ iso _TestParseRequestURLDefaults is UnitTest
   fun name(): String => "request/open-connection/defaults"
@@ -145,4 +146,76 @@ class \nodoc\ iso _TestParseRequestURLUnparseableFails is UnitTest
       h.fail("Expected _InvalidRequestURL, got host: " + t.origin.host)
     | let e: _InvalidRequestURL =>
       h.assert_eq[String]("Unable to parse URL: " + url, e.message)
+    end
+
+class \nodoc\ iso _TestParseRequestURLRejectsControlAndWhitespace is UnitTest
+  fun name(): String =>
+    "request/open-connection/rejects-control-and-whitespace"
+
+  fun ref apply(h: TestHelper) =>
+    var b: U8 = 0x00
+    while b <= 0x20 do
+      _assert_rejected_in_all_positions(h, b)
+      b = b + 1
+    end
+    _assert_rejected_in_all_positions(h, 0x7F)
+
+    let injected_urls: Array[String] val =
+      [ "https://api.github.com/repos/a/b HTTP/1.1"
+        "https://api.github.com/a\r\nX-Injected: 1"
+        "https://api.github.com/a\tb"
+        "https://api.github.com/x "
+        "https://api.github.com/x\n" ]
+    for url in injected_urls.values() do
+      _assert_rejected(h, url)
+    end
+
+    for ok in [as U8: 0x21; 0x7E; 0x80].values() do
+      _assert_accepted_in_all_positions(h, ok)
+    end
+
+  fun _assert_rejected_in_all_positions(h: TestHelper, byte: U8) =>
+    let ch: String val = recover val String .> push(byte) end
+    let urls: Array[String] val =
+      [ "https://api" + ch + ".github.com/x"
+        "https://api.github.com/a" + ch + "b"
+        "https://api.github.com/x?k=" + ch
+        "https://api.github.com/x#f" + ch ]
+    for url in urls.values() do
+      _assert_rejected(h, url)
+    end
+
+  fun _assert_rejected(h: TestHelper, url: String) =>
+    match \exhaustive\ _ParseRequestURL(url)
+    | let t: _RequestTarget =>
+      h.fail("Expected _InvalidRequestURL for " + url + ", got: " +
+        t.origin.host + t.request_path)
+    | let e: _InvalidRequestURL =>
+      h.assert_eq[String]("Unable to parse URL: " + url, e.message)
+    end
+
+  fun _assert_accepted_in_all_positions(h: TestHelper, byte: U8) =>
+    let ch: String val = recover val String .> push(byte) end
+    let urls: Array[(String, String, String)] val =
+      [ ("https://api" + ch + ".github.com/x",
+          "api" + ch + ".github.com",
+          "/x")
+        ("https://api.github.com/a" + ch + "b",
+          "api.github.com",
+          "/a" + ch + "b")
+        ("https://api.github.com/x?k=" + ch,
+          "api.github.com",
+          "/x?k=" + ch)
+        ("https://api.github.com/x#f" + ch,
+          "api.github.com",
+          "/x") ]
+    for (url, expected_host, expected_path) in urls.values() do
+      match \exhaustive\ _ParseRequestURL(url)
+      | let t: _RequestTarget =>
+        h.assert_eq[String](expected_host, t.origin.host)
+        h.assert_eq[String](expected_path, t.request_path)
+      | let e: _InvalidRequestURL =>
+        h.fail("Expected _RequestTarget for byte " + byte.string() +
+          ", got error: " + e.message)
+      end
     end

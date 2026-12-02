@@ -71,10 +71,8 @@ primitive _ResolveRedirect
     remaining_hops: USize)
     : (_FollowRedirect | _RedirectRefused)
   =>
-    for b in location.values() do
-      if (b <= 0x20) or (b == 0x7F) then
-        return _RedirectRefused("Invalid redirect Location: " + location)
-      end
+    if _HasControlOrWhitespace(location) then
+      return _RedirectRefused("Invalid redirect Location: " + location)
     end
     let base =
       match \exhaustive\ uri.ParseURI(origin.string() + request_path)
