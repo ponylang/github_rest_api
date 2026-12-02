@@ -87,9 +87,9 @@ actor \nodoc\ _MockHTTPConnection
   is (TCPConnectionActor & ServerLifecycleEventReceiver)
   """
   Handles a single accepted SSL connection. Buffers incoming data until a
-  complete HTTP request is received (detected by the `\\r\\n\\r\\n` header
-  terminator), then calls the responder to generate a response and sends it
-  back.
+  complete HTTP request (headers terminated by `\r\n\r\n` plus any
+  `Content-Length` body bytes) arrives, then calls the responder to generate a
+  response and sends it back.
   """
   var _tcp_connection: TCPConnection = TCPConnection.none()
   let _responder: _Responder
@@ -117,12 +117,36 @@ actor \nodoc\ _MockHTTPConnection
 
   fun ref _on_received(data: Array[U8] iso): ReadAction =>
     _buf.append(consume data)
-    if _buf.contains("\r\n\r\n") then
-      let request: String val = (_buf = String).clone()
-      let response = _responder(request)
-      _tcp_connection.send(response)
+    while true do
+      try
+        let header_end = _buf.find("\r\n\r\n")?
+        let body_start = header_end.usize() + 4
+        let content_length =
+          _parse_content_length(_buf.substring(0, header_end))
+        let total = body_start.add_partial(content_length)?
+        if (total > ISize.max_value().usize()) or (_buf.size() < total) then
+          break
+        end
+        let request: String val = _buf.substring(0, total.isize())
+        _buf.cut_in_place(0, total.isize())
+        let response = _responder(request)
+        _tcp_connection.send(response)
+      else
+        break
+      end
     end
     KeepReading
+
+  fun _parse_content_length(headers: String val): USize =>
+    for line in headers.split_by("\r\n").values() do
+      let lower = line.lower()
+      if lower.at("content-length:", 0) then
+        let value = line.substring(15)
+        value.strip()
+        try return value.usize()? end
+      end
+    end
+    0
 
 class \nodoc\ iso _TestMockHTTPListenerBindFailure is UnitTest
   fun name(): String =>

@@ -13,14 +13,17 @@ interface tag JSONRequesterResultReceiver
 actor JSONRequester is http_client.HTTPClientConnectionActor
   """
   Issues an HTTP request that expects a JSON response. Supports GET (200), POST
-  (201), and PATCH (200) methods. GET requests follow up to 5 same-origin 301
-  or 307 redirects, resolving relative `Location` values against the request
-  URL. If a redirect crosses origins, has an invalid `Location`, or exceeds the
-  5-redirect limit, the requester stops and reports a failure with the
-  redirect's status, an empty body, and an error message. On success, the
-  requester parses the response body as JSON and delivers it to the receiver;
-  on failure, the requester delivers the status code, raw response body, and an
-  error message.
+  (201), and PATCH (200) methods. GET requests follow up to 5 same-origin 301,
+  302, 307, or 308 redirects. POST and PATCH requests follow up to 5
+  same-origin 307 or 308 redirects, resending the same method and body. For
+  POST and PATCH, the requester does not follow 301, 302, or 303 responses and
+  reports them as failures. The requester resolves relative `Location` values
+  against the request URL. If a redirect crosses origins, has an invalid
+  `Location`, or exceeds the 5-redirect limit, the requester stops and reports
+  a failure with the redirect's status, an empty body, and an error message. On
+  success, the requester parses the response body as JSON and delivers it to
+  the receiver; on failure, the requester delivers the status code, raw
+  response body, and an error message.
   """
   var _http: http_client.HTTPClientConnection = http_client.HTTPClientConnection.none()
   var _collector: http_client.ResponseCollector = http_client.ResponseCollector
@@ -51,16 +54,20 @@ actor JSONRequester is http_client.HTTPClientConnectionActor
     _remaining_redirects = _MaxRedirects()
     _connect(url)
 
-  new _get_redirect(creds: Credentials,
+  new _redirect(
+    creds: Credentials,
     url: String,
+    method: http_client.Method,
+    expected_status: U16,
+    body: (String | None),
     receiver: JSONRequesterResultReceiver,
     remaining_redirects: USize)
   =>
     _creds = creds
     _receiver = receiver
-    _method = http_client.GET
-    _expected_status = 200
-    _body = None
+    _method = method
+    _expected_status = expected_status
+    _body = body
     _remaining_redirects = remaining_redirects
     _connect(url)
 
@@ -127,9 +134,7 @@ actor JSONRequester is http_client.HTTPClientConnectionActor
 
   fun ref on_response(response: http_client.Response val) =>
     _status = response.status
-    if (_method is http_client.GET)
-      and ((_status == 301) or (_status == 307))
-    then
+    if _ShouldFollowRedirect(_method, _status) then
       match response.headers.get("location")
       | let loc: String =>
         _http.close()
@@ -137,8 +142,14 @@ actor JSONRequester is http_client.HTTPClientConnectionActor
           _origin, _request_path, loc, _remaining_redirects)
         | let next: _FollowRedirect =>
           _redirected = true
-          JSONRequester._get_redirect(
-            _creds, next.url, _receiver, next.remaining)
+          JSONRequester._redirect(
+            _creds,
+            next.url,
+            _method,
+            _expected_status,
+            _body,
+            _receiver,
+            next.remaining)
         | let refused: _RedirectRefused =>
           _reported = true
           _receiver.failure(_status, "", refused.message)

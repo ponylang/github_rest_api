@@ -6,11 +6,11 @@ actor LinkedJSONRequester
   is http_client.HTTPClientConnectionActor
   """
   Issues an HTTP GET request and delivers the JSON response and the `Link`
-  header to a `LinkedResultReceiver`. Follows up to 5 same-origin 301 or 307
-  redirects, resolving relative `Location` values against the request URL. If a
-  redirect crosses origins, has an invalid `Location`, or exceeds the
-  5-redirect limit, the requester stops and reports a failure with the
-  redirect's status, an empty body, and an error message.
+  header to a `LinkedResultReceiver`. Follows up to 5 same-origin 301, 302,
+  307, or 308 redirects, resolving relative `Location` values against the
+  request URL. If a redirect crosses origins, has an invalid `Location`, or
+  exceeds the 5-redirect limit, the requester stops and reports a failure with
+  the redirect's status, an empty body, and an error message.
   """
   var _http: http_client.HTTPClientConnection =
     http_client.HTTPClientConnection.none()
@@ -81,10 +81,10 @@ actor LinkedJSONRequester
 
   fun ref on_response(response: http_client.Response val) =>
     """
-    Records the status and the `Link` header. On a 301 or 307 response with a
-    `Location` header, resolves `Location` against the request URL and starts a
-    new request on a valid same-origin redirect within the hop limit, or
-    reports a failure to the receiver.
+    Handles the HTTP response headers. On a 301, 302, 307, or 308 response with
+    a `Location` header, resolves `Location` against the request URL and
+    follows a valid same-origin redirect within the hop limit, or reports a
+    failure to the receiver.
     """
     _status = response.status
     _link_header =
@@ -93,7 +93,7 @@ actor LinkedJSONRequester
       | None => ""
       end
 
-    if (_status == 301) or (_status == 307) then
+    if _ShouldFollowRedirect(http_client.GET, _status) then
       match response.headers.get("location")
       | let loc: String =>
         _http.close()

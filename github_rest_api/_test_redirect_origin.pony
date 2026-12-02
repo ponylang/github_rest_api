@@ -8,19 +8,26 @@ actor \nodoc\ _TestOneJSONFailureReceiver
   is (req.JSONRequesterResultReceiver & _TestGraceTarget)
   """
   Fails the test unless it gets exactly one callback: a failure with the given
-  status, an empty body, and the given message. It completes the test 300 ms
+  status, `expected_body`, and the given message. It completes the test 300 ms
   after the first callback, so a second callback in that window fails the test.
   """
   let _h: TestHelper
   let _status: U16
   let _message: String
+  let _expected_body: String
   let _timers: Timers = Timers
   var _calls: USize = 0
 
-  new create(h: TestHelper, status: U16, message: String) =>
+  new create(
+    h: TestHelper,
+    status: U16,
+    message: String,
+    expected_body: String = "")
+  =>
     _h = h
     _status = status
     _message = message
+    _expected_body = expected_body
     h.dispose_when_done(_timers)
 
   be success(json: JSONNav) =>
@@ -29,7 +36,7 @@ actor \nodoc\ _TestOneJSONFailureReceiver
 
   be failure(status: U16, response_body: String, message: String) =>
     _h.assert_eq[U16](_status, status)
-    _h.assert_eq[String]("", response_body)
+    _h.assert_eq[String](_expected_body, response_body)
     _h.assert_eq[String](_message, message)
     _count()
 
@@ -603,39 +610,48 @@ class \nodoc\ _TestLinkedJSONRequesterFollowedRedirectIgnoresParseError
 
 primitive \nodoc\ _TestHopChainResponder
   """
-  Answers `/hop/0` through `/hop/<hops - 1>` with redirects to the next hop.
-  Answers `/hop/<hops>` with 200 JSON (and an optional `Link` header) when
+  Returns redirects to the next hop for `method` requests to `/hop/0` through
+  `/hop/<hops - 1>`. For `method` requests to `/hop/<hops>`, returns
+  `final_status` and `final_body` (with an optional `Link` header) when
   `succeed_at_limit` is true, or redirects to `/hop/<hops + 1>` when false.
-  Fails the test if any request arrives past `/hop/<hops>`.
+  Fails the test on any other request.
   """
   fun apply(
     h: TestHelper,
     status: String,
     hops: USize,
     succeed_at_limit: Bool,
-    link: String = "")
+    link: String = "",
+    method: String = "GET",
+    final_status: String = "200 OK",
+    final_body: String = """{"status":"done"}""")
     : _Responder
   =>
-    {(request: String)(h, status, hops, succeed_at_limit, link): String =>
+    {(request: String)
+      (h, status, hops, succeed_at_limit, link, method, final_status,
+        final_body)
+      : String
+    =>
       var i: USize = 0
       while i < hops do
-        let expected: String val = "GET /hop/" + i.string() + " HTTP/1.1\r\n"
+        let expected: String val =
+          method + " /hop/" + i.string() + " HTTP/1.1\r\n"
         if request.at(expected, 0) then
           return _TestRedirectResponse(status, "/hop/" + (i + 1).string())
         end
         i = i + 1
       end
-      let limit_req: String val = "GET /hop/" + hops.string() + " HTTP/1.1\r\n"
+      let limit_req: String val =
+        method + " /hop/" + hops.string() + " HTTP/1.1\r\n"
       if request.at(limit_req, 0) then
         if succeed_at_limit then
-          let body = """{"status":"done"}"""
           let link_line =
             if link.size() > 0 then "Link: " + link + "\r\n" else "" end
-          return "HTTP/1.1 200 OK\r\n" +
-            "Content-Length: " + body.size().string() + "\r\n" +
+          return "HTTP/1.1 " + final_status + "\r\n" +
+            "Content-Length: " + final_body.size().string() + "\r\n" +
             link_line +
             "\r\n" +
-            body
+            final_body
         else
           return _TestRedirectResponse(status, "/hop/" + (hops + 1).string())
         end
@@ -804,5 +820,896 @@ class \nodoc\ _TestLinkedJSONRequesterInvalidRedirectLocation is UnitTest
         responder,
         {()(creds, url, receiver) =>
           req.LinkedJSONRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+actor \nodoc\ _TestOneDeleteSuccessReceiver
+  is (req.DeleteResultReceiver & _TestGraceTarget)
+  """
+  Fails the test unless it gets exactly one callback: a success. It completes
+  the test 300 ms after the first callback, so a second callback in that window
+  fails the test.
+  """
+  let _h: TestHelper
+  let _timers: Timers = Timers
+  var _calls: USize = 0
+
+  new create(h: TestHelper) =>
+    _h = h
+    h.dispose_when_done(_timers)
+
+  be success() =>
+    _count()
+
+  be failure(status: U16, response_body: String, message: String) =>
+    _h.fail(
+      "Expected success, got failure: status=" + status.string() +
+        " body=" + response_body + " msg=" + message)
+    _count()
+
+  fun ref _count() =>
+    _calls = _calls + 1
+    if _calls == 1 then
+      _timers(Timer(_TestGraceNotify(this), 300_000_000))
+    end
+
+  be _grace_over() =>
+    _h.assert_eq[USize](1, _calls)
+    _h.complete(_calls == 1)
+
+actor \nodoc\ _TestOneDeleteFailureReceiver
+  is (req.DeleteResultReceiver & _TestGraceTarget)
+  """
+  Fails the test unless it gets exactly one callback: a failure with the given
+  status, `expected_body`, and the given message. It completes the test 300 ms
+  after the first callback, so a second callback in that window fails the test.
+  """
+  let _h: TestHelper
+  let _status: U16
+  let _message: String
+  let _expected_body: String
+  let _timers: Timers = Timers
+  var _calls: USize = 0
+
+  new create(
+    h: TestHelper,
+    status: U16,
+    message: String,
+    expected_body: String = "")
+  =>
+    _h = h
+    _status = status
+    _message = message
+    _expected_body = expected_body
+    h.dispose_when_done(_timers)
+
+  be success() =>
+    _h.fail("Expected a failure, got success")
+    _count()
+
+  be failure(status: U16, response_body: String, message: String) =>
+    _h.assert_eq[U16](_status, status)
+    _h.assert_eq[String](_expected_body, response_body)
+    _h.assert_eq[String](_message, message)
+    _count()
+
+  fun ref _count() =>
+    _calls = _calls + 1
+    if _calls == 1 then
+      _timers(Timer(_TestGraceNotify(this), 300_000_000))
+    end
+
+  be _grace_over() =>
+    _h.assert_eq[USize](1, _calls)
+    _h.complete(_calls == 1)
+
+primitive \nodoc\ _TestRequestBody
+  """
+  Returns the body of a buffered HTTP request after `\r\n\r\n`.
+  """
+  fun apply(request: String): String =>
+    try
+      let sep = request.find("\r\n\r\n")?
+      request.substring(sep + 4)
+    else
+      ""
+    end
+
+primitive \nodoc\ _TestNonFollowedResponder
+  """
+  Returns a `status` redirect to `/followed` with a non-empty body, and fails
+  the test if a request targets `/followed`.
+  """
+  fun apply(h: TestHelper, status: String): _Responder =>
+    {(request: String)(h, status): String =>
+      if request.contains(" /followed ") then
+        h.fail("Requester unexpectedly followed " + status + ": " + request)
+        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}"
+      else
+        let body = """{"message":"Moved"}"""
+        "HTTP/1.1 " + status + "\r\n" +
+          "Location: /followed\r\n" +
+          "Content-Length: " + body.size().string() + "\r\n" +
+          "\r\n" +
+          body
+      end
+    } val
+
+class \nodoc\ _TestJSONRequesterGetFollows302And308 is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/get-redirect-302-and-308"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48149"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneJSONSuccessReceiver(h, "status", "ok")
+    let responder: _Responder =
+      {(request: String): String =>
+        if request.at("GET /start HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("302 Found", "/mid")
+        elseif request.at("GET /mid HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("308 Permanent Redirect", "/done")
+        elseif request.at("GET /done HTTP/1.1\r\n", 0) then
+          let body = """{"status":"ok"}"""
+          "HTTP/1.1 200 OK\r\n" +
+            "Content-Length: " + body.size().string() + "\r\n" +
+            "\r\n" +
+            body
+        else
+          "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+        end
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.get(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestLinkedJSONRequesterFollows302And308 is UnitTest
+  fun name(): String =>
+    "request-actors/linked-requester/redirect-302-and-308"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let port: String = "48150"
+    let url = _TestURL(host, port, "/start")
+    let link: String val =
+      "<" + _TestURL(host, port, "/done?page=2") + ">; rel=\"next\""
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneLinkedSuccessReceiver(h, "status", "ok", link)
+    let responder: _Responder =
+      {(request: String)(link): String =>
+        if request.at("GET /start HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("302 Found", "/mid")
+        elseif request.at("GET /mid HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("308 Permanent Redirect", "/done")
+        elseif request.at("GET /done HTTP/1.1\r\n", 0) then
+          let body = """{"status":"ok"}"""
+          "HTTP/1.1 200 OK\r\n" +
+            "Content-Length: " + body.size().string() + "\r\n" +
+            "Link: " + link + "\r\n" +
+            "\r\n" +
+            body
+        else
+          "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+        end
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.LinkedJSONRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestJSONRequesterPostFollows307And308 is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/post-redirect-307-and-308"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48151"
+    let url = _TestURL(_TestHost(), port, "/dir/start")
+    let req_body = """{"name":"bug"}"""
+    let creds =
+      req.Credentials(
+        TCPConnectAuth(h.env.root)
+        where token' = "ghp_secret", ssl_ctx' = sslctx)
+    let receiver = _TestOneJSONSuccessReceiver(h, "created", "yes")
+    let responder: _Responder =
+      {(request: String)(h, req_body): String =>
+        if not request.lower().contains(
+          "authorization: bearer ghp_secret\r\n")
+        then
+          h.fail("Expected bearer token on POST hop: " + request)
+          return "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n"
+        end
+        if _TestRequestBody(request) != req_body then
+          h.fail("Expected POST body " + req_body + ", got: " +
+            _TestRequestBody(request))
+          return "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"
+        end
+        if request.at("POST /dir/start HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("307 Temporary Redirect", "mid")
+        elseif request.at("POST /dir/mid HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("308 Permanent Redirect", "/done")
+        elseif request.at("POST /done HTTP/1.1\r\n", 0) then
+          let body = """{"created":"yes"}"""
+          "HTTP/1.1 201 Created\r\n" +
+            "Content-Length: " + body.size().string() + "\r\n" +
+            "\r\n" +
+            body
+        else
+          "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+        end
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, req_body, receiver) =>
+          req.JSONRequester.post(creds, url, req_body, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestJSONRequesterPostDoesNotFollow301 is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/post-no-redirect-301"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48152"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneJSONFailureReceiver(h, 301, "", """{"message":"Moved"}""")
+    let responder = _TestNonFollowedResponder(h, "301 Moved Permanently")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.post(creds, url, """{"a":1}""", receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestJSONRequesterPostDoesNotFollow302 is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/post-no-redirect-302"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48153"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneJSONFailureReceiver(h, 302, "", """{"message":"Moved"}""")
+    let responder = _TestNonFollowedResponder(h, "302 Found")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.post(creds, url, """{"a":1}""", receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestJSONRequesterPostDoesNotFollow303 is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/post-no-redirect-303"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48154"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneJSONFailureReceiver(h, 303, "", """{"message":"Moved"}""")
+    let responder = _TestNonFollowedResponder(h, "303 See Other")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.post(creds, url, """{"a":1}""", receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestJSONRequesterPostRefusesCrossOrigin307 is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/post-redirect-cross-origin"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let url = _TestURL(host, "48155", "/start")
+    let location = _TestURL(host, "48156", "/x")
+    let target: String val = "https://" + host + ":48156"
+    let creds =
+      req.Credentials(
+        TCPConnectAuth(h.env.root)
+        where token' = "ghp_secret", ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneJSONFailureReceiver(
+        h, 307, "Refused redirect to a different origin: " + target)
+    let responder: _Responder =
+      {(request: String)(location): String =>
+        _TestRedirectResponse("307 Temporary Redirect", location)
+      } val
+    let other =
+      _MockHTTPListener(
+        h,
+        "48156",
+        sslctx,
+        _TestOtherOriginResponder(h),
+        {()(h, sslctx, responder, creds, url, receiver) =>
+          let first =
+            _MockHTTPListener(
+              h,
+              "48155",
+              sslctx,
+              responder,
+              {()(creds, url, receiver) =>
+                req.JSONRequester.post(creds, url, """{"a":1}""", receiver)
+              } val)
+          h.dispose_when_done(first)
+        } val)
+    h.dispose_when_done(other)
+
+class \nodoc\ _TestJSONRequesterPostRefusesTooMany307 is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/post-redirect-too-many-hops"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48157"
+    let url = _TestURL(_TestHost(), port, "/hop/0")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneJSONFailureReceiver(h, 307, "Too many redirects")
+    let responder =
+      _TestHopChainResponder(
+        h, "307 Temporary Redirect", 5, false where method = "POST")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.post(creds, url, """{"a":1}""", receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestJSONRequesterPatchFollows307 is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/patch-redirect-307"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48158"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let req_body = """{"title":"updated"}"""
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneJSONSuccessReceiver(h, "status", "patched")
+    let responder: _Responder =
+      {(request: String)(h, req_body): String =>
+        if _TestRequestBody(request) != req_body then
+          h.fail("Expected PATCH body " + req_body + ", got: " +
+            _TestRequestBody(request))
+          return "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"
+        end
+        if request.at("PATCH /start HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("307 Temporary Redirect", "/done")
+        elseif request.at("PATCH /done HTTP/1.1\r\n", 0) then
+          let body = """{"status":"patched"}"""
+          "HTTP/1.1 200 OK\r\n" +
+            "Content-Length: " + body.size().string() + "\r\n" +
+            "\r\n" +
+            body
+        else
+          "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+        end
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, req_body, receiver) =>
+          req.JSONRequester.patch(creds, url, req_body, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestJSONRequesterPatchDoesNotFollow302 is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/patch-no-redirect-302"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48159"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneJSONFailureReceiver(h, 302, "", """{"message":"Moved"}""")
+    let responder = _TestNonFollowedResponder(h, "302 Found")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.patch(creds, url, """{"a":1}""", receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestNoContentDeleteFollows307And308 is UnitTest
+  fun name(): String =>
+    "request-actors/no-content-requester/delete-redirect-307-and-308"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48160"
+    let url = _TestURL(_TestHost(), port, "/dir/old")
+    let creds =
+      req.Credentials(
+        TCPConnectAuth(h.env.root)
+        where token' = "ghp_secret", ssl_ctx' = sslctx)
+    let receiver = _TestOneDeleteSuccessReceiver(h)
+    let responder: _Responder =
+      {(request: String)(h): String =>
+        if not request.lower().contains(
+          "authorization: bearer ghp_secret\r\n")
+        then
+          h.fail("Expected bearer token on DELETE hop: " + request)
+          return "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n"
+        end
+        if request.at("DELETE /dir/old HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("307 Temporary Redirect", "mid")
+        elseif request.at("DELETE /dir/mid HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("308 Permanent Redirect", "/done")
+        elseif request.at("DELETE /done HTTP/1.1\r\n", 0) then
+          "HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n"
+        else
+          "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+        end
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.NoContentRequester.delete(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestNoContentDeleteFollowsMaxRedirects is UnitTest
+  fun name(): String =>
+    "request-actors/no-content-requester/delete-redirect-max-hops"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48161"
+    let url = _TestURL(_TestHost(), port, "/hop/0")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneDeleteSuccessReceiver(h)
+    let responder =
+      _TestHopChainResponder(
+        h,
+        "307 Temporary Redirect",
+        5,
+        true
+        where method = "DELETE",
+        final_status = "204 No Content",
+        final_body = "")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.NoContentRequester.delete(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestNoContentDeleteRefusesTooManyRedirects is UnitTest
+  fun name(): String =>
+    "request-actors/no-content-requester/delete-redirect-too-many-hops"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48162"
+    let url = _TestURL(_TestHost(), port, "/hop/0")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneDeleteFailureReceiver(h, 307, "Too many redirects")
+    let responder =
+      _TestHopChainResponder(
+        h, "307 Temporary Redirect", 5, false where method = "DELETE")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.NoContentRequester.delete(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestNoContentDeleteRefusesCrossOrigin307 is UnitTest
+  fun name(): String =>
+    "request-actors/no-content-requester/delete-redirect-cross-origin"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let url = _TestURL(host, "48163", "/start")
+    let location = _TestURL(host, "48164", "/x")
+    let target: String val = "https://" + host + ":48164"
+    let creds =
+      req.Credentials(
+        TCPConnectAuth(h.env.root)
+        where token' = "ghp_secret", ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneDeleteFailureReceiver(
+        h, 307, "Refused redirect to a different origin: " + target)
+    let responder: _Responder =
+      {(request: String)(location): String =>
+        _TestRedirectResponse("307 Temporary Redirect", location)
+      } val
+    let other =
+      _MockHTTPListener(
+        h,
+        "48164",
+        sslctx,
+        _TestOtherOriginResponder(h),
+        {()(h, sslctx, responder, creds, url, receiver) =>
+          let first =
+            _MockHTTPListener(
+              h,
+              "48163",
+              sslctx,
+              responder,
+              {()(creds, url, receiver) =>
+                req.NoContentRequester.delete(creds, url, receiver)
+              } val)
+          h.dispose_when_done(first)
+        } val)
+    h.dispose_when_done(other)
+
+class \nodoc\ _TestNoContentDeleteRefusedRedirectIgnoresParseError is UnitTest
+  fun name(): String =>
+    "request-actors/no-content-requester/delete-redirect-cross-origin-oversized"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let url = _TestURL(host, "48165", "/start")
+    let location = _TestURL(host, "48139", "/x")
+    let target: String val = "https://" + host + ":48139"
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneDeleteFailureReceiver(
+        h, 307, "Refused redirect to a different origin: " + target)
+    let responder: _Responder =
+      {(request: String)(location): String =>
+        _TestOversizedRedirectResponse("307 Temporary Redirect", location)
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        "48165",
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.NoContentRequester.delete(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestNoContentDeleteFollowedRedirectIgnoresParseError is UnitTest
+  fun name(): String =>
+    "request-actors/no-content-requester/delete-redirect-same-origin-oversized"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let port: String = "48166"
+    let url = _TestURL(host, port, "/start")
+    let location = _TestURL(host, port, "/x")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneDeleteSuccessReceiver(h)
+    let responder: _Responder =
+      {(request: String)(location): String =>
+        if request.at("DELETE /x HTTP/1.1\r\n", 0) then
+          "HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n"
+        else
+          _TestOversizedRedirectResponse("307 Temporary Redirect", location)
+        end
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.NoContentRequester.delete(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestNoContentDeleteDoesNotFollow301 is UnitTest
+  fun name(): String =>
+    "request-actors/no-content-requester/delete-no-redirect-301"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48167"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneDeleteFailureReceiver(h, 301, "", """{"message":"Moved"}""")
+    let responder = _TestNonFollowedResponder(h, "301 Moved Permanently")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.NoContentRequester.delete(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestNoContentDeleteDoesNotFollow302 is UnitTest
+  fun name(): String =>
+    "request-actors/no-content-requester/delete-no-redirect-302"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48168"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneDeleteFailureReceiver(h, 302, "", """{"message":"Moved"}""")
+    let responder = _TestNonFollowedResponder(h, "302 Found")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.NoContentRequester.delete(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestNoContentDeleteDoesNotFollow303 is UnitTest
+  fun name(): String =>
+    "request-actors/no-content-requester/delete-no-redirect-303"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48169"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneDeleteFailureReceiver(h, 303, "", """{"message":"Moved"}""")
+    let responder = _TestNonFollowedResponder(h, "303 See Other")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.NoContentRequester.delete(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestNoContentPutFollows307 is UnitTest
+  fun name(): String =>
+    "request-actors/no-content-requester/put-redirect-307"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48170"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneDeleteSuccessReceiver(h)
+    let responder: _Responder =
+      {(request: String): String =>
+        if request.at("PUT /start HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("307 Temporary Redirect", "/done")
+        elseif request.at("PUT /done HTTP/1.1\r\n", 0) then
+          "HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n"
+        else
+          "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+        end
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.NoContentRequester.put(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestNoContentPutDoesNotFollow301 is UnitTest
+  fun name(): String =>
+    "request-actors/no-content-requester/put-no-redirect-301"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48171"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneDeleteFailureReceiver(h, 301, "", """{"message":"Moved"}""")
+    let responder = _TestNonFollowedResponder(h, "301 Moved Permanently")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.NoContentRequester.put(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestJSONRequesterPostMissingLocation307 is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/post-redirect-missing-location"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48172"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let body = """{"error":"no location"}"""
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneJSONFailureReceiver(h, 307, "", body)
+    let responder: _Responder =
+      {(request: String)(body): String =>
+        "HTTP/1.1 307 Temporary Redirect\r\n" +
+          "Content-Length: " + body.size().string() + "\r\n" +
+          "\r\n" +
+          body
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.post(creds, url, """{"a":1}""", receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestNoContentDeleteMissingLocation307 is UnitTest
+  fun name(): String =>
+    "request-actors/no-content-requester/delete-redirect-missing-location"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48173"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let body = """{"error":"no location"}"""
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneDeleteFailureReceiver(h, 307, "", body)
+    let responder: _Responder =
+      {(request: String)(body): String =>
+        "HTTP/1.1 307 Temporary Redirect\r\n" +
+          "Content-Length: " + body.size().string() + "\r\n" +
+          "\r\n" +
+          body
+      } val
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.NoContentRequester.delete(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestJSONRequesterPostFollowsMaxRedirects is UnitTest
+  fun name(): String =>
+    "request-actors/json-requester/post-redirect-max-hops"
+
+  fun ref apply(h: TestHelper) ? =>
+    h.long_test(5_000_000_000)
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48174"
+    let url = _TestURL(_TestHost(), port, "/hop/0")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneJSONSuccessReceiver(h, "status", "done")
+    let responder =
+      _TestHopChainResponder(
+        h,
+        "307 Temporary Redirect",
+        5,
+        true
+        where method = "POST",
+        final_status = "201 Created")
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.post(creds, url, """{"a":1}""", receiver)
         } val)
     h.dispose_when_done(listener)

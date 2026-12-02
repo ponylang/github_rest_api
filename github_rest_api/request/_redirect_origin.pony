@@ -22,6 +22,18 @@ primitive _MaxRedirects
   """
   fun apply(): USize => 5
 
+primitive _ShouldFollowRedirect
+  """
+  Returns whether to follow a redirect with `status` for `method`: 301, 302,
+  307, or 308 for GET, and 307 or 308 for other methods.
+  """
+  fun apply(method: http_client.Method, status: U16): Bool =>
+    if method is http_client.GET then
+      (status == 301) or (status == 302) or (status == 307) or (status == 308)
+    else
+      (status == 307) or (status == 308)
+    end
+
 class val _FollowRedirect
   """
   A validated same-origin redirect target and the remaining hop budget.
