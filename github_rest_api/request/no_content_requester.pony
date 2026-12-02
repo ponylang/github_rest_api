@@ -37,15 +37,25 @@ primitive Deleted
 actor NoContentRequester is http_client.HTTPClientConnectionActor
   """
   Issues an HTTP request that expects a 204 No Content response. Supports
-  DELETE and PUT methods. On success, calls `receiver.success()`; on any other
-  status or connection failure, calls `receiver.failure()` with details.
+  DELETE and PUT methods. Follows up to 5 same-origin 307 or 308 redirects,
+  resending the same method and resolving relative `Location` values against
+  the request URL. Does not follow 301, 302, or 303 responses and reports them
+  as failures. If a redirect crosses origins, has an invalid `Location`, or
+  exceeds the 5-redirect limit, the requester stops and reports a failure with
+  the redirect's status, an empty body, and an error message. On success, calls
+  `receiver.success()`; on any other status or connection failure, calls
+  `receiver.failure()` with details.
   """
   var _http: http_client.HTTPClientConnection = http_client.HTTPClientConnection.none()
   var _collector: http_client.ResponseCollector = http_client.ResponseCollector
   let _creds: Credentials
   let _receiver: DeleteResultReceiver
   let _method: http_client.Method
+  let _remaining_redirects: USize
   var _request_path: String = ""
+  var _redirected: Bool = false
+  var _reported: Bool = false
+  var _origin: http_client.Origin = http_client.Origin(true, "", "443")
   var _status: U16 = 0
 
   new delete(creds: Credentials,
@@ -58,6 +68,7 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
     _creds = creds
     _receiver = receiver
     _method = http_client.DELETE
+    _remaining_redirects = _MaxRedirects()
     _connect(url)
 
   new put(creds: Credentials,
@@ -71,6 +82,20 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
     _creds = creds
     _receiver = receiver
     _method = http_client.PUT
+    _remaining_redirects = _MaxRedirects()
+    _connect(url)
+
+  new _redirect(
+    creds: Credentials,
+    url: String,
+    method: http_client.Method,
+    receiver: DeleteResultReceiver,
+    remaining_redirects: USize)
+  =>
+    _creds = creds
+    _receiver = receiver
+    _method = method
+    _remaining_redirects = remaining_redirects
     _connect(url)
 
   fun ref _connect(url: String) =>
@@ -78,6 +103,7 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
     | let conn: _OpenedConnection =>
       _http = conn.http
       _request_path = conn.request_path
+      _origin = conn.origin
     | let err: _InvalidRequestURL =>
       _fail(err.message)
     end
@@ -96,6 +122,23 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
 
   fun ref on_response(response: http_client.Response val) =>
     _status = response.status
+    if _ShouldFollowRedirect(_method, _status) then
+      match response.headers.get("location")
+      | let loc: String =>
+        _http.close()
+        match \exhaustive\ _ResolveRedirect(
+          _origin, _request_path, loc, _remaining_redirects)
+        | let next: _FollowRedirect =>
+          _redirected = true
+          NoContentRequester._redirect(
+            _creds, next.url, _method, _receiver, next.remaining)
+        | let refused: _RedirectRefused =>
+          _reported = true
+          _receiver.failure(_status, "", refused.message)
+        end
+        return
+      end
+    end
     _collector = http_client.ResponseCollector
     _collector.set_response(response)
 
@@ -103,6 +146,7 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
     _collector.add_chunk(data)
 
   fun ref on_response_complete() =>
+    if _redirected or _reported then return end
     _http.close()
     if _status == 204 then
       _receiver.success()
@@ -127,6 +171,7 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
     _receiver.failure(0, "", consume msg)
 
   fun ref on_parse_error(err: http_client.ParseError) =>
+    if _redirected or _reported then return end
     _http.close()
     _receiver.failure(0, "", "HTTP parse error")
 

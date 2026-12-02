@@ -11,6 +11,7 @@ actor \nodoc\ RedirectOriginTests is TestList
 
   fun tag tests(test: PonyTest) =>
     test(_TestConnectionOriginIsAlwaysTLS)
+    test(_TestShouldFollowRedirect)
     test(_TestResolveRedirectSameOriginAndRelative)
     test(_TestResolveRedirectCrossOriginAndInvalid)
     test(_TestResolveRedirectHopBudget)
@@ -62,6 +63,31 @@ class \nodoc\ iso _TestConnectionOriginIsAlwaysTLS is UnitTest
     h.assert_eq[http_client.Origin](
       http_client.Origin(true, "api.github.com", "8443"),
       _ConnectionOrigin(_TestAuthority("https://api.github.com:8443/x")?))
+
+class \nodoc\ iso _TestShouldFollowRedirect is UnitTest
+  fun name(): String => "request/redirect-origin/should-follow-redirect"
+
+  fun ref apply(h: TestHelper) =>
+    let write_methods: Array[http_client.Method] val =
+      [http_client.POST; http_client.PATCH; http_client.DELETE; http_client.PUT]
+    var status: U16 = 100
+    while status < 600 do
+      let expected_get =
+        (status == 301) or (status == 302) or
+          (status == 307) or (status == 308)
+      h.assert_eq[Bool](
+        expected_get,
+        _ShouldFollowRedirect(http_client.GET, status),
+        "GET status " + status.string())
+      let expected_write = (status == 307) or (status == 308)
+      for method in write_methods.values() do
+        h.assert_eq[Bool](
+          expected_write,
+          _ShouldFollowRedirect(method, status),
+          method.string() + " status " + status.string())
+      end
+      status = status + 1
+    end
 
 class \nodoc\ iso _TestResolveRedirectSameOriginAndRelative is UnitTest
   fun name(): String => "request/redirect-origin/resolve-same-origin"
