@@ -129,7 +129,7 @@ class \nodoc\ _TestJSONRequesterRefusesCrossOriginRedirect is UnitTest
     let creds =
       req.Credentials(
         TCPConnectAuth(h.env.root)
-        where token' = "ghp_secret", ssl_ctx' = sslctx)
+        where token' = _TestToken("ghp_secret")?, ssl_ctx' = sslctx)
     let receiver =
       _TestOneJSONFailureReceiver(
         h, 307, "Refused redirect to a different origin: " + target)
@@ -171,7 +171,7 @@ class \nodoc\ _TestLinkedJSONRequesterRefusesCrossOriginRedirect is UnitTest
     let creds =
       req.Credentials(
         TCPConnectAuth(h.env.root)
-        where token' = "ghp_secret", ssl_ctx' = sslctx)
+        where token' = _TestToken("ghp_secret")?, ssl_ctx' = sslctx)
     let receiver =
       _TestOneLinkedFailureReceiver(
         h, 301, "Refused redirect to a different origin: " + target)
@@ -1029,7 +1029,7 @@ class \nodoc\ _TestJSONRequesterPostFollows307And308 is UnitTest
     let creds =
       req.Credentials(
         TCPConnectAuth(h.env.root)
-        where token' = "ghp_secret", ssl_ctx' = sslctx)
+        where token' = _TestToken("ghp_secret")?, ssl_ctx' = sslctx)
     let receiver = _TestOneJSONSuccessReceiver(h, "created", "yes")
     let responder: _Responder =
       {(request: String)(h, req_body): String =>
@@ -1158,7 +1158,7 @@ class \nodoc\ _TestJSONRequesterPostRefusesCrossOrigin307 is UnitTest
     let creds =
       req.Credentials(
         TCPConnectAuth(h.env.root)
-        where token' = "ghp_secret", ssl_ctx' = sslctx)
+        where token' = _TestToken("ghp_secret")?, ssl_ctx' = sslctx)
     let receiver =
       _TestOneJSONFailureReceiver(
         h, 307, "Refused redirect to a different origin: " + target)
@@ -1292,7 +1292,7 @@ class \nodoc\ _TestNoContentDeleteFollows307And308 is UnitTest
     let creds =
       req.Credentials(
         TCPConnectAuth(h.env.root)
-        where token' = "ghp_secret", ssl_ctx' = sslctx)
+        where token' = _TestToken("ghp_secret")?, ssl_ctx' = sslctx)
     let receiver = _TestOneDeleteSuccessReceiver(h)
     let responder: _Responder =
       {(request: String)(h): String =>
@@ -1395,7 +1395,7 @@ class \nodoc\ _TestNoContentDeleteRefusesCrossOrigin307 is UnitTest
     let creds =
       req.Credentials(
         TCPConnectAuth(h.env.root)
-        where token' = "ghp_secret", ssl_ctx' = sslctx)
+        where token' = _TestToken("ghp_secret")?, ssl_ctx' = sslctx)
     let receiver =
       _TestOneDeleteFailureReceiver(
         h, 307, "Refused redirect to a different origin: " + target)

@@ -5,7 +5,23 @@ use "promises"
 class val Credentials
   """
   Authentication context for GitHub API requests: a TCP connection authority,
-  an optional personal access token, and an optional SSL context.
+  an optional GitHub token, and an optional SSL context.
+
+  Build the token with `MakeGitHubToken`, which accepts only strings that match
+  the RFC 6750 `b64token` grammar, so a token cannot carry a line break or
+  other byte that would break the `Authorization` header. A token read from a
+  file or an environment variable can end with a newline; remove it first.
+
+  ```pony
+  use ct = "constrained_types"
+
+  match \exhaustive\ MakeGitHubToken(token_string)
+  | let token: GitHubToken =>
+    let creds = Credentials(TCPConnectAuth(env.root), token)
+  | let failure: ct.ValidationFailure =>
+    for e in failure.errors().values() do env.err.print(e) end
+  end
+  ```
 
   When `ssl_ctx` is None, creating a `Credentials` loads the default
   `SSLContext` (see `SSLContextFactory`) once on the creating actor, trusting
@@ -39,12 +55,12 @@ class val Credentials
   the responses.
   """
   let auth: TCPConnectAuth
-  let token: (String | None)
+  let token: (GitHubToken | None)
   let ssl_ctx: (SSLContext val | None)
   let _effective_ssl_ctx: SSLContext val
 
   new val create(auth': TCPConnectAuth,
-    token': (String | None) = None,
+    token': (GitHubToken | None) = None,
     ssl_ctx': (SSLContext val | None) = None)
   =>
     auth = auth'

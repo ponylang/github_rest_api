@@ -1,7 +1,9 @@
 """
 HTTP request infrastructure for the GitHub REST API.
 
-Pass `Credentials` to configure authentication and TLS for any request actor:
+Pass `Credentials` to configure authentication and TLS for any request actor.
+Build its token with `MakeGitHubToken`, which returns a `GitHubToken` for a
+valid string and a `ValidationFailure` otherwise. The request actors are:
 
 - `JSONRequester`: sends a GET, POST, or PATCH request and parses a JSON
   response.

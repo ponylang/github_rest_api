@@ -21,6 +21,7 @@ Additional API surface and functionality will be added as needed. If you need fu
 ## Usage
 
 ```pony
+use ct = "constrained_types"
 use "github_rest_api"
 use "github_rest_api/request"
 use "net"
@@ -28,10 +29,13 @@ use "net"
 actor Main
   new create(env: Env) =>
     let auth = TCPConnectAuth(env.root)
-    let creds = Credentials(auth, "your-github-token")
-
-    GitHub(creds).get_repo("ponylang", "ponyc")
-      .next[None](PrintRepository~apply(env.out))
+    match \exhaustive\ MakeGitHubToken("your-github-token")
+    | let token: GitHubToken =>
+      GitHub(Credentials(auth, token)).get_repo("ponylang", "ponyc")
+        .next[None](PrintRepository~apply(env.out))
+    | let failure: ct.ValidationFailure =>
+      for e in failure.errors().values() do env.err.print(e) end
+    end
 
 primitive PrintRepository
   fun apply(out: OutStream, result: RepositoryOrError) =>

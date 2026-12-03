@@ -6,12 +6,17 @@ methods to fetch repositories, issues, gists, and other resources. All API
 operations return `Promise`-based results as `(Model | RequestError)` unions.
 
 ```pony
+use ct = "constrained_types"
 use "github_rest_api"
 use "github_rest_api/request"
 
-let creds = Credentials(auth, "your-token-here")
-let github = GitHub(creds)
-github.get_repo("ponylang", "ponyc")
+match \exhaustive\ MakeGitHubToken("your-token-here")
+| let token: GitHubToken =>
+  let github = GitHub(Credentials(auth, token))
+  github.get_repo("ponylang", "ponyc")
+| let failure: ct.ValidationFailure =>
+  for e in failure.errors().values() do env.err.print(e) end
+end
 ```
 
 Returned model objects provide convenience methods for related API calls —

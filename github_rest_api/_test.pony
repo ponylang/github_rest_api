@@ -184,6 +184,7 @@ actor \nodoc\ Main is TestList
     req.RedirectOriginTests.make().tests(test)
     req.OpenConnectionTests.tests(test)
     req.CredentialsTests.tests(test)
+    req.GitHubTokenTests.tests(test)
 
 class \nodoc\ _TestExtractPaginationLinksNoLinks is UnitTest
   fun name(): String =>

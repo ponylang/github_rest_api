@@ -1,6 +1,7 @@
 use "../../github_rest_api"
 use "../../github_rest_api/request"
 use "cli"
+use ct = "constrained_types"
 use "net"
 
 actor Main
@@ -47,7 +48,20 @@ actor Main
       let token = cmd.option("token").string()
 
       let auth = TCPConnectAuth(env.root)
-      let creds = Credentials(auth, token)
+      let creds =
+        if token == "" then
+          Credentials(auth)
+        else
+          match \exhaustive\ MakeGitHubToken(token)
+          | let t: GitHubToken => Credentials(auth, t)
+          | let e: ct.ValidationFailure =>
+            for msg in e.errors().values() do
+              env.err.print(msg)
+            end
+            env.exitcode(1)
+            return
+          end
+        end
 
       let p = GetCommit(owner, repo, sha, creds)
       p.next[None](PrintCommit~apply(env.out))

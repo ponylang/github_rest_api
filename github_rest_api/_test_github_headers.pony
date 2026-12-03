@@ -45,7 +45,7 @@ class \nodoc\ _TestJSONRequesterSendsGitHubHeaders is UnitTest
     let creds =
       req.Credentials(
         TCPConnectAuth(h.env.root)
-        where token' = "ghp_hdr_test", ssl_ctx' = sslctx)
+        where token' = _TestToken("ghp_hdr_test")?, ssl_ctx' = sslctx)
     let receiver = _TestJSONSuccessReceiver(h, "result", "ok")
     let responder: _Responder =
       {(request: String): String =>
@@ -86,7 +86,7 @@ class \nodoc\ _TestNoContentRequesterSendsGitHubHeaders is UnitTest
     let creds =
       req.Credentials(
         TCPConnectAuth(h.env.root)
-        where token' = "ghp_hdr_test", ssl_ctx' = sslctx)
+        where token' = _TestToken("ghp_hdr_test")?, ssl_ctx' = sslctx)
     let receiver = _TestDeleteSuccessReceiver(h)
     let responder: _Responder =
       {(request: String): String =>
@@ -125,7 +125,7 @@ class \nodoc\ _TestCheckRequesterSendsGitHubHeaders is UnitTest
     let creds =
       req.Credentials(
         TCPConnectAuth(h.env.root)
-        where token' = "ghp_hdr_test", ssl_ctx' = sslctx)
+        where token' = _TestToken("ghp_hdr_test")?, ssl_ctx' = sslctx)
     let receiver = _TestCheckSuccessReceiver(h, true)
     let responder: _Responder =
       {(request: String): String =>
@@ -162,7 +162,7 @@ class \nodoc\ _TestLinkedJSONRequesterSendsGitHubHeaders is UnitTest
     let creds =
       req.Credentials(
         TCPConnectAuth(h.env.root)
-        where token' = "ghp_hdr_test", ssl_ctx' = sslctx)
+        where token' = _TestToken("ghp_hdr_test")?, ssl_ctx' = sslctx)
     let receiver = _TestLinkedSuccessReceiver(h, "result", "ok", "")
     let responder: _Responder =
       {(request: String): String =>

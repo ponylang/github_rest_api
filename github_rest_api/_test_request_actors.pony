@@ -753,7 +753,7 @@ class \nodoc\ _TestBearerTokenSent is UnitTest
       req.Credentials(
         TCPConnectAuth(h.env.root)
         where
-          token' = "ghp_test_token_12345",
+          token' = _TestToken("ghp_test_token_12345")?,
           ssl_ctx' = sslctx)
     let receiver =
       _TestJSONSuccessReceiver(h, "result", "ok")
