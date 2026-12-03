@@ -5,9 +5,9 @@ use req = "request"
 class val PaginatedList[A: Any val]
   """
   A page of results from a paginated GitHub API endpoint. Use
-  `prev_page()` and `next_page()` to navigate between pages; each
-  returns a Promise for the adjacent page, or None if no such page
-  exists.
+  `prev_page()` and `next_page()` to fetch the adjacent pages. Each
+  returns a Promise for the adjacent page, or None if the response for
+  this page has no usable `Link` target for it.
   """
   let _creds: req.Credentials
   let _converter: PaginatedListJSONConverter[A]
@@ -34,8 +34,19 @@ class val PaginatedList[A: Any val]
       | None)
   =>
     """
-    Fetches the previous page, or returns None if on the first
-    page.
+    Fetches the previous page, or returns None if the response for this page
+    has no `Link` header, or its `Link` header does not parse or has no `prev`
+    target, as on the first page. Each call that returns a Promise starts a new
+    fetch.
+
+    `prev_page()` requests the `prev` target exactly as the server sent it,
+    with this page's `Credentials`. If those `Credentials` hold a token, the
+    request sends the token to that target. `prev_page()` requests the target
+    only if it meets the rules for request URLs in the `github_rest_api/request`
+    package, such as
+    `https://api.github.com/repositories/1/issues?page=2`.
+    For any other target, such as a relative one, it opens no connection, and
+    the Promise resolves to `RequestError(0, "", "Unable to parse URL")`.
     """
     match \exhaustive\ _prev_link
     | let prev: String =>
@@ -49,7 +60,19 @@ class val PaginatedList[A: Any val]
       | None)
   =>
     """
-    Fetches the next page, or returns None if on the last page.
+    Fetches the next page, or returns None if the response for this page
+    has no `Link` header, or its `Link` header does not parse or has no `next`
+    target, as on the last page. Each call that returns a Promise starts a new
+    fetch.
+
+    `next_page()` requests the `next` target exactly as the server sent it,
+    with this page's `Credentials`. If those `Credentials` hold a token, the
+    request sends the token to that target. `next_page()` requests the target
+    only if it meets the rules for request URLs in the `github_rest_api/request`
+    package, such as
+    `https://api.github.com/repositories/1/issues?page=2`.
+    For any other target, such as a relative one, it opens no connection, and
+    the Promise resolves to `RequestError(0, "", "Unable to parse URL")`.
     """
     match \exhaustive\ _next_link
     | let next: String =>
