@@ -185,6 +185,7 @@ actor \nodoc\ Main is TestList
     req.OpenConnectionTests.tests(test)
     req.CredentialsTests.tests(test)
     req.GitHubTokenTests.tests(test)
+    req.ConnectionTimeoutTests.tests(test)
 
 class \nodoc\ _TestExtractPaginationLinksNoLinks is UnitTest
   fun name(): String =>
