@@ -72,7 +72,8 @@ class \nodoc\ _TestDefaultSSLJSONRequesterRejectsUntrustedCert is UnitTest
     let sslctx = _TestSSLContext(h)?
     let port: String = "48125"
     let url = _TestURL(_TestHost(), port, "/tls")
-    let creds = req.Credentials(TCPConnectAuth(h.env.root), "test-token")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root), _TestToken("test-token")?)
     let receiver = _TestJSONFailureReceiver(h, 0, "", "SSL handshake failed")
     let body = """{"greeting":"hello"}"""
     let responder =
@@ -102,7 +103,8 @@ class \nodoc\ _TestDefaultSSLNoContentRequesterRejectsUntrustedCert is UnitTest
     let sslctx = _TestSSLContext(h)?
     let port: String = "48126"
     let url = _TestURL(_TestHost(), port, "/tls")
-    let creds = req.Credentials(TCPConnectAuth(h.env.root), "test-token")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root), _TestToken("test-token")?)
     let receiver = _TestSSLRejectedDeleteReceiver(h)
     let responder =
       _TestUnverifiedRequestResponder(h, "HTTP/1.1 204 No Content\r\n\r\n")
@@ -126,7 +128,8 @@ class \nodoc\ _TestDefaultSSLCheckRequesterRejectsUntrustedCert is UnitTest
     let sslctx = _TestSSLContext(h)?
     let port: String = "48127"
     let url = _TestURL(_TestHost(), port, "/tls")
-    let creds = req.Credentials(TCPConnectAuth(h.env.root), "test-token")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root), _TestToken("test-token")?)
     let receiver = _TestSSLRejectedCheckReceiver(h)
     let responder =
       _TestUnverifiedRequestResponder(h, "HTTP/1.1 204 No Content\r\n\r\n")
@@ -150,7 +153,8 @@ class \nodoc\ _TestDefaultSSLLinkedJSONRequesterRejectsUntrustedCert is UnitTest
     let sslctx = _TestSSLContext(h)?
     let port: String = "48128"
     let url = _TestURL(_TestHost(), port, "/tls")
-    let creds = req.Credentials(TCPConnectAuth(h.env.root), "test-token")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root), _TestToken("test-token")?)
     let receiver = _TestSSLRejectedLinkedReceiver(h)
     let body = """{"greeting":"hello"}"""
     let responder =
@@ -203,7 +207,8 @@ class \nodoc\ _TestDefaultSSLSharedAcrossConcurrentRequests is UnitTest
     let sslctx = _TestSSLContext(h)?
     let port: String = "48142"
     let url = _TestURL(_TestHost(), port, "/tls")
-    let creds = req.Credentials(TCPConnectAuth(h.env.root), "test-token")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root), _TestToken("test-token")?)
     let count: USize = 4
     let receiver = _TestSSLRejectedMultiJSONReceiver(h, count)
     let body = """{"greeting":"hello"}"""

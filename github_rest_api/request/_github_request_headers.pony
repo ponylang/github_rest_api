@@ -17,8 +17,8 @@ primitive _GitHubRequestHeaders
       hdrs.set("Accept", "application/vnd.github.v3+json")
       hdrs.set("X-GitHub-Api-Version", "2026-03-10")
       match creds.token
-      | let t: String =>
-        (let n, let v) = http_client.BearerAuth(t)
+      | let t: GitHubToken =>
+        (let n, let v) = http_client.BearerAuth(t())
         hdrs.set(n, v)
       end
       hdrs

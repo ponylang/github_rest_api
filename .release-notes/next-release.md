@@ -55,6 +55,7 @@ actor Main
 After:
 
 ```pony
+use ct = "constrained_types"
 use "files"
 use "net"
 use gh = "github_rest_api"
@@ -62,6 +63,13 @@ use req = "github_rest_api/request"
 
 actor Main
   new create(env: Env) =>
+    let token =
+      match \exhaustive\ req.MakeGitHubToken("my-token")
+      | let t: req.GitHubToken => t
+      | let _: ct.ValidationFailure =>
+        env.err.print("Invalid token")
+        return
+      end
     let ctx =
       try
         recover val
@@ -75,7 +83,7 @@ actor Main
         return
       end
     let creds =
-      req.Credentials(TCPConnectAuth(env.root), "my-token" where ssl_ctx' = ctx)
+      req.Credentials(TCPConnectAuth(env.root), token where ssl_ctx' = ctx)
     gh.GetRepository("ponylang", "ponyc", creds)
 ```
 

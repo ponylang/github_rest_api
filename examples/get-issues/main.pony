@@ -125,7 +125,20 @@ actor Main
         end
 
       let auth = TCPConnectAuth(env.root)
-      let creds = Credentials(auth, token)
+      let creds =
+        if token == "" then
+          Credentials(auth)
+        else
+          match \exhaustive\ MakeGitHubToken(token)
+          | let t: GitHubToken => Credentials(auth, t)
+          | let e: ct.ValidationFailure =>
+            for msg in e.errors().values() do
+              env.err.print(msg)
+            end
+            env.exitcode(1)
+            return
+          end
+        end
 
       let p =
         GetRepositoryIssues(
