@@ -246,13 +246,19 @@ class \nodoc\ iso _TestParseRequestURLNoAuthorityFails is UnitTest
   fun name(): String => "request/open-connection/no-authority-fails"
 
   fun ref apply(h: TestHelper) =>
-    for url in ["/no-authority"; ""; "https:path"].values() do
-      match \exhaustive\ _ParseRequestURL(url)
-      | let t: _RequestTarget =>
-        h.fail("Expected _InvalidRequestURL, got host: " + t.origin.host)
-      | let e: _InvalidRequestURL =>
-        h.assert_eq[String]("Unable to parse URL", e.message)
+    // Confirm `https:path` has the `https` scheme and no authority.
+    match \exhaustive\ uri.ParseURI("https:path")
+    | let parsed: uri.URI val =>
+      h.assert_true(parsed.authority is None, "Authority in https:path")
+      match \exhaustive\ parsed.scheme
+      | let scheme: String => h.assert_eq[String]("https", scheme)
+      | None => h.fail("No scheme in https:path")
       end
+    | let _: uri.URIParseError val =>
+      h.fail("ParseURI failed for https:path")
+    end
+    for url in ["/no-authority"; ""; "https:path"].values() do
+      _AssertInvalidRequestURL(h, url)
     end
 
 class \nodoc\ iso _TestParseRequestURLEmptyHostFails is UnitTest
@@ -260,12 +266,7 @@ class \nodoc\ iso _TestParseRequestURLEmptyHostFails is UnitTest
 
   fun ref apply(h: TestHelper) =>
     for url in ["https:///repos/a/b"; "https://:8443/repos/a/b"].values() do
-      match \exhaustive\ _ParseRequestURL(url)
-      | let t: _RequestTarget =>
-        h.fail("Expected _InvalidRequestURL, got host: " + t.origin.host)
-      | let e: _InvalidRequestURL =>
-        h.assert_eq[String]("Unable to parse URL", e.message)
-      end
+      _AssertInvalidRequestURL(h, url)
     end
 
 class \nodoc\ iso _TestParseRequestURLUnparseableFails is UnitTest
@@ -274,12 +275,7 @@ class \nodoc\ iso _TestParseRequestURLUnparseableFails is UnitTest
   fun ref apply(h: TestHelper) =>
     let url = "https://api.github.com:99999/x"
     h.assert_true(uri.ParseURI(url) is uri.InvalidPort)
-    match \exhaustive\ _ParseRequestURL(url)
-    | let t: _RequestTarget =>
-      h.fail("Expected _InvalidRequestURL, got host: " + t.origin.host)
-    | let e: _InvalidRequestURL =>
-      h.assert_eq[String]("Unable to parse URL", e.message)
-    end
+    _AssertInvalidRequestURL(h, url)
 
 class \nodoc\ iso _TestParseRequestURLRejectsControlAndWhitespace is UnitTest
   fun name(): String =>
@@ -300,7 +296,7 @@ class \nodoc\ iso _TestParseRequestURLRejectsControlAndWhitespace is UnitTest
         "https://api.github.com/x "
         "https://api.github.com/x\n" ]
     for url in injected_urls.values() do
-      _assert_rejected(h, url)
+      _AssertInvalidRequestURL(h, url)
     end
 
     for ok in [as U8: 0x21; 0x7E; 0x80].values() do
@@ -315,16 +311,7 @@ class \nodoc\ iso _TestParseRequestURLRejectsControlAndWhitespace is UnitTest
         "https://api.github.com/x?k=" + ch
         "https://api.github.com/x#f" + ch ]
     for url in urls.values() do
-      _assert_rejected(h, url)
-    end
-
-  fun _assert_rejected(h: TestHelper, url: String) =>
-    match \exhaustive\ _ParseRequestURL(url)
-    | let t: _RequestTarget =>
-      h.fail("Expected _InvalidRequestURL for " + url + ", got: " +
-        t.origin.host + t.request_path)
-    | let e: _InvalidRequestURL =>
-      h.assert_eq[String]("Unable to parse URL", e.message)
+      _AssertInvalidRequestURL(h, url)
     end
 
   fun _assert_accepted_in_all_positions(h: TestHelper, byte: U8) =>

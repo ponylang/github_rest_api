@@ -4,7 +4,7 @@ use uri = "uri"
 class val _RequestTarget
   """
   The request path (path and optional query) and connection origin parsed from
-  a request URL with a non-empty host.
+  a request URL that `_ParseRequestURL` accepts.
   """
   let request_path: String
   let origin: http_client.Origin

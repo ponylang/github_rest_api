@@ -898,7 +898,8 @@ class \nodoc\ iso _TestJSONRequesterRejectsHTTPURL is UnitTest
 
   fun ref apply(h: TestHelper) ? =>
     let sslctx = _TestSSLContext(h)?
-    let url: String val = "http://" + _TestHost() + ":48199/x"
+    let port: String = "48199"
+    let url: String val = "http://" + _TestHost() + ":" + port + "/x"
     let creds =
       req.Credentials(
         TCPConnectAuth(h.env.root)
@@ -914,7 +915,7 @@ class \nodoc\ iso _TestJSONRequesterRejectsHTTPURL is UnitTest
     let listener =
       _MockHTTPListener(
         h,
-        "48199",
+        port,
         sslctx,
         responder,
         {()(creds, url, receiver) =>
