@@ -36,40 +36,6 @@ primitive _HasControlOrWhitespace
     end
     false
 
-primitive _HideUserinfo
-  """
-  Returns `url` with the userinfo in its authority replaced by `***`, so that
-  an error message that repeats the URL does not repeat any credentials in it.
-  The authority starts after the first `//` and ends at the first `/`, `?`, or
-  `#` after that; the userinfo ends at the last `@` in the authority. Returns
-  `url` unchanged when it has no `//` or no `@` in the authority. `url` need not
-  be a valid URL.
-  """
-  fun apply(url: String): String =>
-    let start =
-      try
-        url.find("//")?.usize() + 2
-      else
-        return url
-      end
-    var last_at: (USize | None) = None
-    var i = start
-    while i < url.size() do
-      let b = try url(i)? else 0 end
-      if (b == '/') or (b == '?') or (b == '#') then
-        break
-      elseif b == '@' then
-        last_at = i
-      end
-      i = i + 1
-    end
-    match \exhaustive\ last_at
-    | let at: USize =>
-      url.substring(0, start.isize()) + "***" + url.substring(at.isize())
-    | None =>
-      url
-    end
-
 class _OpenedConnection
   """
   An opened TLS HTTP client connection paired with its request path and
@@ -94,32 +60,31 @@ primitive _ParseRequestURL
   keeping any query string) and TLS connection origin, defaulting the port to
   443. Rejects URLs that contain ASCII whitespace or control characters, do not
   parse, do not have the `https` scheme (compared without case), have userinfo,
-  or have no host. The failure message repeats `url`, with any userinfo replaced
-  by `***`, whatever the reason for the failure.
+  or have no host. The failure message does not repeat `url`, so it cannot
+  carry credentials from the URL.
   """
   fun apply(url: String): (_RequestTarget | _InvalidRequestURL) =>
-    let shown = _HideUserinfo(url)
     if _HasControlOrWhitespace(url) then
-      return _InvalidRequestURL("Unable to parse URL: " + shown)
+      return _InvalidRequestURL("Unable to parse URL")
     end
     match \exhaustive\ uri.ParseURI(url)
     | let parsed: uri.URI val =>
       match \exhaustive\ parsed.scheme
       | let s: String =>
         if s.lower() != "https" then
-          return _InvalidRequestURL("Unable to parse URL: " + shown)
+          return _InvalidRequestURL("Unable to parse URL")
         end
       | None =>
-        return _InvalidRequestURL("Unable to parse URL: " + shown)
+        return _InvalidRequestURL("Unable to parse URL")
       end
       match \exhaustive\ parsed.authority
       | let auth: uri.URIAuthority =>
         if not (auth.userinfo is None) then
-          return _InvalidRequestURL("Unable to parse URL: " + shown)
+          return _InvalidRequestURL("Unable to parse URL")
         end
         let origin = _ConnectionOrigin(auth)
         if origin.host.size() == 0 then
-          return _InvalidRequestURL("Unable to parse URL: " + shown)
+          return _InvalidRequestURL("Unable to parse URL")
         end
         let path = if parsed.path.size() == 0 then "/" else parsed.path end
         let request_path =
@@ -129,10 +94,10 @@ primitive _ParseRequestURL
           end
         _RequestTarget(request_path, origin)
       | None =>
-        _InvalidRequestURL("Unable to parse URL: " + shown)
+        _InvalidRequestURL("Unable to parse URL")
       end
     | let _: uri.URIParseError val =>
-      _InvalidRequestURL("Unable to parse URL: " + shown)
+      _InvalidRequestURL("Unable to parse URL")
     end
 
 primitive _OpenConnection

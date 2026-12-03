@@ -8,7 +8,6 @@ primitive \nodoc\ OpenConnectionTests is TestList
     test(_TestParseRequestURLPortAndQuery)
     test(_TestParseRequestURLRejectsNonHTTPSScheme)
     test(_TestParseRequestURLRejectsUserinfo)
-    test(_TestParseRequestURLHidesUserinfoForEveryReason)
     test(_TestParseRequestURLSchemeCase)
     test(_TestParseRequestURLAcceptsAtOutsideAuthority)
     test(_TestParseRequestURLMixedCaseHost)
@@ -81,22 +80,16 @@ class \nodoc\ iso _TestParseRequestURLRejectsUserinfo is UnitTest
   fun name(): String => "request/open-connection/rejects-userinfo"
 
   fun ref apply(h: TestHelper) =>
-    let cases: Array[(String, String)] val =
-      [ ("https://api.github.com@evil.example/x", "https://***@evil.example/x")
-        ("https://user@api.github.com/x", "https://***@api.github.com/x")
-        ("https://user:pass@api.github.com/x", "https://***@api.github.com/x")
-        ("https://@api.github.com/x", "https://***@api.github.com/x")
-        ("https://a@b@evil.example/x", "https://***@evil.example/x")
-        ("https://api.github.com:@evil.example/x", "https://***@evil.example/x")
-        ("https://user@[::1]:8443/x", "https://***@[::1]:8443/x")
-        ("HTTPS://user@api.github.com/x", "HTTPS://***@api.github.com/x")
-        ("https://user:pass@api.github.com/a@b?q=c@d#e@f",
-          "https://***@api.github.com/a@b?q=c@d#e@f")
-        ("https://user:pass@api.github.com?q=a@b",
-          "https://***@api.github.com?q=a@b")
-        ("https://user:pass@api.github.com#a@b",
-          "https://***@api.github.com#a@b") ]
-    for (url, hidden) in cases.values() do
+    let urls: Array[String] val =
+      [ "https://api.github.com@evil.example/x"
+        "https://user@api.github.com/x"
+        "https://user:pass@api.github.com/x"
+        "https://@api.github.com/x"
+        "https://a@b@evil.example/x"
+        "https://api.github.com:@evil.example/x"
+        "https://user@[::1]:8443/x"
+        "HTTPS://user@api.github.com/x" ]
+    for url in urls.values() do
       // Confirm the userinfo is the only reason to reject each URL.
       match \exhaustive\ uri.ParseURI(url)
       | let parsed: uri.URI val =>
@@ -116,53 +109,7 @@ class \nodoc\ iso _TestParseRequestURLRejectsUserinfo is UnitTest
       | let _: uri.URIParseError val =>
         h.fail("ParseURI failed for " + url)
       end
-      match \exhaustive\ _ParseRequestURL(url)
-      | let t: _RequestTarget =>
-        h.fail("Expected _InvalidRequestURL for " + url + ", got: " +
-          t.origin.string() + t.request_path)
-      | let e: _InvalidRequestURL =>
-        h.assert_eq[String]("Unable to parse URL: " + hidden, e.message)
-      end
-    end
-
-class \nodoc\ iso _TestParseRequestURLHidesUserinfoForEveryReason is UnitTest
-  """
-  Each URL has userinfo and also fails for another reason. The message still
-  hides the userinfo.
-  """
-  fun name(): String =>
-    "request/open-connection/hides-userinfo-for-every-reason"
-
-  fun ref apply(h: TestHelper) =>
-    let cases: Array[(String, String)] val =
-      [ ("http://user:tok@api.github.com/x", "http://***@api.github.com/x")
-        ("ftp://user:tok@api.github.com/x", "ftp://***@api.github.com/x")
-        ("//user:tok@api.github.com/x", "//***@api.github.com/x")
-        ("https://user:tok@api.github.com:99999/x",
-          "https://***@api.github.com:99999/x")
-        ("https://user:tok@api.github.com/x y",
-          "https://***@api.github.com/x y")
-        ("https://user:tok@api.github.com/x\n",
-          "https://***@api.github.com/x\n") ]
-    for (url, hidden) in cases.values() do
-      let other_reason =
-        _HasControlOrWhitespace(url) or
-          match \exhaustive\ uri.ParseURI(url)
-          | let parsed: uri.URI val =>
-            match \exhaustive\ parsed.scheme
-            | let scheme: String => scheme.lower() != "https"
-            | None => true
-            end
-          | let _: uri.URIParseError val => true
-          end
-      h.assert_true(other_reason, "No reason but userinfo to reject " + url)
-      match \exhaustive\ _ParseRequestURL(url)
-      | let t: _RequestTarget =>
-        h.fail("Expected _InvalidRequestURL for " + url + ", got: " +
-          t.origin.string() + t.request_path)
-      | let e: _InvalidRequestURL =>
-        h.assert_eq[String]("Unable to parse URL: " + hidden, e.message)
-      end
+      _AssertInvalidRequestURL(h, url)
     end
 
 class \nodoc\ iso _TestParseRequestURLSchemeCase is UnitTest
@@ -238,7 +185,7 @@ primitive \nodoc\ _AssertInvalidRequestURL
       h.fail("Expected _InvalidRequestURL for " + url + ", got: " +
         t.origin.string() + t.request_path)
     | let e: _InvalidRequestURL =>
-      h.assert_eq[String]("Unable to parse URL: " + url, e.message)
+      h.assert_eq[String]("Unable to parse URL", e.message)
     end
 
 class \nodoc\ iso _TestParseRequestURLMixedCaseHost is UnitTest
@@ -304,7 +251,7 @@ class \nodoc\ iso _TestParseRequestURLNoAuthorityFails is UnitTest
       | let t: _RequestTarget =>
         h.fail("Expected _InvalidRequestURL, got host: " + t.origin.host)
       | let e: _InvalidRequestURL =>
-        h.assert_eq[String]("Unable to parse URL: " + url, e.message)
+        h.assert_eq[String]("Unable to parse URL", e.message)
       end
     end
 
@@ -317,7 +264,7 @@ class \nodoc\ iso _TestParseRequestURLEmptyHostFails is UnitTest
       | let t: _RequestTarget =>
         h.fail("Expected _InvalidRequestURL, got host: " + t.origin.host)
       | let e: _InvalidRequestURL =>
-        h.assert_eq[String]("Unable to parse URL: " + url, e.message)
+        h.assert_eq[String]("Unable to parse URL", e.message)
       end
     end
 
@@ -331,7 +278,7 @@ class \nodoc\ iso _TestParseRequestURLUnparseableFails is UnitTest
     | let t: _RequestTarget =>
       h.fail("Expected _InvalidRequestURL, got host: " + t.origin.host)
     | let e: _InvalidRequestURL =>
-      h.assert_eq[String]("Unable to parse URL: " + url, e.message)
+      h.assert_eq[String]("Unable to parse URL", e.message)
     end
 
 class \nodoc\ iso _TestParseRequestURLRejectsControlAndWhitespace is UnitTest
@@ -377,7 +324,7 @@ class \nodoc\ iso _TestParseRequestURLRejectsControlAndWhitespace is UnitTest
       h.fail("Expected _InvalidRequestURL for " + url + ", got: " +
         t.origin.host + t.request_path)
     | let e: _InvalidRequestURL =>
-      h.assert_eq[String]("Unable to parse URL: " + url, e.message)
+      h.assert_eq[String]("Unable to parse URL", e.message)
     end
 
   fun _assert_accepted_in_all_positions(h: TestHelper, byte: U8) =>
