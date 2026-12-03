@@ -77,14 +77,15 @@ primitive RemoveLabels
   =>
     match \exhaustive\ l
     | let pl: PaginatedList[Label] =>
+      let next = pl.next_page()
+      let last_page = next is None
       try
         var index = USize(0)
         while index < pl.results.size() do
           let label = pl.results(index)?
 
           let start_next =
-            (pl.next_page() is None) and
-            (index == (pl.results.size() - 1))
+            last_page and (index == (pl.results.size() - 1))
 
           out.print(
             "Deleting " + label.name + " label")
@@ -101,7 +102,7 @@ primitive RemoveLabels
           index = index + 1
         end
       end
-      match pl.next_page()
+      match next
       | let promise: Promise[
         (PaginatedList[Label] | RequestError)]
       =>
