@@ -15,8 +15,8 @@ class val _RequestTarget
 
 class val _InvalidRequestURL
   """
-  Failure returned when a request URL does not parse, contains ASCII whitespace
-  or control characters, or lacks a non-empty host.
+  Failure for a request URL that a request actor cannot use. `message` is the
+  text that the actor reports to its receiver.
   """
   let message: String
 
@@ -35,6 +35,40 @@ primitive _HasControlOrWhitespace
       end
     end
     false
+
+primitive _HideUserinfo
+  """
+  Returns `url` with the userinfo in its authority replaced by `***`, so that
+  an error message that repeats the URL does not repeat any credentials in it.
+  The authority starts after the first `//` and ends at the first `/`, `?`, or
+  `#` after that; the userinfo ends at the last `@` in the authority. Returns
+  `url` unchanged when it has no `//` or no `@` in the authority. `url` need not
+  be a valid URL.
+  """
+  fun apply(url: String): String =>
+    let start =
+      try
+        url.find("//")?.usize() + 2
+      else
+        return url
+      end
+    var last_at: (USize | None) = None
+    var i = start
+    while i < url.size() do
+      let b = try url(i)? else 0 end
+      if (b == '/') or (b == '?') or (b == '#') then
+        break
+      elseif b == '@' then
+        last_at = i
+      end
+      i = i + 1
+    end
+    match \exhaustive\ last_at
+    | let at: USize =>
+      url.substring(0, start.isize()) + "***" + url.substring(at.isize())
+    | None =>
+      url
+    end
 
 class _OpenedConnection
   """
@@ -57,22 +91,35 @@ class _OpenedConnection
 primitive _ParseRequestURL
   """
   Parses `url` into its request path (normalizing an empty path to "/" and
-  keeping any query string) and TLS connection origin. Always produces a secure
-  origin regardless of the URL scheme, defaulting the port to 443. Rejects URLs
-  that contain ASCII whitespace or control characters, do not parse, or have no
-  host.
+  keeping any query string) and TLS connection origin, defaulting the port to
+  443. Rejects URLs that contain ASCII whitespace or control characters, do not
+  parse, do not have the `https` scheme (compared without case), have userinfo,
+  or have no host. The failure message repeats `url`, with any userinfo replaced
+  by `***`, whatever the reason for the failure.
   """
   fun apply(url: String): (_RequestTarget | _InvalidRequestURL) =>
+    let shown = _HideUserinfo(url)
     if _HasControlOrWhitespace(url) then
-      return _InvalidRequestURL("Unable to parse URL: " + url)
+      return _InvalidRequestURL("Unable to parse URL: " + shown)
     end
     match \exhaustive\ uri.ParseURI(url)
     | let parsed: uri.URI val =>
+      match \exhaustive\ parsed.scheme
+      | let s: String =>
+        if s.lower() != "https" then
+          return _InvalidRequestURL("Unable to parse URL: " + shown)
+        end
+      | None =>
+        return _InvalidRequestURL("Unable to parse URL: " + shown)
+      end
       match \exhaustive\ parsed.authority
       | let auth: uri.URIAuthority =>
+        if not (auth.userinfo is None) then
+          return _InvalidRequestURL("Unable to parse URL: " + shown)
+        end
         let origin = _ConnectionOrigin(auth)
         if origin.host.size() == 0 then
-          return _InvalidRequestURL("Unable to parse URL: " + url)
+          return _InvalidRequestURL("Unable to parse URL: " + shown)
         end
         let path = if parsed.path.size() == 0 then "/" else parsed.path end
         let request_path =
@@ -82,17 +129,16 @@ primitive _ParseRequestURL
           end
         _RequestTarget(request_path, origin)
       | None =>
-        _InvalidRequestURL("Unable to parse URL: " + url)
+        _InvalidRequestURL("Unable to parse URL: " + shown)
       end
     | let _: uri.URIParseError val =>
-      _InvalidRequestURL("Unable to parse URL: " + url)
+      _InvalidRequestURL("Unable to parse URL: " + shown)
     end
 
 primitive _OpenConnection
   """
   Parses `url` and opens a TLS `HTTPClientConnection` for `client`, using the
-  SSL context from `creds`. Always connects with TLS regardless of the URL
-  scheme.
+  SSL context from `creds`.
   """
   fun apply(
     creds: Credentials,

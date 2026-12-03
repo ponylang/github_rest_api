@@ -3,10 +3,10 @@ use uri = "uri"
 
 primitive _ConnectionOrigin
   """
-  The origin of the connection a request actor opens for a URL with authority
-  `auth`. The request actors always connect with TLS, whatever the URL's
-  scheme, so the origin is always secure. Its host is the URL's host. Its port
-  is the URL's port, or 443 when the URL names none.
+  The origin of the TLS connection a request actor opens for a URL with
+  authority `auth`. The origin is always secure, so pass only the authority of
+  an `https` URL. Its host is the URL's host. Its port is the URL's port, or
+  443 when the URL names none.
   """
   fun apply(auth: uri.URIAuthority): http_client.Origin =>
     let port =
