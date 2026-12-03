@@ -24,6 +24,7 @@ All notable changes to this project will be documented in this file. This projec
 - Use typed IssueState and PerPage for issue list operations ([PR #179](https://github.com/ponylang/github_rest_api/pull/179))
 - Remove Gist.user for GitHub REST API 2026-03-10 ([PR #199](https://github.com/ponylang/github_rest_api/pull/199))
 - Reject request URLs that are not https or that contain userinfo ([PR #200](https://github.com/ponylang/github_rest_api/pull/200))
+- Require a validated GitHubToken in Credentials ([PR #203](https://github.com/ponylang/github_rest_api/pull/203))
 
 ## [0.15.0] - 2026-11-06
 
