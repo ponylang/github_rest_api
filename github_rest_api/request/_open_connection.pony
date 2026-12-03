@@ -1,4 +1,6 @@
+use ct = "constrained_types"
 use http_client = "http_client"
+use "net"
 use uri = "uri"
 
 class val _RequestTarget
@@ -100,20 +102,39 @@ primitive _ParseRequestURL
       _InvalidRequestURL("Unable to parse URL")
     end
 
+primitive _DefaultClientConnectionConfig
+  """
+  The default connection configuration for a request: `http_client`'s defaults
+  with a 30-second connection timeout for the TCP connect plus the TLS
+  handshake. The timeout does not cover the DNS lookup.
+  """
+  fun apply(): http_client.ClientConnectionConfig =>
+    match \exhaustive\ MakeConnectionTimeout(30_000)
+    | let t: ConnectionTimeout =>
+      http_client.ClientConnectionConfig(where connection_timeout' = t)
+    | let _: ct.ValidationFailure =>
+      _Unreachable()
+      http_client.ClientConnectionConfig
+    end
+
 primitive _OpenConnection
   """
   Parses `url` and opens a TLS `HTTPClientConnection` for `client`, using the
-  SSL context from `creds`.
+  SSL context from `creds` and the connection settings in `config`. If the TCP
+  connect plus the TLS handshake does not finish within `config`'s connection
+  timeout, `client` receives `on_connection_failure` with
+  `ConnectionFailedTimeout`.
   """
   fun apply(
     creds: Credentials,
     url: String,
-    client: http_client.HTTPClientConnectionActor ref)
+    client: http_client.HTTPClientConnectionActor ref,
+    config: http_client.ClientConnectionConfig =
+      _DefaultClientConnectionConfig())
     : (_OpenedConnection | _InvalidRequestURL)
   =>
     match \exhaustive\ _ParseRequestURL(url)
     | let target: _RequestTarget =>
-      let config = http_client.ClientConnectionConfig
       let http =
         http_client.HTTPClientConnection.ssl(
           creds.auth,
