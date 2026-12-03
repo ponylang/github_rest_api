@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file. This projec
 - Fix empty host, IPv6 literal, and empty path handling in request URLs ([PR #175](https://github.com/ponylang/github_rest_api/pull/175))
 - Limit redirect hops and resolve relative Location headers ([PR #177](https://github.com/ponylang/github_rest_api/pull/177))
 - Follow same-origin redirects for every method ([PR #178](https://github.com/ponylang/github_rest_api/pull/178))
+- Time out connections that don't finish connecting within 30 seconds ([PR #204](https://github.com/ponylang/github_rest_api/pull/204))
 
 ### Added
 
