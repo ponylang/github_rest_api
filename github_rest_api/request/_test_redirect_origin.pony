@@ -10,11 +10,12 @@ actor \nodoc\ RedirectOriginTests is TestList
     None
 
   fun tag tests(test: PonyTest) =>
-    test(_TestConnectionOriginIsAlwaysTLS)
+    test(_TestConnectionOrigin)
     test(_TestShouldFollowRedirect)
     test(_TestResolveRedirectSameOriginAndRelative)
     test(_TestResolveRedirectCrossOriginAndInvalid)
     test(_TestResolveRedirectHopBudget)
+    test(_TestResolveRedirectFollowedURLParses)
     test(_TestResolveRedirectRelativeProperty)
     test(_TestResolveRedirectCrossOriginPortProperty)
 
@@ -53,13 +54,13 @@ primitive \nodoc\ _AssertRefused
       h.assert_eq[String](expected_message, err.message)
     end
 
-class \nodoc\ iso _TestConnectionOriginIsAlwaysTLS is UnitTest
+class \nodoc\ iso _TestConnectionOrigin is UnitTest
   fun name(): String => "request/redirect-origin/connection-origin"
 
   fun ref apply(h: TestHelper) ? =>
     h.assert_eq[http_client.Origin](
       http_client.Origin(true, "api.github.com", "443"),
-      _ConnectionOrigin(_TestAuthority("http://api.github.com/x")?))
+      _ConnectionOrigin(_TestAuthority("https://api.github.com/x")?))
     h.assert_eq[http_client.Origin](
       http_client.Origin(true, "api.github.com", "8443"),
       _ConnectionOrigin(_TestAuthority("https://api.github.com:8443/x")?))
@@ -165,13 +166,40 @@ class \nodoc\ iso _TestResolveRedirectSameOriginAndRelative is UnitTest
       _ResolveRedirect(v6_origin, "/dir/a", "b", 3),
       "https://[::1]:8443/dir/b",
       2)
-    let from_http =
-      _ConnectionOrigin(_TestAuthority("http://api.github.com/x")?)
-    _AssertFollow(
-      h,
-      _ResolveRedirect(from_http, "/x", "https://api.github.com/y", 5),
-      "https://api.github.com/y",
-      4)
+
+class \nodoc\ iso _TestResolveRedirectFollowedURLParses is UnitTest
+  """
+  `_ParseRequestURL` must accept every URL that `_ResolveRedirect` follows and
+  must return the same origin, because the request actor parses the followed
+  URL to open the next hop. `ResolveURI` keeps the scheme case of the
+  `Location`, so the test covers every casing of `https`.
+  """
+  fun name(): String => "request/redirect-origin/followed-url-parses"
+
+  fun ref apply(h: TestHelper) ? =>
+    let origin = _ConnectionOrigin(_TestAuthority("https://api.github.com/x")?)
+    let locations = Array[String]
+    for scheme in _Casings("https").values() do
+      locations.push(scheme + "://api.github.com/y")
+      locations.push(scheme + "://API.GitHub.com:443/y")
+    end
+    for relative in ["y"; "/y"; "../y"; "?q=1"; "//api.github.com/y"].values()
+    do
+      locations.push(relative)
+    end
+    for location in locations.values() do
+      match \exhaustive\ _ResolveRedirect(origin, "/a/b", location, 5)
+      | let next: _FollowRedirect =>
+        match \exhaustive\ _ParseRequestURL(next.url)
+        | let t: _RequestTarget =>
+          h.assert_eq[http_client.Origin](origin, t.origin)
+        | let e: _InvalidRequestURL =>
+          h.fail("Followed " + location + " but " + e.message)
+        end
+      | let err: _RedirectRefused =>
+        h.fail("Expected to follow " + location + ", got: " + err.message)
+      end
+    end
 
 class \nodoc\ iso _TestResolveRedirectCrossOriginAndInvalid is UnitTest
   fun name(): String => "request/redirect-origin/resolve-cross-origin-invalid"

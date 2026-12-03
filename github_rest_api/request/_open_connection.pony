@@ -4,7 +4,7 @@ use uri = "uri"
 class val _RequestTarget
   """
   The request path (path and optional query) and connection origin parsed from
-  a request URL with a non-empty host.
+  a request URL that `_ParseRequestURL` accepts.
   """
   let request_path: String
   let origin: http_client.Origin
@@ -15,8 +15,8 @@ class val _RequestTarget
 
 class val _InvalidRequestURL
   """
-  Failure returned when a request URL does not parse, contains ASCII whitespace
-  or control characters, or lacks a non-empty host.
+  Failure for a request URL that a request actor cannot use. `message` is the
+  text that the actor reports to its receiver.
   """
   let message: String
 
@@ -57,22 +57,34 @@ class _OpenedConnection
 primitive _ParseRequestURL
   """
   Parses `url` into its request path (normalizing an empty path to "/" and
-  keeping any query string) and TLS connection origin. Always produces a secure
-  origin regardless of the URL scheme, defaulting the port to 443. Rejects URLs
-  that contain ASCII whitespace or control characters, do not parse, or have no
-  host.
+  keeping any query string) and TLS connection origin, defaulting the port to
+  443. Rejects URLs that contain ASCII whitespace or control characters, do not
+  parse, do not have the `https` scheme (compared without case), have userinfo,
+  or have no host. The failure message does not repeat `url`, so it cannot
+  carry credentials from the URL.
   """
   fun apply(url: String): (_RequestTarget | _InvalidRequestURL) =>
     if _HasControlOrWhitespace(url) then
-      return _InvalidRequestURL("Unable to parse URL: " + url)
+      return _InvalidRequestURL("Unable to parse URL")
     end
     match \exhaustive\ uri.ParseURI(url)
     | let parsed: uri.URI val =>
+      match \exhaustive\ parsed.scheme
+      | let s: String =>
+        if s.lower() != "https" then
+          return _InvalidRequestURL("Unable to parse URL")
+        end
+      | None =>
+        return _InvalidRequestURL("Unable to parse URL")
+      end
       match \exhaustive\ parsed.authority
       | let auth: uri.URIAuthority =>
+        if not (auth.userinfo is None) then
+          return _InvalidRequestURL("Unable to parse URL")
+        end
         let origin = _ConnectionOrigin(auth)
         if origin.host.size() == 0 then
-          return _InvalidRequestURL("Unable to parse URL: " + url)
+          return _InvalidRequestURL("Unable to parse URL")
         end
         let path = if parsed.path.size() == 0 then "/" else parsed.path end
         let request_path =
@@ -82,17 +94,16 @@ primitive _ParseRequestURL
           end
         _RequestTarget(request_path, origin)
       | None =>
-        _InvalidRequestURL("Unable to parse URL: " + url)
+        _InvalidRequestURL("Unable to parse URL")
       end
     | let _: uri.URIParseError val =>
-      _InvalidRequestURL("Unable to parse URL: " + url)
+      _InvalidRequestURL("Unable to parse URL")
     end
 
 primitive _OpenConnection
   """
   Parses `url` and opens a TLS `HTTPClientConnection` for `client`, using the
-  SSL context from `creds`. Always connects with TLS regardless of the URL
-  scheme.
+  SSL context from `creds`.
   """
   fun apply(
     creds: Credentials,

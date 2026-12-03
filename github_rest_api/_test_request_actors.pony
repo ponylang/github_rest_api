@@ -831,7 +831,7 @@ class \nodoc\ iso _TestNoContentRequesterInvalidURL is UnitTest
     h.long_test(5_000_000_000)
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestDeleteFailureReceiver(h, 0, "", "Unable to parse URL: /no-authority")
+      _TestDeleteFailureReceiver(h, 0, "", "Unable to parse URL")
     req.NoContentRequester.delete(creds, "/no-authority", receiver)
 
 class \nodoc\ iso _TestCheckRequesterInvalidURL is UnitTest
@@ -841,7 +841,7 @@ class \nodoc\ iso _TestCheckRequesterInvalidURL is UnitTest
     h.long_test(5_000_000_000)
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestCheckFailureReceiver(h, 0, "", "Unable to parse URL: /no-authority")
+      _TestCheckFailureReceiver(h, 0, "", "Unable to parse URL")
     req.CheckRequester(creds, "/no-authority", receiver)
 
 class \nodoc\ iso _TestJSONRequesterRejectsControlCharsURL is UnitTest
@@ -852,7 +852,7 @@ class \nodoc\ iso _TestJSONRequesterRejectsControlCharsURL is UnitTest
     let url = _TestURL(_TestHost(), "1", "/a\r\nX-Injected: 1")
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestJSONFailureReceiver(h, 0, "", "Unable to parse URL: " + url)
+      _TestJSONFailureReceiver(h, 0, "", "Unable to parse URL")
     req.JSONRequester.get(creds, url, receiver)
 
 class \nodoc\ iso _TestLinkedRequesterRejectsControlCharsURL is UnitTest
@@ -863,7 +863,7 @@ class \nodoc\ iso _TestLinkedRequesterRejectsControlCharsURL is UnitTest
     let url = _TestURL(_TestHost(), "1", "/a\r\nX-Injected: 1")
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestLinkedFailureReceiver(h, 0, "", "Unable to parse URL: " + url)
+      _TestLinkedFailureReceiver(h, 0, "", "Unable to parse URL")
     req.LinkedJSONRequester(creds, url, receiver)
 
 class \nodoc\ iso _TestNoContentRequesterRejectsControlCharsURL is UnitTest
@@ -875,7 +875,7 @@ class \nodoc\ iso _TestNoContentRequesterRejectsControlCharsURL is UnitTest
     let url = _TestURL(_TestHost(), "1", "/a\r\nX-Injected: 1")
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestDeleteFailureReceiver(h, 0, "", "Unable to parse URL: " + url)
+      _TestDeleteFailureReceiver(h, 0, "", "Unable to parse URL")
     req.NoContentRequester.delete(creds, url, receiver)
 
 class \nodoc\ iso _TestCheckRequesterRejectsControlCharsURL is UnitTest
@@ -886,7 +886,74 @@ class \nodoc\ iso _TestCheckRequesterRejectsControlCharsURL is UnitTest
     let url = _TestURL(_TestHost(), "1", "/a\r\nX-Injected: 1")
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestCheckFailureReceiver(h, 0, "", "Unable to parse URL: " + url)
+      _TestCheckFailureReceiver(h, 0, "", "Unable to parse URL")
+    req.CheckRequester(creds, url, receiver)
+
+class \nodoc\ iso _TestJSONRequesterRejectsHTTPURL is UnitTest
+  """
+  Runs a TLS listener on the URL's port, so the test fails if the requester
+  connects for an `http` URL.
+  """
+  fun name(): String => "request-actors/json-requester/rejects-http-url"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48199"
+    let url: String val = "http://" + _TestHost() + ":" + port + "/x"
+    let creds =
+      req.Credentials(
+        TCPConnectAuth(h.env.root)
+        where ssl_ctx' = sslctx)
+    let receiver =
+      _TestJSONFailureReceiver(h, 0, "", "Unable to parse URL")
+    let responder: _Responder =
+      {(request: String): String =>
+        h.fail("The requester connected for an http URL")
+        ""
+      } val
+    h.long_test(5_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.JSONRequester.get(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ iso _TestLinkedRequesterRejectsHTTPURL is UnitTest
+  fun name(): String => "request-actors/linked-requester/rejects-http-url"
+
+  fun ref apply(h: TestHelper) =>
+    h.long_test(5_000_000_000)
+    let url: String val = "http://" + _TestHost() + ":1/x"
+    let creds = req.Credentials(TCPConnectAuth(h.env.root))
+    let receiver =
+      _TestLinkedFailureReceiver(h, 0, "", "Unable to parse URL")
+    req.LinkedJSONRequester(creds, url, receiver)
+
+class \nodoc\ iso _TestNoContentRequesterRejectsHTTPURL is UnitTest
+  fun name(): String => "request-actors/no-content-requester/rejects-http-url"
+
+  fun ref apply(h: TestHelper) =>
+    h.long_test(5_000_000_000)
+    let url: String val = "http://" + _TestHost() + ":1/x"
+    let creds = req.Credentials(TCPConnectAuth(h.env.root))
+    let receiver =
+      _TestDeleteFailureReceiver(h, 0, "", "Unable to parse URL")
+    req.NoContentRequester.delete(creds, url, receiver)
+
+class \nodoc\ iso _TestCheckRequesterRejectsHTTPURL is UnitTest
+  fun name(): String => "request-actors/check-requester/rejects-http-url"
+
+  fun ref apply(h: TestHelper) =>
+    h.long_test(5_000_000_000)
+    let url: String val = "http://" + _TestHost() + ":1/x"
+    let creds = req.Credentials(TCPConnectAuth(h.env.root))
+    let receiver =
+      _TestCheckFailureReceiver(h, 0, "", "Unable to parse URL")
     req.CheckRequester(creds, url, receiver)
 
 // --- URL helper ---
