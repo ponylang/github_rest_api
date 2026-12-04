@@ -54,6 +54,7 @@ actor \nodoc\ Main is TestList
     test(_TestGitHubTokenRejectsOutsideByteProperty)
     test(_TestDefaultConnectionTimeout)
     test(_TestConnectionTimeoutStalledHandshake)
+    test(_TestConnectionFailureMessage)
 
 class \nodoc\ _TestQueryParamsEmpty is UnitTest
   fun name(): String => "request/query-params/empty"
