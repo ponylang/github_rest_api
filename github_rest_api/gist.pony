@@ -14,6 +14,10 @@ class val Gist
   The `files` field is an array of (filename, GistFile) pairs rather than a
   map, preserving insertion order. Gists typically have few files, so linear
   lookup is not a concern.
+
+  When the response omits `owner` or sends it as null, `owner` is `None`.
+  When it omits `comments_enabled` or sends it as null, `comments_enabled` is
+  `true`.
   """
   let _creds: req.Credentials
   let id: String
@@ -740,9 +744,12 @@ primitive GistJSONConverter is req.JSONConverter[Gist]
     let description =
       JSONNavUtil.string_or_none(json("description"))?
     let public = json("public").as_bool()?
+    let owner_json = json("owner")
     let owner =
-      try UserJSONConverter(json("owner"), creds)?
-      else None
+      if _JSONAbsentOrNull(owner_json) then
+        None
+      else
+        UserJSONConverter(owner_json, creds)?
       end
 
     let files = recover trn Array[(String, GistFile)] end
@@ -753,9 +760,12 @@ primitive GistJSONConverter is req.JSONConverter[Gist]
     end
 
     let comments_count = json("comments").as_i64()?
+    let comments_enabled_json = json("comments_enabled")
     let comments_enabled =
-      try json("comments_enabled").as_bool()?
-      else true
+      if _JSONAbsentOrNull(comments_enabled_json) then
+        true
+      else
+        comments_enabled_json.as_bool()?
       end
     let truncated = json("truncated").as_bool()?
     let created_at = json("created_at").as_string()?

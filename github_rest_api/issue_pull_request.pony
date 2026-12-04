@@ -48,13 +48,12 @@ primitive IssuePullRequestJSONConverter is
     let html_url = json("html_url").as_string()?
     let diff_url = json("diff_url").as_string()?
     let patch_url = json("patch_url").as_string()?
-    let merged_at: (String | None) =
-      match json("merged_at").json()
-      | let s: String => s
-      | None => None
-      | JSONNotFound => None
+    let merged_at_json = json("merged_at")
+    let merged_at =
+      if _JSONAbsentOrNull(merged_at_json) then
+        None
       else
-        error
+        merged_at_json.as_string()?
       end
 
     IssuePullRequest(

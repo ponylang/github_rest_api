@@ -5,7 +5,8 @@ class val GistFile
   """
   A single file within a gist. Contains the file's metadata and optionally its
   content. The `content`, `encoding`, and `truncated` fields are only present
-  when fetching a single gist; list endpoints omit them.
+  when fetching a single gist; list endpoints omit them. Each is `None` when
+  the response omits the field or its value is null.
 
   The `content_type` field corresponds to the `"type"` key in the GitHub JSON
   response (renamed because `type` is a Pony keyword).
@@ -40,8 +41,6 @@ class val GistFile
 primitive GistFileJSONConverter is req.JSONConverter[GistFile]
   """
   Converts a JSON object representing a single gist file into a GistFile.
-  Optional fields that may be absent in list responses are extracted with
-  try/else None.
   """
   fun apply(json: JSONNav, creds: req.Credentials): GistFile ? =>
     """
@@ -52,12 +51,27 @@ primitive GistFileJSONConverter is req.JSONConverter[GistFile]
     let language = JSONNavUtil.string_or_none(json("language"))?
     let raw_url = json("raw_url").as_string()?
     let size = json("size").as_i64()?
+    let content_json = json("content")
     let content =
-      try JSONNavUtil.string_or_none(json("content"))? else None end
+      if _JSONAbsentOrNull(content_json) then
+        None
+      else
+        content_json.as_string()?
+      end
+    let encoding_json = json("encoding")
     let encoding =
-      try JSONNavUtil.string_or_none(json("encoding"))? else None end
+      if _JSONAbsentOrNull(encoding_json) then
+        None
+      else
+        encoding_json.as_string()?
+      end
+    let truncated_json = json("truncated")
     let truncated =
-      try json("truncated").as_bool()? else None end
+      if _JSONAbsentOrNull(truncated_json) then
+        None
+      else
+        truncated_json.as_bool()?
+      end
 
     GistFile(
       filename,
