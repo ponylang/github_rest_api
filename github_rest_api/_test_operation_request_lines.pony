@@ -354,11 +354,8 @@ class \nodoc\ _TestIssueCommentsURLDefaultHost is UnitTest
 
 class \nodoc\ iso _TestOperationRequestLine[A: Any val] is UnitTest
   """
-  Calls an operation against a mock server that answers every request with
-  status 418 and the request line as the body. Every requester reports an
-  unexpected status as a `RequestError` that carries the status and body, so
-  the test passes when the operation's promise holds that error with the
-  expected request line.
+  Calls an operation against `_TestRequestLineResponder` and passes when the
+  operation's promise holds the error for the expected request line.
   """
   let _name: String
   let _port: String
@@ -387,37 +384,18 @@ class \nodoc\ iso _TestOperationRequestLine[A: Any val] is UnitTest
     let expected_line = _expected_line
     let call = _call
 
-    let responder: _Responder =
-      {(request: String): String =>
-        let line_end = try request.find("\r\n")? else request.size().isize() end
-        let line: String val = request.substring(0, line_end)
-        "HTTP/1.1 418 I'm a teapot\r\n" +
-          "Content-Length: " + line.size().string() + "\r\n" +
-          "\r\n" +
-          line
-      } val
-
     h.long_test(10_000_000_000)
     let listener =
       _MockHTTPListener(
         h,
         _port,
         sslctx,
-        responder,
+        _TestRequestLineResponder(),
         {()(h, creds, base_url, expected_line, call) =>
           call(base_url, creds).next[None](
             {(result: (A | req.RequestError)) =>
-              match \exhaustive\ result
-              | let e: req.RequestError =>
-                h.assert_eq[U16](
-                  418,
-                  e.status,
-                  "message: " + e.message + ", body: " + e.response_body)
-                h.assert_eq[String](expected_line, e.response_body)
-                h.complete(e.status == 418)
-              | let _: A =>
-                h.fail("Operation succeeded against a 418 response")
-                h.complete(false)
+              if _TestCheckRequestedLine[A](h, result, expected_line) then
+                h.complete(true)
               end
             })
         } val)

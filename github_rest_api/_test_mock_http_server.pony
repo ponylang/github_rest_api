@@ -1,6 +1,7 @@
 use "files"
 use "net"
 use "pony_test"
+use req = "request"
 
 primitive \nodoc\ _TestHost
   """
@@ -33,6 +34,53 @@ primitive \nodoc\ _TestSSLContext
 // Type aliases can't carry annotations; the underscore prefix keeps it
 // package-private.
 type _Responder is {(String): String} val
+
+primitive \nodoc\ _TestRequestLineResponder
+  """
+  Answers every request with status 418 and the request line, without its
+  CRLF, as the body. Every requester reports a 418 as a `RequestError` that
+  carries the status and body, so a test can read the method and request
+  target that a fetch sent from the error the fetch returns.
+  """
+  fun apply(): _Responder =>
+    {(request: String): String =>
+      let line_end = try request.find("\r\n")? else request.size().isize() end
+      let line: String val = request.substring(0, line_end)
+      "HTTP/1.1 418 I'm a teapot\r\n" +
+        "Content-Length: " + line.size().string() + "\r\n" +
+        "\r\n" +
+        line
+    } val
+
+primitive \nodoc\ _TestCheckRequestedLine[A: Any val]
+  """
+  Returns true when `result` is the error that `_TestRequestLineResponder`
+  sends for a request whose line is `expected`. Otherwise fails and completes
+  the test, and returns false.
+  """
+  fun apply(
+    h: TestHelper,
+    result: (A | req.RequestError),
+    expected: String)
+    : Bool
+  =>
+    match \exhaustive\ result
+    | let e: req.RequestError =>
+      if (e.status == 418) and (e.response_body == expected) then
+        true
+      else
+        h.fail(
+          "expected 418 with \"" + expected + "\", got status " +
+            e.status.string() + ", body \"" + e.response_body +
+            "\", message \"" + e.message + "\"")
+        h.complete(false)
+        false
+      end
+    | let _: A =>
+      h.fail("fetch succeeded against a 418 response")
+      h.complete(false)
+      false
+    end
 
 actor \nodoc\ _MockHTTPListener is TCPListenerActor
   """
