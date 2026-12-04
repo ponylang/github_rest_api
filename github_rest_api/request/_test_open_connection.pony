@@ -2,23 +2,6 @@ use http_client = "http_client"
 use "pony_test"
 use uri = "uri"
 
-primitive \nodoc\ OpenConnectionTests is TestList
-  fun tag tests(test: PonyTest) =>
-    test(_TestParseRequestURLDefaults)
-    test(_TestParseRequestURLPortAndQuery)
-    test(_TestParseRequestURLRejectsNonHTTPSScheme)
-    test(_TestParseRequestURLRejectsUserinfo)
-    test(_TestParseRequestURLSchemeCase)
-    test(_TestParseRequestURLAcceptsAtOutsideAuthority)
-    test(_TestParseRequestURLMixedCaseHost)
-    test(_TestParseRequestURLIPv6Literal)
-    test(_TestParseRequestURLEmptyPath)
-    test(_TestParseRequestURLFragmentExcluded)
-    test(_TestParseRequestURLNoAuthorityFails)
-    test(_TestParseRequestURLEmptyHostFails)
-    test(_TestParseRequestURLUnparseableFails)
-    test(_TestParseRequestURLRejectsControlAndWhitespace)
-
 class \nodoc\ iso _TestParseRequestURLDefaults is UnitTest
   fun name(): String => "request/open-connection/defaults"
 

@@ -3,11 +3,6 @@ use http_client = "http_client"
 use "net"
 use "pony_test"
 
-primitive \nodoc\ ConnectionTimeoutTests is TestList
-  fun tag tests(test: PonyTest) =>
-    test(_TestDefaultConnectionTimeout)
-    test(_TestConnectionTimeoutStalledHandshake)
-
 class \nodoc\ iso _TestDefaultConnectionTimeout is UnitTest
   fun name(): String => "request/connection-timeout/default"
 

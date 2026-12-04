@@ -1,13 +1,6 @@
 use ct = "constrained_types"
 use "pony_test"
 
-primitive \nodoc\ GitHubTokenTests is TestList
-  fun tag tests(test: PonyTest) =>
-    test(_TestGitHubTokenAccepts)
-    test(_TestGitHubTokenRejects)
-    test(_TestGitHubTokenAcceptsProperty)
-    test(_TestGitHubTokenRejectsOutsideByteProperty)
-
 primitive \nodoc\ _TokenChars
   fun apply(): Array[U8] val =>
     recover val
