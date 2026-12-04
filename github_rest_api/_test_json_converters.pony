@@ -8,6 +8,33 @@ primitive \nodoc\ _TestDummyCredentials
     req.Credentials(
       TCPConnectAuth(h.env.root) where ssl_ctx' = recover val SSLContext end)
 
+primitive \nodoc\ _TestRequiredFields
+  """
+  Checks that `base` converts, then that removing any one of the `required`
+  keys from it makes the converter raise. If `base` itself does not convert,
+  the converter raises on every removal for an unrelated reason, and the
+  removal checks pass without testing anything.
+  """
+  fun apply[A: Any #share](
+    h: TestHelper,
+    converter: req.JSONConverter[A],
+    base: JSONObject,
+    required: Array[String] val)
+  =>
+    let creds = _TestDummyCredentials(h)
+    try
+      converter(JSONNav(base), creds)?
+    else
+      h.fail("base fixture should convert")
+      return
+    end
+    for field in required.values() do
+      try
+        converter(JSONNav(base.remove(field)), creds)?
+        h.fail("converter should have raised for missing field " + field)
+      end
+    end
+
 class \nodoc\ _TestGitPersonJSONConverterPreservesValues is UnitTest
   fun name(): String => "git-person-json-converter/preserves-values"
 
@@ -35,25 +62,10 @@ class \nodoc\ _TestGitPersonJSONConverterPreservesValues is UnitTest
 class \nodoc\ _TestGitPersonJSONConverterMissingField is UnitTest
   fun name(): String => "git-person-json-converter/missing-field"
 
-  fun ref apply(h: TestHelper) ? =>
-    let creds = _TestDummyCredentials(h)
-    h.for_all2[String, USize](
-      recover val Generators.ascii_printable(1, 20) end,
-      recover val Generators.usize(0, 1) end)(
-      {(base, skip_idx, h)(creds) =>
-        let b: String val = base.clone()
-        var obj = JSONObject
-        if skip_idx != 0 then obj = obj.update("name", "name_" + b) end
-        if skip_idx != 1 then obj = obj.update("email", "email_" + b) end
-        let json = JSONNav(obj)
-        try
-          GitPersonJSONConverter(json, creds)?
-          h.fail(
-            "converter should have raised " +
-              "for missing field at index " +
-              skip_idx.string())
-        end
-      })?
+  fun ref apply(h: TestHelper) =>
+    let base = _TestGitPersonJSON("test")
+    let required: Array[String] val = ["name"; "email"]
+    _TestRequiredFields(h, GitPersonJSONConverter, base, required)
 
 class \nodoc\ _TestLicenseJSONConverterPreservesValues is UnitTest
   fun name(): String => "license-json-converter/preserves-values"
@@ -91,28 +103,11 @@ class \nodoc\ _TestLicenseJSONConverterPreservesValues is UnitTest
 class \nodoc\ _TestLicenseJSONConverterMissingField is UnitTest
   fun name(): String => "license-json-converter/missing-field"
 
-  fun ref apply(h: TestHelper) ? =>
-    let creds = _TestDummyCredentials(h)
-    h.for_all2[String, USize](
-      recover val Generators.ascii_printable(1, 20) end,
-      recover val Generators.usize(0, 4) end)(
-      {(base, skip_idx, h)(creds) =>
-        let b: String val = base.clone()
-        var obj = JSONObject
-        if skip_idx != 0 then obj = obj.update("node_id", "node_id_" + b) end
-        if skip_idx != 1 then obj = obj.update("name", "name_" + b) end
-        if skip_idx != 2 then obj = obj.update("key", "key_" + b) end
-        if skip_idx != 3 then obj = obj.update("spdx_id", "spdx_id_" + b) end
-        if skip_idx != 4 then obj = obj.update("url", "url_" + b) end
-        let json = JSONNav(obj)
-        try
-          LicenseJSONConverter(json, creds)?
-          h.fail(
-            "converter should have raised " +
-              "for missing field at index " +
-              skip_idx.string())
-        end
-      })?
+  fun ref apply(h: TestHelper) =>
+    let base = _TestLicenseJSON("test")
+    let required: Array[String] val =
+      ["node_id"; "name"; "key"; "spdx_id"; "url"]
+    _TestRequiredFields(h, LicenseJSONConverter, base, required)
 
 class \nodoc\ _TestCommitFileJSONConverterPreservesValues is UnitTest
   fun name(): String => "commit-file-json-converter/preserves-values"
@@ -144,28 +139,10 @@ class \nodoc\ _TestCommitFileJSONConverterPreservesValues is UnitTest
 class \nodoc\ _TestCommitFileJSONConverterMissingField is UnitTest
   fun name(): String => "commit-file-json-converter/missing-field"
 
-  fun ref apply(h: TestHelper) ? =>
-    let creds = _TestDummyCredentials(h)
-    h.for_all2[String, USize](
-      recover val Generators.ascii_printable(1, 20) end,
-      recover val Generators.usize(0, 2) end)(
-      {(base, skip_idx, h)(creds) =>
-        let b: String val = base.clone()
-        var obj = JSONObject
-        if skip_idx != 0 then obj = obj.update("sha", "sha_" + b) end
-        if skip_idx != 1 then obj = obj.update("status", "status_" + b) end
-        if skip_idx != 2 then
-          obj = obj.update("filename", "filename_" + b)
-        end
-        let json = JSONNav(obj)
-        try
-          CommitFileJSONConverter(json, creds)?
-          h.fail(
-            "converter should have raised " +
-              "for missing field at index " +
-              skip_idx.string())
-        end
-      })?
+  fun ref apply(h: TestHelper) =>
+    let base = _TestCommitFileJSON("test")
+    let required: Array[String] val = ["sha"; "status"; "filename"]
+    _TestRequiredFields(h, CommitFileJSONConverter, base, required)
 
 class \nodoc\ _TestGistChangeStatusJSONConverterPreservesValues is UnitTest
   fun name(): String =>
@@ -197,25 +174,14 @@ class \nodoc\ _TestGistChangeStatusJSONConverterMissingField is UnitTest
   fun name(): String =>
     "gist-change-status-json-converter/missing-field"
 
-  fun ref apply(h: TestHelper) ? =>
-    let creds = _TestDummyCredentials(h)
-    h.for_all2[I64, USize](
-      recover val Generators.i64() end,
-      recover val Generators.usize(0, 2) end)(
-      {(value, skip_idx, h)(creds) =>
-        var obj = JSONObject
-        if skip_idx != 0 then obj = obj.update("additions", value) end
-        if skip_idx != 1 then obj = obj.update("deletions", value) end
-        if skip_idx != 2 then obj = obj.update("total", value) end
-        let json = JSONNav(obj)
-        try
-          GistChangeStatusJSONConverter(json, creds)?
-          h.fail(
-            "converter should have raised " +
-              "for missing field at index " +
-              skip_idx.string())
-        end
-      })?
+  fun ref apply(h: TestHelper) =>
+    let base =
+      JSONObject
+        .update("additions", I64(3))
+        .update("deletions", I64(2))
+        .update("total", I64(5))
+    let required: Array[String] val = ["additions"; "deletions"; "total"]
+    _TestRequiredFields(h, GistChangeStatusJSONConverter, base, required)
 
 primitive \nodoc\ _TestUserJSON
   """
@@ -361,40 +327,11 @@ class \nodoc\ _TestLabelJSONConverterPreservesValues is UnitTest
 class \nodoc\ _TestLabelJSONConverterMissingField is UnitTest
   fun name(): String => "label-json-converter/missing-field"
 
-  fun ref apply(h: TestHelper) ? =>
-    let creds = _TestDummyCredentials(h)
-    h.for_all2[String, USize](
-      recover val Generators.ascii_printable(1, 20) end,
-      recover val Generators.usize(0, 6) end)(
-      {(base, skip_idx, h)(creds) =>
-        let b: String val = base.clone()
-        var obj = JSONObject
-        if skip_idx != 0 then obj = obj.update("id", I64(42)) end
-        if skip_idx != 1 then
-          obj = obj.update("node_id", "nid_" + b)
-        end
-        if skip_idx != 2 then
-          obj = obj.update("url", "url_" + b)
-        end
-        if skip_idx != 3 then
-          obj = obj.update("name", "name_" + b)
-        end
-        if skip_idx != 4 then
-          obj = obj.update("color", "color_" + b)
-        end
-        if skip_idx != 5 then obj = obj.update("default", false) end
-        if skip_idx != 6 then
-          obj = obj.update("description", "desc_" + b)
-        end
-        let json = JSONNav(obj)
-        try
-          LabelJSONConverter(json, creds)?
-          h.fail(
-            "converter should have raised " +
-              "for missing field at index " +
-              skip_idx.string())
-        end
-      })?
+  fun ref apply(h: TestHelper) =>
+    let base = _TestLabelJSON("test")
+    let required: Array[String] val =
+      ["id"; "node_id"; "url"; "name"; "color"; "default"; "description"]
+    _TestRequiredFields(h, LabelJSONConverter, base, required)
 
 class \nodoc\ _TestIssuePRJSONConverterPreservesValues is UnitTest
   fun name(): String =>
@@ -453,23 +390,10 @@ class \nodoc\ _TestIssuePRJSONConverterMissingField is UnitTest
   fun name(): String => "issue-pull-request-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) =>
-    let creds = _TestDummyCredentials(h)
     let base = _TestIssuePullRequestJSON("test")
-    try
-      IssuePullRequestJSONConverter(JSONNav(base), creds)?
-    else
-      h.fail("base fixture should convert")
-      return
-    end
     let required: Array[String] val =
       ["url"; "html_url"; "diff_url"; "patch_url"]
-    for field in required.values() do
-      let json = JSONNav(base.remove(field))
-      try
-        IssuePullRequestJSONConverter(json, creds)?
-        h.fail("converter should have raised for missing field " + field)
-      end
-    end
+    _TestRequiredFields(h, IssuePullRequestJSONConverter, base, required)
 
 class \nodoc\ _TestIssuePRJSONConverterAbsentMergedAt is UnitTest
   fun name(): String => "issue-pull-request-json-converter/absent-merged-at"
@@ -587,65 +511,27 @@ class \nodoc\ _TestAssetJSONConverterMissingField is UnitTest
   fun name(): String =>
     "asset-json-converter/missing-field"
 
-  fun ref apply(h: TestHelper) ? =>
-    let creds = _TestDummyCredentials(h)
-    h.for_all2[String, USize](
-      recover val Generators.ascii_printable(1, 20) end,
-      recover val Generators.usize(0, 12) end)(
-      {(base, skip_idx, h)(creds) =>
-        let b: String val = base.clone()
-        let uploader_obj = _TestUserJSON(b)
-        var obj = JSONObject
-        if skip_idx != 0 then
-          obj = obj.update("id", I64(42))
-        end
-        if skip_idx != 1 then
-          obj = obj.update("node_id", "nid_" + b)
-        end
-        if skip_idx != 2 then
-          obj = obj.update("name", "name_" + b)
-        end
-        if skip_idx != 3 then
-          obj = obj.update("label", "lbl_" + b)
-        end
-        if skip_idx != 4 then
-          obj = obj.update("uploader", uploader_obj)
-        end
-        if skip_idx != 5 then
-          obj = obj.update("content_type", "ct_" + b)
-        end
-        if skip_idx != 6 then
-          obj = obj.update("state", "st_" + b)
-        end
-        if skip_idx != 7 then
-          obj = obj.update("size", I64(100))
-        end
-        if skip_idx != 8 then
-          obj = obj.update("download_count", I64(50))
-        end
-        if skip_idx != 9 then
-          obj = obj.update("created_at", "ca_" + b)
-        end
-        if skip_idx != 10 then
-          obj = obj.update("updated_at", "ua_" + b)
-        end
-        if skip_idx != 11 then
-          obj = obj.update("url", "url_" + b)
-        end
-        if skip_idx != 12 then
-          obj =
-            obj.update(
-              "browser_download_url", "bd_" + b)
-        end
-        let json = JSONNav(obj)
-        try
-          AssetJSONConverter(json, creds)?
-          h.fail(
-            "converter should have raised " +
-              "for missing field at index " +
-              skip_idx.string())
-        end
-      })?
+  fun ref apply(h: TestHelper) =>
+    let base =
+      JSONObject
+        .update("id", I64(42))
+        .update("node_id", "nid_test")
+        .update("name", "name_test")
+        .update("label", "lbl_test")
+        .update("uploader", _TestUserJSON("test"))
+        .update("content_type", "ct_test")
+        .update("state", "st_test")
+        .update("size", I64(100))
+        .update("download_count", I64(50))
+        .update("created_at", "ca_test")
+        .update("updated_at", "ua_test")
+        .update("url", "url_test")
+        .update("browser_download_url", "bd_test")
+    let required: Array[String] val =
+      [ "id"; "node_id"; "name"; "label"; "uploader"; "content_type"; "state"
+        "size"; "download_count"; "created_at"; "updated_at"; "url"
+        "browser_download_url" ]
+    _TestRequiredFields(h, AssetJSONConverter, base, required)
 
 class \nodoc\ _TestGistFileJSONConverterPreservesValues is UnitTest
   fun name(): String =>
@@ -726,38 +612,11 @@ class \nodoc\ _TestGistFileJSONConverterMissingField is UnitTest
   fun name(): String =>
     "gist-file-json-converter/missing-field"
 
-  fun ref apply(h: TestHelper) ? =>
-    let creds = _TestDummyCredentials(h)
-    h.for_all2[String, USize](
-      recover val Generators.ascii_printable(1, 20) end,
-      recover val Generators.usize(0, 4) end)(
-      {(base, skip_idx, h)(creds) =>
-        let b: String val = base.clone()
-        var obj = JSONObject
-        if skip_idx != 0 then
-          obj = obj.update("filename", "fn_" + b)
-        end
-        if skip_idx != 1 then
-          obj = obj.update("type", "ct_" + b)
-        end
-        if skip_idx != 2 then
-          obj = obj.update("language", "lang_" + b)
-        end
-        if skip_idx != 3 then
-          obj = obj.update("raw_url", "raw_" + b)
-        end
-        if skip_idx != 4 then
-          obj = obj.update("size", I64(100))
-        end
-        let json = JSONNav(obj)
-        try
-          GistFileJSONConverter(json, creds)?
-          h.fail(
-            "converter should have raised " +
-              "for missing field at index " +
-              skip_idx.string())
-        end
-      })?
+  fun ref apply(h: TestHelper) =>
+    let base = _TestGistFileJSON("test")
+    let required: Array[String] val =
+      ["filename"; "type"; "language"; "raw_url"; "size"]
+    _TestRequiredFields(h, GistFileJSONConverter, base, required)
 
 class \nodoc\ _TestGistFileJSONConverterAbsentOptionalFields is UnitTest
   fun name(): String =>
@@ -840,39 +699,10 @@ class \nodoc\ _TestGitCommitJSONConverterMissingField is UnitTest
   fun name(): String =>
     "git-commit-json-converter/missing-field"
 
-  fun ref apply(h: TestHelper) ? =>
-    let creds = _TestDummyCredentials(h)
-    h.for_all2[String, USize](
-      recover val Generators.ascii_printable(1, 20) end,
-      recover val Generators.usize(0, 3) end)(
-      {(base, skip_idx, h)(creds) =>
-        let b: String val = base.clone()
-        var obj = JSONObject
-        if skip_idx != 0 then
-          obj =
-            obj.update(
-              "author", _TestGitPersonJSON(b))
-        end
-        if skip_idx != 1 then
-          obj =
-            obj.update(
-              "committer", _TestGitPersonJSON(b))
-        end
-        if skip_idx != 2 then
-          obj = obj.update("message", "message_" + b)
-        end
-        if skip_idx != 3 then
-          obj = obj.update("url", "gcurl_" + b)
-        end
-        let json = JSONNav(obj)
-        try
-          GitCommitJSONConverter(json, creds)?
-          h.fail(
-            "converter should have raised " +
-              "for missing field at index " +
-              skip_idx.string())
-        end
-      })?
+  fun ref apply(h: TestHelper) =>
+    let base = _TestGitCommitJSON("test")
+    let required: Array[String] val = ["author"; "committer"; "message"; "url"]
+    _TestRequiredFields(h, GitCommitJSONConverter, base, required)
 
 class \nodoc\ _TestCommitJSONConverterPreservesValues is UnitTest
   fun name(): String =>
@@ -936,50 +766,18 @@ class \nodoc\ _TestCommitJSONConverterMissingField is UnitTest
   fun name(): String =>
     "commit-json-converter/missing-field"
 
-  fun ref apply(h: TestHelper) ? =>
-    let creds = _TestDummyCredentials(h)
-    h.for_all2[String, USize](
-      recover val Generators.ascii_printable(1, 20) end,
-      recover val Generators.usize(0, 5) end)(
-      {(base, skip_idx, h)(creds) =>
-        let b: String val = base.clone()
-        var obj = JSONObject
-        if skip_idx != 0 then
-          obj = obj.update("sha", "sha_" + b)
-        end
-        if skip_idx != 1 then
-          obj =
-            obj.update(
-              "files",
-              JSONArray.push(
-                _TestCommitFileJSON(b)))
-        end
-        if skip_idx != 2 then
-          obj =
-            obj.update(
-              "commit", _TestGitCommitJSON(b))
-        end
-        if skip_idx != 3 then
-          obj = obj.update("url", "url_" + b)
-        end
-        if skip_idx != 4 then
-          obj =
-            obj.update("html_url", "html_" + b)
-        end
-        if skip_idx != 5 then
-          obj =
-            obj.update(
-              "comments_url", "curl_" + b)
-        end
-        let json = JSONNav(obj)
-        try
-          CommitJSONConverter(json, creds)?
-          h.fail(
-            "converter should have raised " +
-              "for missing field at index " +
-              skip_idx.string())
-        end
-      })?
+  fun ref apply(h: TestHelper) =>
+    let base =
+      JSONObject
+        .update("sha", "sha_test")
+        .update("files", JSONArray.push(_TestCommitFileJSON("test")))
+        .update("commit", _TestGitCommitJSON("test"))
+        .update("url", "url_test")
+        .update("html_url", "html_test")
+        .update("comments_url", "curl_test")
+    let required: Array[String] val =
+      ["sha"; "files"; "commit"; "url"; "html_url"; "comments_url"]
+    _TestRequiredFields(h, CommitJSONConverter, base, required)
 
 class \nodoc\ _TestIssueJSONConverterPreservesValues is UnitTest
   fun name(): String =>
@@ -1247,70 +1045,25 @@ class \nodoc\ _TestIssueJSONConverterMissingField is UnitTest
   fun name(): String =>
     "issue-json-converter/missing-field"
 
-  fun ref apply(h: TestHelper) ? =>
-    let creds = _TestDummyCredentials(h)
-    h.for_all2[String, USize](
-      recover val Generators.ascii_printable(1, 20) end,
-      recover val Generators.usize(0, 11) end)(
-      {(base, skip_idx, h)(creds) =>
-        let b: String val = base.clone()
-        var obj = JSONObject
-        if skip_idx != 0 then
-          obj = obj.update("url", "url_" + b)
-        end
-        if skip_idx != 1 then
-          obj =
-            obj.update(
-              "repository_url", "rurl_" + b)
-        end
-        if skip_idx != 2 then
-          obj =
-            obj.update(
-              "labels_url", "lsurl_" + b)
-        end
-        if skip_idx != 3 then
-          obj =
-            obj.update(
-              "comments_url", "curl_" + b)
-        end
-        if skip_idx != 4 then
-          obj =
-            obj.update(
-              "events_url", "evurl_" + b)
-        end
-        if skip_idx != 5 then
-          obj = obj.update("html_url", "html_" + b)
-        end
-        if skip_idx != 6 then
-          obj = obj.update("number", I64(42))
-        end
-        if skip_idx != 7 then
-          obj = obj.update("title", "title_" + b)
-        end
-        if skip_idx != 8 then
-          obj = obj.update("user", _TestUserJSON(b))
-        end
-        if skip_idx != 9 then
-          obj = obj.update("state", "open")
-        end
-        if skip_idx != 10 then
-          obj = obj.update("body", "body_" + b)
-        end
-        if skip_idx != 11 then
-          obj =
-            obj.update(
-              "labels",
-              JSONArray.push(_TestLabelJSON(b)))
-        end
-        let json = JSONNav(obj)
-        try
-          IssueJSONConverter(json, creds)?
-          h.fail(
-            "converter should have raised " +
-              "for missing field at index " +
-              skip_idx.string())
-        end
-      })?
+  fun ref apply(h: TestHelper) =>
+    let base =
+      JSONObject
+        .update("url", "url_test")
+        .update("repository_url", "rurl_test")
+        .update("labels_url", "lsurl_test")
+        .update("comments_url", "curl_test")
+        .update("events_url", "evurl_test")
+        .update("html_url", "html_test")
+        .update("number", I64(42))
+        .update("title", "title_test")
+        .update("user", _TestUserJSON("test"))
+        .update("state", "open")
+        .update("body", "body_test")
+        .update("labels", JSONArray.push(_TestLabelJSON("test")))
+    let required: Array[String] val =
+      [ "url"; "repository_url"; "labels_url"; "comments_url"; "events_url"
+        "html_url"; "number"; "title"; "user"; "state"; "body"; "labels" ]
+    _TestRequiredFields(h, IssueJSONConverter, base, required)
 
 class \nodoc\ _TestIssueJSONConverterAbsentPullRequest is UnitTest
   fun name(): String =>
@@ -1686,21 +1439,8 @@ class \nodoc\ _TestRepoJSONConverterMissingField
     end
 
   fun ref apply(h: TestHelper) =>
-    let creds = _TestDummyCredentials(h)
     let base = _TestRepositoryJSON("test")
-    try
-      RepositoryJSONConverter(JSONNav(base), creds)?
-    else
-      h.fail("base fixture should convert")
-      return
-    end
-    for field in _required_fields().values() do
-      let json = JSONNav(base.remove(field))
-      try
-        RepositoryJSONConverter(json, creds)?
-        h.fail("converter should have raised for missing field " + field)
-      end
-    end
+    _TestRequiredFields(h, RepositoryJSONConverter, base, _required_fields())
 
 class \nodoc\ _TestRepoJSONConverterAbsentOptionalFields
   is UnitTest
@@ -1877,21 +1617,8 @@ class \nodoc\ _TestGistJSONConverterMissingField
     end
 
   fun ref apply(h: TestHelper) =>
-    let creds = _TestDummyCredentials(h)
     let base = _TestGistJSON("test")
-    try
-      GistJSONConverter(JSONNav(base), creds)?
-    else
-      h.fail("base fixture should convert")
-      return
-    end
-    for field in _required_fields().values() do
-      let json = JSONNav(base.remove(field))
-      try
-        GistJSONConverter(json, creds)?
-        h.fail("converter should have raised for missing field " + field)
-      end
-    end
+    _TestRequiredFields(h, GistJSONConverter, base, _required_fields())
 
 class \nodoc\ _TestGistJSONConverterAbsentOptionalFields
   is UnitTest
