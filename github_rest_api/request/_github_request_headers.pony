@@ -14,7 +14,7 @@ primitive _GitHubRequestHeaders
     recover iso
       let hdrs = http_client.Headers
       hdrs.set("User-Agent", "Pony GitHub Rest API Client")
-      hdrs.set("Accept", "application/vnd.github.v3+json")
+      hdrs.set("Accept", "application/vnd.github+json")
       hdrs.set("X-GitHub-Api-Version", "2026-03-10")
       match creds.token
       | let t: GitHubToken =>
