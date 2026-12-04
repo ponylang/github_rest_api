@@ -4,17 +4,17 @@ use "promises"
 use "pony_test"
 use req = "request"
 
-// --- Unit tests: converter + None checks ---
-
 class \nodoc\ _TestSearchConverterExtractsLinks is UnitTest
   fun name(): String => "search-pagination/search-converter/extracts-links"
 
-  fun ref apply(h: TestHelper) =>
-    h.long_test(2_000_000_000)
-    let creds = req.Credentials(TCPConnectAuth(h.env.root))
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let port: String = "48235"
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let converter =
-      PaginatedSearchJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedSearchJSONConverter[String](creds, _TestStringConverter)
     let items_arr = JSONArray
       .push(JSONObject.update("value", "a"))
       .push(JSONObject.update("value", "b"))
@@ -22,29 +22,68 @@ class \nodoc\ _TestSearchConverterExtractsLinks is UnitTest
       .update("total_count", I64(10))
       .update("incomplete_results", true)
       .update("items", items_arr)
-    let link =
-      recover val
-        "<https://example.com/prev>; rel=\"prev\", " +
-          "<https://example.com/next>; rel=\"next\""
-      end
-    try
-      let sr = converter(JSONNav(envelope), link, creds)?
-      h.assert_eq[I64](10, sr.total_count)
-      h.assert_true(sr.incomplete_results)
-      h.assert_eq[USize](2, sr.items.size())
-      h.assert_eq[String]("a", sr.items(0)?)
-      h.assert_eq[String]("b", sr.items(1)?)
-      h.assert_true(
-        sr.next_page() isnt None,
-        "next_page should not be None")
-      h.assert_true(
-        sr.prev_page() isnt None,
-        "prev_page should not be None")
-      h.complete(true)
-    else
-      h.fail("Converter raised an error")
-      h.complete(false)
-    end
+    let link: String val =
+      "<" + _TestURL(host, port, "/prev?page=1") + ">; rel=\"prev\", " +
+        "<" + _TestURL(host, port, "/next?page=3") + ">; rel=\"next\""
+
+    h.long_test(10_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        _TestRequestLineResponder(),
+        {()(h, creds, converter, envelope, link) =>
+          let sr =
+            try
+              converter(JSONNav(envelope), link, creds)?
+            else
+              h.fail("Converter raised an error")
+              h.complete(false)
+              return
+            end
+          h.assert_eq[I64](10, sr.total_count)
+          h.assert_true(sr.incomplete_results)
+          try
+            h.assert_eq[USize](2, sr.items.size())
+            h.assert_eq[String]("a", sr.items(0)?)
+            h.assert_eq[String]("b", sr.items(1)?)
+          else
+            h.fail("Failed to access items")
+          end
+          match \exhaustive\ sr.next_page()
+          | let next: Promise[(SearchResults[String] | req.RequestError)] =>
+            next.next[None](
+              {(result: (SearchResults[String] | req.RequestError))(h, sr) =>
+                if _TestCheckRequestedLine[SearchResults[String]](
+                  h, result, "GET /next?page=3 HTTP/1.1")
+                then
+                  match \exhaustive\ sr.prev_page()
+                  | let prev:
+                    Promise[(SearchResults[String] | req.RequestError)]
+                  =>
+                    prev.next[None](
+                      {(prev_result:
+                        (SearchResults[String] | req.RequestError))
+                      =>
+                        if _TestCheckRequestedLine[SearchResults[String]](
+                          h, prev_result, "GET /prev?page=1 HTTP/1.1")
+                        then
+                          h.complete(true)
+                        end
+                      })
+                  | None =>
+                    h.fail("prev_page should not be None")
+                    h.complete(false)
+                  end
+                end
+              })
+          | None =>
+            h.fail("next_page should not be None")
+            h.complete(false)
+          end
+        } val)
+    h.dispose_when_done(listener)
 
 class \nodoc\ _TestSearchConverterNoLinks is UnitTest
   fun name(): String => "search-pagination/search-converter/no-links"
@@ -80,36 +119,77 @@ class \nodoc\ _TestSearchConverterNoLinks is UnitTest
 class \nodoc\ _TestListConverterExtractsLinks is UnitTest
   fun name(): String => "search-pagination/list-converter/extracts-links"
 
-  fun ref apply(h: TestHelper) =>
-    h.long_test(2_000_000_000)
-    let creds = req.Credentials(TCPConnectAuth(h.env.root))
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let port: String = "48236"
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let converter =
-      PaginatedListJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedListJSONConverter[String](creds, _TestStringConverter)
     let arr = JSONArray
       .push(JSONObject.update("value", "p"))
       .push(JSONObject.update("value", "q"))
-    let link =
-      recover val
-        "<https://example.com/prev>; rel=\"prev\", " +
-          "<https://example.com/next>; rel=\"next\""
-      end
-    try
-      let pl = converter(JSONNav(arr), link, creds)?
-      h.assert_eq[USize](2, pl.results.size())
-      h.assert_eq[String]("p", pl.results(0)?)
-      h.assert_eq[String]("q", pl.results(1)?)
-      h.assert_true(
-        pl.next_page() isnt None,
-        "next_page should not be None")
-      h.assert_true(
-        pl.prev_page() isnt None,
-        "prev_page should not be None")
-      h.complete(true)
-    else
-      h.fail("Converter raised an error")
-      h.complete(false)
-    end
+    let link: String val =
+      "<" + _TestURL(host, port, "/prev?page=1") + ">; rel=\"prev\", " +
+        "<" + _TestURL(host, port, "/next?page=3") + ">; rel=\"next\""
+
+    h.long_test(10_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        _TestRequestLineResponder(),
+        {()(h, creds, converter, arr, link) =>
+          let pl =
+            try
+              converter(JSONNav(arr), link, creds)?
+            else
+              h.fail("Converter raised an error")
+              h.complete(false)
+              return
+            end
+          try
+            h.assert_eq[USize](2, pl.results.size())
+            h.assert_eq[String]("p", pl.results(0)?)
+            h.assert_eq[String]("q", pl.results(1)?)
+          else
+            h.fail("Failed to access items")
+          end
+          match \exhaustive\ pl.next_page()
+          | let next: Promise[(PaginatedList[String] | req.RequestError)] =>
+            next.next[None](
+              {(result: (PaginatedList[String] | req.RequestError))(h, pl) =>
+                if _TestCheckRequestedLine[PaginatedList[String]](
+                  h, result, "GET /next?page=3 HTTP/1.1")
+                then
+                  match \exhaustive\ pl.prev_page()
+                  | let prev:
+                    Promise[(PaginatedList[String] | req.RequestError)]
+                  =>
+                    prev.next[None](
+                      {(prev_result:
+                        (PaginatedList[String] | req.RequestError))
+                      =>
+                        if _TestCheckRequestedLine[PaginatedList[String]](
+                          h, prev_result, "GET /prev?page=1 HTTP/1.1")
+                        then
+                          h.complete(true)
+                        end
+                      })
+                  | None =>
+                    h.fail("prev_page should not be None")
+                    h.complete(false)
+                  end
+                end
+              })
+          | None =>
+            h.fail("next_page should not be None")
+            h.complete(false)
+          end
+        } val)
+    h.dispose_when_done(listener)
 
 class \nodoc\ _TestListConverterNoLinks is UnitTest
   fun name(): String => "search-pagination/list-converter/no-links"
