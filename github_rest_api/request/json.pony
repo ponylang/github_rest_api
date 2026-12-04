@@ -18,7 +18,13 @@ interface val JSONConverter[A: Any #share]
     """
 
 primitive JSONTypeString
-  """Convert a JSONNav's value to its JSON string representation for error messages."""
+  """
+  Returns the value that `json` points to as text: an object or array as
+  printed JSON, a string as is, another scalar printed, `null`, or
+  `JSONNotFound` when navigation failed. When `json` holds an API response,
+  the text holds the whole response, including private data such as issue
+  bodies. Do not put the text in a message that is shown or logged.
+  """
   fun apply(json: JSONNav): String =>
     match \exhaustive\ json.json()
     | let o: JSONObject => o.print()

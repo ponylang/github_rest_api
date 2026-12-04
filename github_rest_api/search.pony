@@ -209,13 +209,7 @@ actor SearchResultReceiver[A: Any val]
     try
       _p(_converter(json, link_header, _creds)?)
     else
-      let m =
-        recover val
-          "Unable to convert json for " +
-            req.JSONTypeString(json)
-        end
-
-      _p(req.RequestError(where message' = m))
+      _p(req.RequestError(where message' = "Unable to convert json response"))
     end
 
   be failure(
