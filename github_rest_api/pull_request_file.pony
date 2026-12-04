@@ -29,8 +29,17 @@ primitive GetPullRequestFiles
     number: I64,
     creds: req.Credentials): Promise[PullRequestFilesOrError]
   =>
+    _apply_at("https://api.github.com", owner, repo, number, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    creds: req.Credentials): Promise[PullRequestFilesOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/repos" +
+      base_url + "/repos" +
       "{/owner}{/repo}/pulls{/number}/files")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables

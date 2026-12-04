@@ -104,6 +104,7 @@ actor \nodoc\ Main is TestList
     test(_TestPerPageInvalidValues)
     test(_TestRepositoryGetIssuesSendsQuery)
     test(_TestRepositoryGetIssuesDefaultQuery)
+    _OperationRequestLineTests.tests(test)
     test(_TestJSONRequesterSendsGitHubHeaders)
     test(_TestNoContentRequesterSendsGitHubHeaders)
     test(_TestCheckRequesterSendsGitHubHeaders)

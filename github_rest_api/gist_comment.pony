@@ -60,8 +60,15 @@ primitive GetGistComment
     comment_id: I64,
     creds: req.Credentials): Promise[GistCommentOrError]
   =>
+    _apply_at("https://api.github.com", gist_id, comment_id, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    comment_id: I64,
+    creds: req.Credentials): Promise[GistCommentOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}/comments{/comment_id}")
+      base_url + "/gists{/gist_id}/comments{/comment_id}")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
@@ -97,8 +104,15 @@ primitive GetGistComments
     creds: req.Credentials)
     : Promise[(PaginatedList[GistComment] | req.RequestError)]
   =>
+    _apply_at("https://api.github.com", gist_id, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    creds: req.Credentials)
+    : Promise[(PaginatedList[GistComment] | req.RequestError)]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}/comments")
+      base_url + "/gists{/gist_id}/comments")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
@@ -136,8 +150,15 @@ primitive CreateGistComment
     body: String,
     creds: req.Credentials): Promise[GistCommentOrError]
   =>
+    _apply_at("https://api.github.com", gist_id, body, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    body: String,
+    creds: req.Credentials): Promise[GistCommentOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}/comments")
+      base_url + "/gists{/gist_id}/comments")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
@@ -175,8 +196,16 @@ primitive UpdateGistComment
     body: String,
     creds: req.Credentials): Promise[GistCommentOrError]
   =>
+    _apply_at("https://api.github.com", gist_id, comment_id, body, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    comment_id: I64,
+    body: String,
+    creds: req.Credentials): Promise[GistCommentOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}/comments{/comment_id}")
+      base_url + "/gists{/gist_id}/comments{/comment_id}")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
@@ -214,8 +243,15 @@ primitive DeleteGistComment
     comment_id: I64,
     creds: req.Credentials): Promise[req.DeletedOrError]
   =>
+    _apply_at("https://api.github.com", gist_id, comment_id, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    comment_id: I64,
+    creds: req.Credentials): Promise[req.DeletedOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}/comments{/comment_id}")
+      base_url + "/gists{/gist_id}/comments{/comment_id}")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)

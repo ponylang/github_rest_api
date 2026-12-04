@@ -38,4 +38,5 @@ The `request/` subpackage is self-contained HTTP infrastructure — it imports n
 ## Conventions
 
 - Models are `class val` — immutable and shareable.
+- Give each operation primitive a package-private `_apply_at(base_url, ...)` that its `apply` calls with `"https://api.github.com"`, so unit tests can point it at `_MockHTTPListener`. Register an `operation-request-line/...` test for each one in `_OperationRequestLineTests`.
 - An operation that has an object convenience method ships two examples — a plain one using the operation primitive and an `-oo` one using the method; an operation without a convenience method ships only the plain example.

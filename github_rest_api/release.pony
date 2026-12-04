@@ -90,8 +90,33 @@ primitive CreateRelease
     """
     Creates a release by owner and repo name.
     """
+    _apply_at(
+      "https://api.github.com",
+      owner,
+      repo,
+      tag_name,
+      name,
+      body,
+      creds,
+      target_commitish,
+      draft,
+      prerelease)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    tag_name: String,
+    name: String,
+    body: String,
+    creds: req.Credentials,
+    target_commitish: (String | None) = None,
+    draft: Bool = false,
+    prerelease: Bool = false)
+    : Promise[ReleaseOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/repos" +
+      base_url + "/repos" +
         "{/owner}{/repo}/releases")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables

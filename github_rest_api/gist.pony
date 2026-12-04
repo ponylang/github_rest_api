@@ -167,8 +167,14 @@ primitive GetGist
   fun apply(gist_id: String,
     creds: req.Credentials): Promise[GistOrError]
   =>
+    _apply_at("https://api.github.com", gist_id, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    creds: req.Credentials): Promise[GistOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}")
+      base_url + "/gists{/gist_id}")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
@@ -203,8 +209,16 @@ primitive CreateGist
     description: (String | None) = None,
     is_public: Bool = false): Promise[GistOrError]
   =>
+    _apply_at("https://api.github.com", files, creds, description, is_public)
+
+  fun _apply_at(base_url: String,
+    files: Array[(String, String)] val,
+    creds: req.Credentials,
+    description: (String | None) = None,
+    is_public: Bool = false): Promise[GistOrError]
+  =>
     by_url(
-      "https://api.github.com/gists",
+      base_url + "/gists",
       files,
       creds,
       description,
@@ -256,8 +270,17 @@ primitive UpdateGist
     description: (String | None) = None)
     : Promise[GistOrError]
   =>
+    _apply_at("https://api.github.com", gist_id, files, creds, description)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    files: Array[(String, GistFileUpdate)] val,
+    creds: req.Credentials,
+    description: (String | None) = None)
+    : Promise[GistOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}")
+      base_url + "/gists{/gist_id}")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
@@ -322,8 +345,14 @@ primitive DeleteGist
   fun apply(gist_id: String,
     creds: req.Credentials): Promise[req.DeletedOrError]
   =>
+    _apply_at("https://api.github.com", gist_id, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    creds: req.Credentials): Promise[req.DeletedOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}")
+      base_url + "/gists{/gist_id}")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
@@ -353,8 +382,14 @@ primitive GetUserGists
   fun apply(creds: req.Credentials)
     : Promise[(PaginatedList[Gist] | req.RequestError)]
   =>
+    _apply_at("https://api.github.com", creds)
+
+  fun _apply_at(base_url: String,
+    creds: req.Credentials)
+    : Promise[(PaginatedList[Gist] | req.RequestError)]
+  =>
     _GetPaginatedGists.by_url(
-      "https://api.github.com/gists", creds)
+      base_url + "/gists", creds)
 
 primitive GetPublicGists
   """
@@ -363,8 +398,14 @@ primitive GetPublicGists
   fun apply(creds: req.Credentials)
     : Promise[(PaginatedList[Gist] | req.RequestError)]
   =>
+    _apply_at("https://api.github.com", creds)
+
+  fun _apply_at(base_url: String,
+    creds: req.Credentials)
+    : Promise[(PaginatedList[Gist] | req.RequestError)]
+  =>
     _GetPaginatedGists.by_url(
-      "https://api.github.com/gists/public", creds)
+      base_url + "/gists/public", creds)
 
 primitive GetStarredGists
   """
@@ -373,8 +414,14 @@ primitive GetStarredGists
   fun apply(creds: req.Credentials)
     : Promise[(PaginatedList[Gist] | req.RequestError)]
   =>
+    _apply_at("https://api.github.com", creds)
+
+  fun _apply_at(base_url: String,
+    creds: req.Credentials)
+    : Promise[(PaginatedList[Gist] | req.RequestError)]
+  =>
     _GetPaginatedGists.by_url(
-      "https://api.github.com/gists/starred", creds)
+      base_url + "/gists/starred", creds)
 
 primitive GetUsernameGists
   """
@@ -384,8 +431,15 @@ primitive GetUsernameGists
     creds: req.Credentials)
     : Promise[(PaginatedList[Gist] | req.RequestError)]
   =>
+    _apply_at("https://api.github.com", username, creds)
+
+  fun _apply_at(base_url: String,
+    username: String,
+    creds: req.Credentials)
+    : Promise[(PaginatedList[Gist] | req.RequestError)]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/users{/username}/gists")
+      base_url + "/users{/username}/gists")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("username", username)
@@ -405,8 +459,15 @@ primitive GetGistRevision
     sha: String,
     creds: req.Credentials): Promise[GistOrError]
   =>
+    _apply_at("https://api.github.com", gist_id, sha, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    sha: String,
+    creds: req.Credentials): Promise[GistOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}{/sha}")
+      base_url + "/gists{/gist_id}{/sha}")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
@@ -425,8 +486,14 @@ primitive ForkGist
   fun apply(gist_id: String,
     creds: req.Credentials): Promise[GistOrError]
   =>
+    _apply_at("https://api.github.com", gist_id, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    creds: req.Credentials): Promise[GistOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}/forks")
+      base_url + "/gists{/gist_id}/forks")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
@@ -459,8 +526,15 @@ primitive GetGistForks
     creds: req.Credentials)
     : Promise[(PaginatedList[Gist] | req.RequestError)]
   =>
+    _apply_at("https://api.github.com", gist_id, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    creds: req.Credentials)
+    : Promise[(PaginatedList[Gist] | req.RequestError)]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}/forks")
+      base_url + "/gists{/gist_id}/forks")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
@@ -480,8 +554,15 @@ primitive GetGistCommits
     creds: req.Credentials)
     : Promise[(PaginatedList[GistCommit] | req.RequestError)]
   =>
+    _apply_at("https://api.github.com", gist_id, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    creds: req.Credentials)
+    : Promise[(PaginatedList[GistCommit] | req.RequestError)]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}/commits")
+      base_url + "/gists{/gist_id}/commits")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
@@ -519,8 +600,14 @@ primitive StarGist
   fun apply(gist_id: String,
     creds: req.Credentials): Promise[req.DeletedOrError]
   =>
+    _apply_at("https://api.github.com", gist_id, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    creds: req.Credentials): Promise[req.DeletedOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}/star")
+      base_url + "/gists{/gist_id}/star")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
@@ -550,8 +637,14 @@ primitive UnstarGist
   fun apply(gist_id: String,
     creds: req.Credentials): Promise[req.DeletedOrError]
   =>
+    _apply_at("https://api.github.com", gist_id, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    creds: req.Credentials): Promise[req.DeletedOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}/star")
+      base_url + "/gists{/gist_id}/star")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
@@ -582,8 +675,14 @@ primitive CheckGistStar
   fun apply(gist_id: String,
     creds: req.Credentials): Promise[req.BoolOrError]
   =>
+    _apply_at("https://api.github.com", gist_id, creds)
+
+  fun _apply_at(base_url: String,
+    gist_id: String,
+    creds: req.Credentials): Promise[req.BoolOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/gists{/gist_id}/star")
+      base_url + "/gists{/gist_id}/star")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("gist_id", gist_id)
