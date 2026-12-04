@@ -170,11 +170,13 @@ class \nodoc\ _TestResultReceiverConverterError is UnitTest
             "Expected RequestError, got String")
           h.complete(false)
         | let e: req.RequestError =>
-          h.assert_true(
-            e.message.contains(
-              "Unable to convert json"),
-            "Expected 'Unable to convert json'" +
-              ", got: " + e.message)
+          h.assert_eq[U16](0, e.status)
+          h.assert_eq[String]("", e.response_body)
+          h.assert_eq[String](
+            "Unable to convert json response", e.message)
+          h.assert_false(
+            e.message.contains("private-body"),
+            "message copies the response: " + e.message)
           h.complete(true)
         end
       })
@@ -184,7 +186,8 @@ class \nodoc\ _TestResultReceiverConverterError is UnitTest
     let receiver =
       req.ResultReceiver[String](
         creds, p, _TestStringConverter)
-    receiver.success(JSONNav(JSONObject))
+    receiver.success(
+      JSONNav(JSONObject.update("body", "private-body")))
 
 class \nodoc\ _TestResultReceiverFailure is UnitTest
   fun name(): String =>
@@ -284,11 +287,13 @@ class \nodoc\ _TestPaginatedResultReceiverConverterError is UnitTest
               "got PaginatedList")
           h.complete(false)
         | let e: req.RequestError =>
-          h.assert_true(
-            e.message.contains(
-              "Unable to convert json"),
-            "Expected 'Unable to convert json'" +
-              ", got: " + e.message)
+          h.assert_eq[U16](0, e.status)
+          h.assert_eq[String]("", e.response_body)
+          h.assert_eq[String](
+            "Unable to convert json response", e.message)
+          h.assert_false(
+            e.message.contains("private-body"),
+            "message copies the response: " + e.message)
           h.complete(true)
         end
       })
@@ -301,7 +306,53 @@ class \nodoc\ _TestPaginatedResultReceiverConverterError is UnitTest
     let receiver =
       PaginatedResultReceiver[String](
         creds, p, converter)
-    receiver.success(JSONNav("not-an-array"), "")
+    receiver.success(
+      JSONNav(
+        JSONArray.push(JSONObject.update("body", "private-body"))),
+      "")
+
+class \nodoc\ _TestPaginatedResultReceiverNotAnArray is UnitTest
+  fun name(): String =>
+    "result-receivers/paginated/not-an-array"
+
+  fun ref apply(h: TestHelper) =>
+    h.long_test(2_000_000_000)
+    let p =
+      Promise[
+        (PaginatedList[String] | req.RequestError)]
+    p.next[None](
+      {(result:
+        (PaginatedList[String] | req.RequestError))
+        (h)
+      =>
+        match \exhaustive\ result
+        | let _: PaginatedList[String] =>
+          h.fail(
+            "Expected RequestError, " +
+              "got PaginatedList")
+          h.complete(false)
+        | let e: req.RequestError =>
+          h.assert_eq[U16](0, e.status)
+          h.assert_eq[String]("", e.response_body)
+          h.assert_eq[String](
+            "Unable to convert json response", e.message)
+          h.assert_false(
+            e.message.contains("private-body"),
+            "message copies the response: " + e.message)
+          h.complete(true)
+        end
+      })
+    let creds =
+      req.Credentials(
+        TCPConnectAuth(h.env.root))
+    let converter =
+      PaginatedListJSONConverter[String](
+        creds, _TestStringConverter)
+    let receiver =
+      PaginatedResultReceiver[String](
+        creds, p, converter)
+    receiver.success(
+      JSONNav(JSONObject.update("body", "private-body")), "")
 
 class \nodoc\ _TestPaginatedResultReceiverFailure is UnitTest
   fun name(): String =>
@@ -415,11 +466,13 @@ class \nodoc\ _TestSearchResultReceiverConverterError is UnitTest
               "got SearchResults")
           h.complete(false)
         | let e: req.RequestError =>
-          h.assert_true(
-            e.message.contains(
-              "Unable to convert json"),
-            "Expected 'Unable to convert json'" +
-              ", got: " + e.message)
+          h.assert_eq[U16](0, e.status)
+          h.assert_eq[String]("", e.response_body)
+          h.assert_eq[String](
+            "Unable to convert json response", e.message)
+          h.assert_false(
+            e.message.contains("private-body"),
+            "message copies the response: " + e.message)
           h.complete(true)
         end
       })
@@ -432,7 +485,8 @@ class \nodoc\ _TestSearchResultReceiverConverterError is UnitTest
     let receiver =
       SearchResultReceiver[String](
         creds, p, converter)
-    receiver.success(JSONNav(JSONObject), "")
+    receiver.success(
+      JSONNav(JSONObject.update("body", "private-body")), "")
 
 class \nodoc\ _TestSearchResultReceiverFailure is UnitTest
   fun name(): String =>

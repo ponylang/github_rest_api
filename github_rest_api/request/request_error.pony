@@ -13,11 +13,11 @@ class val RequestError
   `response_body` is the body of a response with an unexpected status. It is
   empty for every other failure.
 
-  `message` describes the failure for a person to read. It is empty for an
-  unexpected status; `status` and `response_body` describe that failure
-  instead. A non-zero `status` with a non-empty `message` means the library
-  refused to follow a redirect, or a response with the expected status had a
-  body that was not valid JSON.
+  `message` describes the failure for a person to read. It never includes the
+  response body. It is empty for an unexpected status; `status` and
+  `response_body` describe that failure instead. A non-zero `status` with a
+  non-empty `message` means the library refused to follow a redirect, or a
+  response with the expected status had a body that was not valid JSON.
   """
   let status: U16
   let response_body: String

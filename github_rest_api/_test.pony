@@ -62,6 +62,7 @@ actor \nodoc\ Main is TestList
     test(_TestResultReceiverFailure)
     test(_TestPaginatedResultReceiverSuccess)
     test(_TestPaginatedResultReceiverConverterError)
+    test(_TestPaginatedResultReceiverNotAnArray)
     test(_TestPaginatedResultReceiverFailure)
     test(_TestSearchResultReceiverSuccess)
     test(_TestSearchResultReceiverConverterError)

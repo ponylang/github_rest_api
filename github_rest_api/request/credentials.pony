@@ -97,11 +97,7 @@ actor ResultReceiver[A: Any val]
     try
       _p(_converter(json, _creds)?)
     else
-      let m = recover val
-        "Unable to convert json for " + JSONTypeString(json)
-      end
-
-      _p(RequestError(where message' = m))
+      _p(RequestError(where message' = "Unable to convert json response"))
     end
 
   be failure(status: U16, response_body: String, message: String) =>
