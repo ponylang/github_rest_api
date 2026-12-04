@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file. This projec
 - Limit redirect hops and resolve relative Location headers ([PR #177](https://github.com/ponylang/github_rest_api/pull/177))
 - Follow same-origin redirects for every method ([PR #178](https://github.com/ponylang/github_rest_api/pull/178))
 - Time out connections that don't finish connecting within 30 seconds ([PR #204](https://github.com/ponylang/github_rest_api/pull/204))
+- Fail conversion when an optional field has the wrong type ([PR #234](https://github.com/ponylang/github_rest_api/pull/234))
 
 ### Added
 
