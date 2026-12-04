@@ -311,3 +311,9 @@ Before this change, a request had no time limit while it connected. If a server 
 
 Now each connection gets 30 seconds to finish the TCP connect and the TLS handshake. If it doesn't, the request fails, and the operation's promise gets a `RequestError` with status `0` and the message `Connection timed out`. Request actors report the same status and message to their receiver. The DNS lookup isn't part of the 30 seconds. Each redirect hop gets its own 30 seconds. Once the connection is ready, only the 60-second idle timeout applies, as before.
 
+## Fail conversion when an optional field has the wrong type
+
+Some optional fields fell back to their default when the response sent a value of the wrong type, the same as when the field was missing. A gist with `"comments_enabled": "false"` converted with `comments_enabled` set to `true`. A nested object that failed to convert, such as a gist's `owner`, became `None` without an error.
+
+Now a present value of the wrong type, or a nested object that fails to convert, fails the conversion and the request fails with a `RequestError`, as it already did for required fields. A missing field or a `null` value still gives the same default as before. The affected fields are `Gist.owner` and `comments_enabled`; `GistFile.content`, `encoding`, and `truncated`; the `user` of `GistComment` and `GistCommit`; and `Repository.organization`, `network_count`, and `subscribers_count`.
+
