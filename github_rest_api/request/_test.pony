@@ -1,7 +1,7 @@
 use "collections"
 use "pony_test"
 
-actor \nodoc\ QueryParamsTests is TestList
+actor \nodoc\ Main is TestList
   new create(env: Env) =>
     PonyTest(env, this)
 
@@ -21,6 +21,39 @@ actor \nodoc\ QueryParamsTests is TestList
     test(_TestQueryParamsStructureProperty)
     test(_TestQueryParamsEncodingProperty)
     test(_TestQueryParamsPassThroughProperty)
+    test(_TestGitHubRequestHeadersWithToken)
+    test(_TestGitHubRequestHeadersNoToken)
+    test(_TestConnectionOrigin)
+    test(_TestShouldFollowRedirect)
+    test(_TestResolveRedirectSameOriginAndRelative)
+    test(_TestResolveRedirectCrossOriginAndInvalid)
+    test(_TestResolveRedirectHopBudget)
+    test(_TestResolveRedirectFollowedURLParses)
+    test(_TestResolveRedirectRelativeProperty)
+    test(_TestResolveRedirectCrossOriginPortProperty)
+    test(_TestParseRequestURLDefaults)
+    test(_TestParseRequestURLPortAndQuery)
+    test(_TestParseRequestURLRejectsNonHTTPSScheme)
+    test(_TestParseRequestURLRejectsUserinfo)
+    test(_TestParseRequestURLSchemeCase)
+    test(_TestParseRequestURLAcceptsAtOutsideAuthority)
+    test(_TestParseRequestURLMixedCaseHost)
+    test(_TestParseRequestURLIPv6Literal)
+    test(_TestParseRequestURLEmptyPath)
+    test(_TestParseRequestURLFragmentExcluded)
+    test(_TestParseRequestURLNoAuthorityFails)
+    test(_TestParseRequestURLEmptyHostFails)
+    test(_TestParseRequestURLUnparseableFails)
+    test(_TestParseRequestURLRejectsControlAndWhitespace)
+    test(_TestCredentialsReusesDefaultSSLContext)
+    test(_TestCredentialsDistinctDefaultSSLContexts)
+    test(_TestCredentialsUsesProvidedSSLContext)
+    test(_TestGitHubTokenAccepts)
+    test(_TestGitHubTokenRejects)
+    test(_TestGitHubTokenAcceptsProperty)
+    test(_TestGitHubTokenRejectsOutsideByteProperty)
+    test(_TestDefaultConnectionTimeout)
+    test(_TestConnectionTimeoutStalledHandshake)
 
 class \nodoc\ _TestQueryParamsEmpty is UnitTest
   fun name(): String => "request/query-params/empty"

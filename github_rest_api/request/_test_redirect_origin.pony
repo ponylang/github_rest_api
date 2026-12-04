@@ -2,23 +2,6 @@ use http_client = "http_client"
 use "pony_test"
 use uri = "uri"
 
-actor \nodoc\ RedirectOriginTests is TestList
-  new create(env: Env) =>
-    PonyTest(env, this)
-
-  new make() =>
-    None
-
-  fun tag tests(test: PonyTest) =>
-    test(_TestConnectionOrigin)
-    test(_TestShouldFollowRedirect)
-    test(_TestResolveRedirectSameOriginAndRelative)
-    test(_TestResolveRedirectCrossOriginAndInvalid)
-    test(_TestResolveRedirectHopBudget)
-    test(_TestResolveRedirectFollowedURLParses)
-    test(_TestResolveRedirectRelativeProperty)
-    test(_TestResolveRedirectCrossOriginPortProperty)
-
 primitive \nodoc\ _TestAuthority
   fun apply(url: String): uri.URIAuthority ? =>
     match \exhaustive\ uri.ParseURI(url)

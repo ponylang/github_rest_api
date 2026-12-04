@@ -3,17 +3,6 @@ use http_client = "http_client"
 use "net"
 use "pony_test"
 
-actor \nodoc\ GitHubRequestHeadersTests is TestList
-  new create(env: Env) =>
-    PonyTest(env, this)
-
-  new make() =>
-    None
-
-  fun tag tests(test: PonyTest) =>
-    test(_TestGitHubRequestHeadersWithToken)
-    test(_TestGitHubRequestHeadersNoToken)
-
 class \nodoc\ _TestGitHubRequestHeadersWithToken is UnitTest
   fun name(): String => "request/github-request-headers/with-token"
 

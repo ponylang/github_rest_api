@@ -180,13 +180,7 @@ actor \nodoc\ Main is TestList
     test(_TestNoContentRequesterParseErrorSingleDelivery)
     test(_TestCheckRequesterParseErrorSingleDelivery)
     test(_TestMockHTTPListenerBindFailure)
-    req.QueryParamsTests.make().tests(test)
-    req.GitHubRequestHeadersTests.make().tests(test)
-    req.RedirectOriginTests.make().tests(test)
-    req.OpenConnectionTests.tests(test)
-    req.CredentialsTests.tests(test)
-    req.GitHubTokenTests.tests(test)
-    req.ConnectionTimeoutTests.tests(test)
+    req.Main.make().tests(test)
 
 class \nodoc\ _TestExtractPaginationLinksNoLinks is UnitTest
   fun name(): String =>

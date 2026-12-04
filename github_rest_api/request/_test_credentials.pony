@@ -1,12 +1,6 @@
 use "net"
 use "pony_test"
 
-primitive \nodoc\ CredentialsTests is TestList
-  fun tag tests(test: PonyTest) =>
-    test(_TestCredentialsReusesDefaultSSLContext)
-    test(_TestCredentialsDistinctDefaultSSLContexts)
-    test(_TestCredentialsUsesProvidedSSLContext)
-
 class \nodoc\ iso _TestCredentialsReusesDefaultSSLContext is UnitTest
   fun name(): String => "request/credentials/reuses-default-ssl-ctx"
 
