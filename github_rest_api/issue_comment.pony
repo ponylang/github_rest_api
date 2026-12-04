@@ -43,7 +43,17 @@ primitive CreateIssueComment
     comment: String,
     creds: req.Credentials): Promise[IssueCommentOrError]
   =>
-    let u = IssueCommentsURL(owner, repo, number)
+    _apply_at("https://api.github.com", owner, repo, number, comment, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    comment: String,
+    creds: req.Credentials): Promise[IssueCommentOrError]
+  =>
+    let u = IssueCommentsURL._at(base_url, owner, repo, number)
 
     match \exhaustive\ u
     | let u': String =>
@@ -84,7 +94,16 @@ primitive GetIssueComments
     number: I64,
     creds: req.Credentials): Promise[IssueCommentsOrError]
   =>
-    let u = IssueCommentsURL(owner, repo, number)
+    _apply_at("https://api.github.com", owner, repo, number, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    creds: req.Credentials): Promise[IssueCommentsOrError]
+  =>
+    let u = IssueCommentsURL._at(base_url, owner, repo, number)
 
     match \exhaustive\ u
     | let u': String =>
@@ -124,8 +143,17 @@ primitive IssueCommentsURL
     number: I64
   ): (String | ut.URITemplateParseError)
   =>
+    _at("https://api.github.com", owner, repo, number)
+
+  fun _at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64
+  ): (String | ut.URITemplateParseError)
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/repos" +
+      base_url + "/repos" +
       "{/owner}{/repo}/issues{/number}/comments")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables

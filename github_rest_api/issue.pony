@@ -179,8 +179,17 @@ primitive GetIssue
     number: I64,
     creds: req.Credentials): Promise[IssueOrError]
   =>
+    _apply_at("https://api.github.com", owner, repo, number, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    creds: req.Credentials): Promise[IssueOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/repos" +
+      base_url + "/repos" +
       "{/owner}{/repo}/issues{/number}")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
@@ -284,8 +293,33 @@ primitive GetRepositoryIssues
     `per_page` sets the page size from 1 to 100 (construct with `MakePerPage`).
     When `per_page` is `None`, GitHub uses its default of 30.
     """
+    _apply_at(
+      "https://api.github.com",
+      owner,
+      repo,
+      creds,
+      labels,
+      state,
+      sort,
+      direction,
+      since,
+      per_page)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    creds: req.Credentials,
+    labels: String = "",
+    state: IssueState = StateOpen,
+    sort: IssueSort = SortByCreated,
+    direction: SortDirection = SortDescending,
+    since: String = "",
+    per_page: (PerPage | None) = None
+  ): Promise[(PaginatedList[Issue] | req.RequestError)]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/repos" +
+      base_url + "/repos" +
       "{/owner}{/repo}/issues")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables

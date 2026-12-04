@@ -18,6 +18,14 @@ primitive SearchIssues
     """
     Searches issues matching the given query string.
     """
+    _apply_at("https://api.github.com", query, creds)
+
+  fun _apply_at(
+    base_url: String,
+    query: String,
+    creds: req.Credentials)
+    : Promise[IssueSearchResultsOrError]
+  =>
     let p = Promise[IssueSearchResultsOrError]
     let sc =
       PaginatedSearchJSONConverter[Issue](
@@ -26,7 +34,7 @@ primitive SearchIssues
 
     let url =
       recover val
-        "https://api.github.com/search/issues" +
+        base_url + "/search/issues" +
           req.QueryParams(
             recover val [("q", query)] end)
       end

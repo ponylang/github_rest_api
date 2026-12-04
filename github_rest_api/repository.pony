@@ -421,8 +421,17 @@ primitive GetRepository
     """
     Fetches a repository by owner and repo name.
     """
+    _apply_at("https://api.github.com", owner, repo, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    creds: req.Credentials)
+    : Promise[RepositoryOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/repos{/owner}{/repo}")
+      base_url + "/repos{/owner}{/repo}")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("owner", owner)
@@ -466,8 +475,17 @@ primitive GetRepositoryLabels
     """
     Fetches labels by owner and repo name.
     """
+    _apply_at("https://api.github.com", owner, repo, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    creds: req.Credentials)
+    : Promise[(PaginatedList[Label] | req.RequestError)]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/repos" +
+      base_url + "/repos" +
         "{/owner}{/repo}/labels")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
@@ -514,8 +532,16 @@ primitive GetOrganizationRepositories
     """
     Lists repositories for the given organization.
     """
+    _apply_at("https://api.github.com", org, creds)
+
+  fun _apply_at(
+    base_url: String,
+    org: String,
+    creds: req.Credentials)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/orgs{/org}/repos")
+      base_url + "/orgs{/org}/repos")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("org", org)

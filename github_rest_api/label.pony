@@ -50,8 +50,27 @@ primitive CreateLabel
     description: (String | None) = None
   ): Promise[LabelOrError]
   =>
+    _apply_at(
+      "https://api.github.com",
+      owner,
+      repo,
+      name,
+      creds,
+      color,
+      description)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    name: String,
+    creds: req.Credentials,
+    color: (String | None) = None,
+    description: (String | None) = None
+  ): Promise[LabelOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/repos" +
+      base_url + "/repos" +
       "{/owner}{/repo}/labels")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
@@ -106,8 +125,17 @@ primitive DeleteLabel
     name: String,
     creds: req.Credentials): Promise[req.DeletedOrError]
   =>
+    _apply_at("https://api.github.com", owner, repo, name, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    name: String,
+    creds: req.Credentials): Promise[req.DeletedOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/repos" +
+      base_url + "/repos" +
       "{/owner}{/repo}/labels{/name}")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables

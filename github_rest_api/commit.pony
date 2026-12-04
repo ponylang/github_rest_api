@@ -43,8 +43,16 @@ primitive GetCommit
     sha: String,
     creds: req.Credentials): Promise[CommitOrError]
   =>
+    _apply_at("https://api.github.com", owner, repo, sha, creds)
+
+  fun _apply_at(base_url: String,
+    owner: String,
+    repo: String,
+    sha: String,
+    creds: req.Credentials): Promise[CommitOrError]
+  =>
     match \exhaustive\ ut.URITemplateParse(
-      "https://api.github.com/repos{/owner}{/repo}/commits{/sha}")
+      base_url + "/repos{/owner}{/repo}/commits{/sha}")
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("owner", owner)
