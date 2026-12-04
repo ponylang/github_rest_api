@@ -3,11 +3,6 @@ use "promises"
 use req = "request"
 use ut = "uri/template"
 
-type PullRequestFiles is Array[PullRequestFile] val
-
-type PullRequestFilesOrError is
-  (PullRequestFiles | req.RequestError)
-
 class val PullRequestFile
   """
   A file changed in a pull request. Currently only captures the filename.
@@ -21,13 +16,15 @@ class val PullRequestFile
 
 primitive GetPullRequestFiles
   """
-  Fetches the list of files changed in a pull request.
+  Fetches the files changed in a pull request as a paginated list. GitHub
+  returns at most 3000 files for a pull request, even across pages.
   """
   fun apply(
     owner: String,
     repo: String,
     number: I64,
-    creds: req.Credentials): Promise[PullRequestFilesOrError]
+    creds: req.Credentials)
+    : Promise[(PaginatedList[PullRequestFile] | req.RequestError)]
   =>
     _apply_at("https://api.github.com", owner, repo, number, creds)
 
@@ -36,7 +33,8 @@ primitive GetPullRequestFiles
     owner: String,
     repo: String,
     number: I64,
-    creds: req.Credentials): Promise[PullRequestFilesOrError]
+    creds: req.Credentials)
+    : Promise[(PaginatedList[PullRequestFile] | req.RequestError)]
   =>
     match \exhaustive\ ut.URITemplateParse(
       base_url + "/repos" +
@@ -49,7 +47,7 @@ primitive GetPullRequestFiles
       let u: String val = tpl.expand(vars)
       by_url(u, creds)
     | let e: ut.URITemplateParseError =>
-      Promise[PullRequestFilesOrError] .> apply(
+      Promise[(PaginatedList[PullRequestFile] | req.RequestError)] .> apply(
         req.RequestError(
           where message' = e.message))
     end
@@ -57,41 +55,26 @@ primitive GetPullRequestFiles
   fun by_url(
     url: String,
     creds: req.Credentials
-  ): Promise[PullRequestFilesOrError]
+  ): Promise[(PaginatedList[PullRequestFile] | req.RequestError)]
   =>
     """
-    Fetches pull request files from a URL.
+    Fetches pull request files from a URL as a paginated list.
     """
-    let p = Promise[PullRequestFilesOrError]
-    let r =
-      req.ResultReceiver[PullRequestFiles](
-        creds,
-        p,
-        PullRequestFilesJSONConverter)
+    let plc =
+      PaginatedListJSONConverter[PullRequestFile](PullRequestFileJSONConverter)
+    let p = Promise[(PaginatedList[PullRequestFile] | req.RequestError)]
+    let r = PaginatedResultReceiver[PullRequestFile](creds, p, plc)
 
-    req.JSONRequester.get(creds, url, r)
+    req.LinkedJSONRequester(creds, url, r)
     p
 
-primitive PullRequestFilesJSONConverter is
-  req.JSONConverter[Array[PullRequestFile] val]
+primitive PullRequestFileJSONConverter is req.JSONConverter[PullRequestFile]
   """
-  Converts a JSON array of pull request file objects into an Array of
+  Converts a JSON object from the pull request files API into a
   PullRequestFile.
   """
-  fun apply(
-    json: JSONNav,
-    creds: req.Credentials): Array[PullRequestFile] val ?
-  =>
+  fun apply(json: JSONNav, creds: req.Credentials): PullRequestFile ? =>
     """
-    Builds a PullRequestFile array from JSON.
+    Builds a PullRequestFile from its JSON representation.
     """
-    let files = recover trn Array[PullRequestFile] end
-
-    for i in json.as_array()?.values() do
-      let json_i = JSONNav(i)
-      let filename = json_i("filename").as_string()?
-      let file = PullRequestFile(creds, filename)
-      files.push(file)
-    end
-
-    consume files
+    PullRequestFile(creds, json("filename").as_string()?)

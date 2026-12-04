@@ -163,9 +163,11 @@ class val Issue
     CreateIssueComment.by_url(
       comments_url, comment, _creds)
 
-  fun get_comments(): Promise[IssueCommentsOrError] =>
+  fun get_comments()
+    : Promise[(PaginatedList[IssueComment] | req.RequestError)]
+  =>
     """
-    Fetches all comments on this issue.
+    Fetches the comments on this issue as a paginated list.
     """
     GetIssueComments.by_url(comments_url, _creds)
 

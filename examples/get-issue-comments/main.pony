@@ -3,6 +3,7 @@ use "../../github_rest_api/request"
 use "cli"
 use ct = "constrained_types"
 use "net"
+use "promises"
 
 actor Main
   new create(env: Env) =>
@@ -78,15 +79,21 @@ primitive PrintIssueComments
   """
   fun apply(
     out: OutStream,
-    r: IssueCommentsOrError)
+    r: (PaginatedList[IssueComment] | RequestError))
   =>
     match \exhaustive\ r
-    | let comments: Array[IssueComment] val =>
-      for c in comments.values() do
+    | let list: PaginatedList[IssueComment] =>
+      for c in list.results.values() do
         out.print("Comment ==>")
         out.print(c.body)
         out.print(c.html_url)
         out.print(c.issue_url)
+      end
+      match list.next_page()
+      | let promise: Promise[(PaginatedList[IssueComment] | RequestError)] =>
+        promise.next[None](PrintIssueComments~apply(out))
+      else
+        out.print("------- No more comments")
       end
     | let e: RequestError =>
       out.print("Unable to retrieve issue comments")

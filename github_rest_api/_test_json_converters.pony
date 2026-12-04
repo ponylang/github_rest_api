@@ -136,6 +136,32 @@ class \nodoc\ _TestCommitFileJSONConverterPreservesValues is UnitTest
         end
       })?
 
+class \nodoc\ _TestPullRequestFileJSONConverterPreservesValues is UnitTest
+  fun name(): String => "pull-request-file-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    h.for_all[String](
+      recover val Generators.ascii_printable(1, 20) end)(
+      {(base, h)(creds) =>
+        let filename_val: String val = "filename_" + base.clone()
+        let json = JSONNav(JSONObject.update("filename", filename_val))
+        try
+          let file = PullRequestFileJSONConverter(json, creds)?
+          h.assert_eq[String](filename_val, file.filename)
+        else
+          h.fail("converter raised an error")
+        end
+      })?
+
+class \nodoc\ _TestPullRequestFileJSONConverterMissingField is UnitTest
+  fun name(): String => "pull-request-file-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let base = JSONObject.update("filename", "filename_test")
+    let required: Array[String] val = ["filename"]
+    _TestRequiredFields(h, PullRequestFileJSONConverter, base, required)
+
 class \nodoc\ _TestCommitFileJSONConverterMissingField is UnitTest
   fun name(): String => "commit-file-json-converter/missing-field"
 

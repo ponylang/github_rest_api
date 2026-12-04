@@ -249,12 +249,12 @@ primitive \nodoc\ _OperationRequestLineTests
       =>
         CreateIssueComment._apply_at(base_url, "o", "r", 7, "c", creds)
       } val))
-    test(_TestOperationRequestLine[IssueComments](
+    test(_TestOperationRequestLine[PaginatedList[IssueComment]](
       "operation-request-line/get-issue-comments",
       "48225",
       "GET /repos/o/r/issues/7/comments HTTP/1.1",
       {(base_url: String, creds: req.Credentials)
-        : Promise[IssueCommentsOrError]
+        : Promise[(PaginatedList[IssueComment] | req.RequestError)]
       =>
         GetIssueComments._apply_at(base_url, "o", "r", 7, creds)
       } val))
@@ -285,12 +285,12 @@ primitive \nodoc\ _OperationRequestLineTests
       =>
         GetPullRequest._apply_at(base_url, "o", "r", 7, creds)
       } val))
-    test(_TestOperationRequestLine[PullRequestFiles](
+    test(_TestOperationRequestLine[PaginatedList[PullRequestFile]](
       "operation-request-line/get-pull-request-files",
       "48229",
       "GET /repos/o/r/pulls/7/files HTTP/1.1",
       {(base_url: String, creds: req.Credentials)
-        : Promise[PullRequestFilesOrError]
+        : Promise[(PaginatedList[PullRequestFile] | req.RequestError)]
       =>
         GetPullRequestFiles._apply_at(base_url, "o", "r", 7, creds)
       } val))

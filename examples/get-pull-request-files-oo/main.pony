@@ -68,7 +68,7 @@ actor Main
       GitHub(creds).get_repo(owner, repo)
         .flatten_next[PullRequestOrError](
           RetrievePullRequest~apply(pr))
-        .flatten_next[PullRequestFilesOrError](
+        .flatten_next[(PaginatedList[PullRequestFile] | RequestError)](
           RetrievePullRequestFiles~apply())
         .next[None](
           PrintPullRequestFiles~apply(env.out))
@@ -98,13 +98,13 @@ primitive RetrievePullRequestFiles
   """
   fun apply(
     p: PullRequestOrError)
-    : Promise[PullRequestFilesOrError]
+    : Promise[(PaginatedList[PullRequestFile] | RequestError)]
   =>
     match \exhaustive\ p
     | let pr: PullRequest =>
       pr.get_files()
     | let e: RequestError =>
-      Promise[PullRequestFilesOrError] .> apply(e)
+      Promise[(PaginatedList[PullRequestFile] | RequestError)] .> apply(e)
     end
 
 primitive PrintPullRequestFiles
@@ -113,12 +113,18 @@ primitive PrintPullRequestFiles
   """
   fun apply(
     out: OutStream,
-    r: PullRequestFilesOrError)
+    r: (PaginatedList[PullRequestFile] | RequestError))
   =>
     match \exhaustive\ r
-    | let files: Array[PullRequestFile] val =>
-      for f in files.values() do
+    | let list: PaginatedList[PullRequestFile] =>
+      for f in list.results.values() do
         out.print(f.filename)
+      end
+      match list.next_page()
+      | let promise: Promise[(PaginatedList[PullRequestFile] | RequestError)] =>
+        promise.next[None](PrintPullRequestFiles~apply(out))
+      else
+        out.print("------- No more files")
       end
     | let e: RequestError =>
       out.print(

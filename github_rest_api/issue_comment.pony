@@ -4,10 +4,6 @@ use req = "request"
 use ut = "uri/template"
 
 type IssueCommentOrError is (IssueComment | req.RequestError)
-type IssueComments is Array[IssueComment] val
-
-type IssueCommentsOrError is
-  (IssueComments | req.RequestError)
 
 class val IssueComment
   """
@@ -86,13 +82,14 @@ primitive CreateIssueComment
 
 primitive GetIssueComments
   """
-  Fetches all comments on an issue.
+  Fetches the comments on an issue as a paginated list.
   """
   fun apply(
     owner: String,
     repo: String,
     number: I64,
-    creds: req.Credentials): Promise[IssueCommentsOrError]
+    creds: req.Credentials)
+    : Promise[(PaginatedList[IssueComment] | req.RequestError)]
   =>
     _apply_at("https://api.github.com", owner, repo, number, creds)
 
@@ -101,7 +98,8 @@ primitive GetIssueComments
     owner: String,
     repo: String,
     number: I64,
-    creds: req.Credentials): Promise[IssueCommentsOrError]
+    creds: req.Credentials)
+    : Promise[(PaginatedList[IssueComment] | req.RequestError)]
   =>
     let u = IssueCommentsURL._at(base_url, owner, repo, number)
 
@@ -109,7 +107,7 @@ primitive GetIssueComments
     | let u': String =>
       by_url(u', creds)
     | let e: ut.URITemplateParseError =>
-      Promise[IssueCommentsOrError] .> apply(
+      Promise[(PaginatedList[IssueComment] | req.RequestError)] .> apply(
         req.RequestError(
           where message' = e.message))
     end
@@ -117,19 +115,17 @@ primitive GetIssueComments
   fun by_url(
     url: String,
     creds: req.Credentials
-  ): Promise[IssueCommentsOrError]
+  ): Promise[(PaginatedList[IssueComment] | req.RequestError)]
   =>
     """
-    Fetches issue comments from a URL.
+    Fetches issue comments from a URL as a paginated list.
     """
-    let p = Promise[IssueCommentsOrError]
-    let r =
-      req.ResultReceiver[IssueComments](
-        creds,
-        p,
-        IssueCommentsJSONConverter)
+    let plc =
+      PaginatedListJSONConverter[IssueComment](IssueCommentJSONConverter)
+    let p = Promise[(PaginatedList[IssueComment] | req.RequestError)]
+    let r = PaginatedResultReceiver[IssueComment](creds, p, plc)
 
-    req.JSONRequester.get(creds, url, r)
+    req.LinkedJSONRequester(creds, url, r)
     p
 
 primitive IssueCommentsURL
@@ -183,26 +179,3 @@ primitive IssueCommentJSONConverter is
     let issue_url = json("issue_url").as_string()?
 
     IssueComment(creds, body, url, html_url, issue_url)
-
-primitive IssueCommentsJSONConverter is
-  req.JSONConverter[Array[IssueComment] val]
-  """
-  Converts a JSON array of issue comment objects into an Array
-  of IssueComment.
-  """
-  fun apply(
-    json: JSONNav,
-    creds: req.Credentials): Array[IssueComment] val ?
-  =>
-    """
-    Builds an IssueComment array from JSON.
-    """
-    let comments = recover trn Array[IssueComment] end
-
-    for i in json.as_array()?.values() do
-      let comment =
-        IssueCommentJSONConverter(JSONNav(i), creds)?
-      comments.push(comment)
-    end
-
-    consume comments

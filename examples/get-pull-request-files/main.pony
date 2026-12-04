@@ -3,6 +3,7 @@ use "../../github_rest_api/request"
 use "cli"
 use ct = "constrained_types"
 use "net"
+use "promises"
 
 actor Main
   new create(env: Env) =>
@@ -78,12 +79,18 @@ primitive PrintPullRequestFiles
   """
   fun apply(
     out: OutStream,
-    r: PullRequestFilesOrError)
+    r: (PaginatedList[PullRequestFile] | RequestError))
   =>
     match \exhaustive\ r
-    | let files: Array[PullRequestFile] val =>
-      for f in files.values() do
+    | let list: PaginatedList[PullRequestFile] =>
+      for f in list.results.values() do
         out.print(f.filename)
+      end
+      match list.next_page()
+      | let promise: Promise[(PaginatedList[PullRequestFile] | RequestError)] =>
+        promise.next[None](PrintPullRequestFiles~apply(out))
+      else
+        out.print("------- No more files")
       end
     | let e: RequestError =>
       out.print(

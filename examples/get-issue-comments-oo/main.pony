@@ -68,7 +68,7 @@ actor Main
       GitHub(creds).get_repo(owner, repo)
         .flatten_next[IssueOrError](
           RetrieveIssue~apply(issue))
-        .flatten_next[IssueCommentsOrError](
+        .flatten_next[(PaginatedList[IssueComment] | RequestError)](
           RetrieveComments~apply())
         .next[None](
           PrintIssueComments~apply(env.out))
@@ -98,13 +98,13 @@ primitive RetrieveComments
   """
   fun apply(
     i: IssueOrError)
-    : Promise[IssueCommentsOrError]
+    : Promise[(PaginatedList[IssueComment] | RequestError)]
   =>
     match \exhaustive\ i
     | let issue: Issue =>
       issue.get_comments()
     | let e: RequestError =>
-      Promise[IssueCommentsOrError] .> apply(e)
+      Promise[(PaginatedList[IssueComment] | RequestError)] .> apply(e)
     end
 
 primitive PrintIssueComments
@@ -113,15 +113,21 @@ primitive PrintIssueComments
   """
   fun apply(
     out: OutStream,
-    r: IssueCommentsOrError)
+    r: (PaginatedList[IssueComment] | RequestError))
   =>
     match \exhaustive\ r
-    | let comments: Array[IssueComment] val =>
-      for c in comments.values() do
+    | let list: PaginatedList[IssueComment] =>
+      for c in list.results.values() do
         out.print("Comment ==>")
         out.print(c.body)
         out.print(c.html_url)
         out.print(c.issue_url)
+      end
+      match list.next_page()
+      | let promise: Promise[(PaginatedList[IssueComment] | RequestError)] =>
+        promise.next[None](PrintIssueComments~apply(out))
+      else
+        out.print("------- No more comments")
       end
     | let e: RequestError =>
       out.print("Unable to retrieve issue comments")
