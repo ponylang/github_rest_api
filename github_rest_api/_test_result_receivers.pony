@@ -257,8 +257,7 @@ class \nodoc\ _TestPaginatedResultReceiverSuccess is UnitTest
       req.Credentials(
         TCPConnectAuth(h.env.root))
     let converter =
-      PaginatedListJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedListJSONConverter[String](_TestStringConverter)
     let receiver =
       PaginatedResultReceiver[String](
         creds, p, converter)
@@ -301,8 +300,7 @@ class \nodoc\ _TestPaginatedResultReceiverConverterError is UnitTest
       req.Credentials(
         TCPConnectAuth(h.env.root))
     let converter =
-      PaginatedListJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedListJSONConverter[String](_TestStringConverter)
     let receiver =
       PaginatedResultReceiver[String](
         creds, p, converter)
@@ -346,8 +344,7 @@ class \nodoc\ _TestPaginatedResultReceiverNotAnArray is UnitTest
       req.Credentials(
         TCPConnectAuth(h.env.root))
     let converter =
-      PaginatedListJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedListJSONConverter[String](_TestStringConverter)
     let receiver =
       PaginatedResultReceiver[String](
         creds, p, converter)
@@ -387,8 +384,7 @@ class \nodoc\ _TestPaginatedResultReceiverFailure is UnitTest
       req.Credentials(
         TCPConnectAuth(h.env.root))
     let converter =
-      PaginatedListJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedListJSONConverter[String](_TestStringConverter)
     let receiver =
       PaginatedResultReceiver[String](
         creds, p, converter)
@@ -432,8 +428,7 @@ class \nodoc\ _TestSearchResultReceiverSuccess is UnitTest
       req.Credentials(
         TCPConnectAuth(h.env.root))
     let converter =
-      PaginatedSearchJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedSearchJSONConverter[String](_TestStringConverter)
     let receiver =
       SearchResultReceiver[String](
         creds, p, converter)
@@ -480,8 +475,7 @@ class \nodoc\ _TestSearchResultReceiverConverterError is UnitTest
       req.Credentials(
         TCPConnectAuth(h.env.root))
     let converter =
-      PaginatedSearchJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedSearchJSONConverter[String](_TestStringConverter)
     let receiver =
       SearchResultReceiver[String](
         creds, p, converter)
@@ -521,8 +515,7 @@ class \nodoc\ _TestSearchResultReceiverFailure is UnitTest
       req.Credentials(
         TCPConnectAuth(h.env.root))
     let converter =
-      PaginatedSearchJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedSearchJSONConverter[String](_TestStringConverter)
     let receiver =
       SearchResultReceiver[String](
         creds, p, converter)

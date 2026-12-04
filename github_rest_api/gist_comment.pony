@@ -134,7 +134,7 @@ primitive GetGistComments
     """
     let gc = GistCommentJSONConverter
     let plc =
-      PaginatedListJSONConverter[GistComment](creds, gc)
+      PaginatedListJSONConverter[GistComment](gc)
     let p =
       Promise[(PaginatedList[GistComment] | req.RequestError)]
     let r =

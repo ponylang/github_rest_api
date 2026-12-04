@@ -587,7 +587,7 @@ primitive GetGistCommits
     """
     let gc = GistCommitJSONConverter
     let plc =
-      PaginatedListJSONConverter[GistCommit](creds, gc)
+      PaginatedListJSONConverter[GistCommit](gc)
     let p =
       Promise[(PaginatedList[GistCommit] |
         req.RequestError)]
@@ -720,7 +720,7 @@ primitive _GetPaginatedGists
   =>
     let gc = GistJSONConverter
     let plc =
-      PaginatedListJSONConverter[Gist](creds, gc)
+      PaginatedListJSONConverter[Gist](gc)
     let p =
       Promise[(PaginatedList[Gist] | req.RequestError)]
     let r =

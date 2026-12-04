@@ -14,7 +14,7 @@ class \nodoc\ _TestSearchConverterExtractsLinks is UnitTest
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let converter =
-      PaginatedSearchJSONConverter[String](creds, _TestStringConverter)
+      PaginatedSearchJSONConverter[String](_TestStringConverter)
     let items_arr = JSONArray
       .push(JSONObject.update("value", "a"))
       .push(JSONObject.update("value", "b"))
@@ -55,7 +55,7 @@ class \nodoc\ _TestSearchConverterExtractsLinks is UnitTest
           | let next: Promise[(SearchResults[String] | req.RequestError)] =>
             next.next[None](
               {(result: (SearchResults[String] | req.RequestError))(h, sr) =>
-                if _TestCheckRequestedLine[SearchResults[String]](
+                if _TestCheck418Body[SearchResults[String]](
                   h, result, "GET /next?page=3 HTTP/1.1")
                 then
                   match \exhaustive\ sr.prev_page()
@@ -66,7 +66,7 @@ class \nodoc\ _TestSearchConverterExtractsLinks is UnitTest
                       {(prev_result:
                         (SearchResults[String] | req.RequestError))
                       =>
-                        if _TestCheckRequestedLine[SearchResults[String]](
+                        if _TestCheck418Body[SearchResults[String]](
                           h, prev_result, "GET /prev?page=1 HTTP/1.1")
                         then
                           h.complete(true)
@@ -92,8 +92,7 @@ class \nodoc\ _TestSearchConverterNoLinks is UnitTest
     h.long_test(2_000_000_000)
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let converter =
-      PaginatedSearchJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedSearchJSONConverter[String](_TestStringConverter)
     let items_arr = JSONArray
       .push(JSONObject.update("value", "x"))
     let envelope = JSONObject
@@ -126,7 +125,7 @@ class \nodoc\ _TestListConverterExtractsLinks is UnitTest
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let converter =
-      PaginatedListJSONConverter[String](creds, _TestStringConverter)
+      PaginatedListJSONConverter[String](_TestStringConverter)
     let arr = JSONArray
       .push(JSONObject.update("value", "p"))
       .push(JSONObject.update("value", "q"))
@@ -161,7 +160,7 @@ class \nodoc\ _TestListConverterExtractsLinks is UnitTest
           | let next: Promise[(PaginatedList[String] | req.RequestError)] =>
             next.next[None](
               {(result: (PaginatedList[String] | req.RequestError))(h, pl) =>
-                if _TestCheckRequestedLine[PaginatedList[String]](
+                if _TestCheck418Body[PaginatedList[String]](
                   h, result, "GET /next?page=3 HTTP/1.1")
                 then
                   match \exhaustive\ pl.prev_page()
@@ -172,7 +171,7 @@ class \nodoc\ _TestListConverterExtractsLinks is UnitTest
                       {(prev_result:
                         (PaginatedList[String] | req.RequestError))
                       =>
-                        if _TestCheckRequestedLine[PaginatedList[String]](
+                        if _TestCheck418Body[PaginatedList[String]](
                           h, prev_result, "GET /prev?page=1 HTTP/1.1")
                         then
                           h.complete(true)
@@ -198,8 +197,7 @@ class \nodoc\ _TestListConverterNoLinks is UnitTest
     h.long_test(2_000_000_000)
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let converter =
-      PaginatedListJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedListJSONConverter[String](_TestStringConverter)
     let arr = JSONArray
       .push(JSONObject.update("value", "z"))
     try
@@ -232,8 +230,7 @@ class \nodoc\ _TestSearchNextPageFollowsLink is UnitTest
         TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let converter =
-      PaginatedSearchJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedSearchJSONConverter[String](_TestStringConverter)
 
     let p =
       Promise[(SearchResults[String] | req.RequestError)]
@@ -354,8 +351,7 @@ class \nodoc\ _TestSearchPrevPageFollowsLink is UnitTest
         TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let converter =
-      PaginatedSearchJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedSearchJSONConverter[String](_TestStringConverter)
 
     let p =
       Promise[(SearchResults[String] | req.RequestError)]
@@ -475,8 +471,7 @@ class \nodoc\ _TestListNextPageFollowsLink is UnitTest
         TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let converter =
-      PaginatedListJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedListJSONConverter[String](_TestStringConverter)
 
     let p =
       Promise[(PaginatedList[String] | req.RequestError)]
@@ -594,8 +589,7 @@ class \nodoc\ _TestListPrevPageFollowsLink is UnitTest
         TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let converter =
-      PaginatedListJSONConverter[String](
-        creds, _TestStringConverter)
+      PaginatedListJSONConverter[String](_TestStringConverter)
 
     let p =
       Promise[(PaginatedList[String] | req.RequestError)]
@@ -696,5 +690,140 @@ class \nodoc\ _TestListPrevPageFollowsLink is UnitTest
         {()(creds, page2_url, receiver) =>
           req.LinkedJSONRequester(
             creds, page2_url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+primitive \nodoc\ _TestBearerResponder
+  """
+  Answers every request with status 418. The body is `bearer` when the
+  request carries `authorization: Bearer <token>`, and `none` otherwise.
+  """
+  fun apply(token: String): _Responder =>
+    let header: String val = "\r\nauthorization: Bearer " + token + "\r\n"
+    {(request: String)(header): String =>
+      let body =
+        if request.contains(header) then
+          "bearer"
+        else
+          "none"
+        end
+      "HTTP/1.1 418 I'm a teapot\r\n" +
+        "Content-Length: " + body.size().string() + "\r\n" +
+        "\r\n" +
+        body
+    } val
+
+class \nodoc\ _TestListConverterPageUsesApplyCredentials is UnitTest
+  """
+  The page that `apply` builds fetches its next page with the credentials
+  passed to `apply`.
+  """
+  fun name(): String =>
+    "search-pagination/list-converter/page-uses-apply-credentials"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48237"
+    let token = "ghp_page_token"
+    let creds =
+      req.Credentials(
+        TCPConnectAuth(h.env.root),
+        _TestToken(token)?
+        where ssl_ctx' = sslctx)
+    let converter =
+      PaginatedListJSONConverter[String](_TestStringConverter)
+    let arr = JSONArray.push(JSONObject.update("value", "p"))
+    let link: String val =
+      "<" + _TestURL(_TestHost(), port, "/next") + ">; rel=\"next\""
+
+    h.long_test(10_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        _TestBearerResponder(token),
+        {()(h, creds, converter, arr, link) =>
+          let pl =
+            try
+              converter(JSONNav(arr), link, creds)?
+            else
+              h.fail("Converter raised an error")
+              h.complete(false)
+              return
+            end
+          match \exhaustive\ pl.next_page()
+          | let next: Promise[(PaginatedList[String] | req.RequestError)] =>
+            next.next[None](
+              {(result: (PaginatedList[String] | req.RequestError)) =>
+                if _TestCheck418Body[PaginatedList[String]](
+                  h, result, "bearer")
+                then
+                  h.complete(true)
+                end
+              })
+          | None =>
+            h.fail("next_page should not be None")
+            h.complete(false)
+          end
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestSearchConverterPageUsesApplyCredentials is UnitTest
+  """
+  The page that `apply` builds fetches its next page with the credentials
+  passed to `apply`.
+  """
+  fun name(): String =>
+    "search-pagination/search-converter/page-uses-apply-credentials"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48238"
+    let token = "ghp_page_token"
+    let creds =
+      req.Credentials(
+        TCPConnectAuth(h.env.root),
+        _TestToken(token)?
+        where ssl_ctx' = sslctx)
+    let converter =
+      PaginatedSearchJSONConverter[String](_TestStringConverter)
+    let envelope = JSONObject
+      .update("total_count", I64(1))
+      .update("incomplete_results", false)
+      .update("items", JSONArray.push(JSONObject.update("value", "a")))
+    let link: String val =
+      "<" + _TestURL(_TestHost(), port, "/next") + ">; rel=\"next\""
+
+    h.long_test(10_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        _TestBearerResponder(token),
+        {()(h, creds, converter, envelope, link) =>
+          let sr =
+            try
+              converter(JSONNav(envelope), link, creds)?
+            else
+              h.fail("Converter raised an error")
+              h.complete(false)
+              return
+            end
+          match \exhaustive\ sr.next_page()
+          | let next: Promise[(SearchResults[String] | req.RequestError)] =>
+            next.next[None](
+              {(result: (SearchResults[String] | req.RequestError)) =>
+                if _TestCheck418Body[SearchResults[String]](
+                  h, result, "bearer")
+                then
+                  h.complete(true)
+                end
+              })
+          | None =>
+            h.fail("next_page should not be None")
+            h.complete(false)
+          end
         } val)
     h.dispose_when_done(listener)

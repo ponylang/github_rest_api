@@ -353,7 +353,7 @@ primitive GetRepositoryIssues
     """
     let ic = IssueJSONConverter
     let plc =
-      PaginatedListJSONConverter[Issue](creds, ic)
+      PaginatedListJSONConverter[Issue](ic)
     let p =
       Promise[
         (PaginatedList[Issue] | req.RequestError)]
