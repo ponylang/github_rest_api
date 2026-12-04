@@ -179,14 +179,7 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
   fun ref on_connection_failure(reason: ConnectionFailureReason) =>
     if _done then return end
     _done = true
-    let msg = match \exhaustive\ reason
-    | ConnectionFailedDNS => "DNS resolution failed"
-    | ConnectionFailedTCP => "Unable to connect"
-    | ConnectionFailedSSL => "SSL handshake failed"
-    | ConnectionFailedTimeout => "Connection timed out"
-    | ConnectionFailedTimerError => "Connect timer failed"
-    end
-    _receiver.failure(0, "", consume msg)
+    _receiver.failure(0, "", _ConnectionFailureMessage(reason))
 
   fun ref on_parse_error(err: http_client.ParseError) =>
     if _done then return end
