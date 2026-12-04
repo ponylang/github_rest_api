@@ -32,7 +32,8 @@ primitive GistChangeStatusJSONConverter is req.JSONConverter[GistChangeStatus]
 class val GistCommit
   """
   A single commit in a gist's history. Contains the version SHA, commit
-  timestamp, change statistics, and the user who made the commit.
+  timestamp, change statistics, and the user who made the commit. `user` is
+  `None` when the response omits it or sends it as null.
   """
   let _creds: req.Credentials
   let version: String
@@ -68,7 +69,13 @@ primitive GistCommitJSONConverter is req.JSONConverter[GistCommit]
     let committed_at = json("committed_at").as_string()?
     let change_status =
       GistChangeStatusJSONConverter(json("change_status"), creds)?
-    let user = try UserJSONConverter(json("user"), creds)? else None end
+    let user_json = json("user")
+    let user =
+      if _JSONAbsentOrNull(user_json) then
+        None
+      else
+        UserJSONConverter(user_json, creds)?
+      end
 
     GistCommit(
       creds,

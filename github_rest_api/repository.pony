@@ -9,6 +9,10 @@ class val Repository
   counts, and API/clone URLs. Provides convenience methods for creating labels
   and releases, deleting labels, and fetching commits, issues, and pull
   requests.
+
+  `organization`, `network_count`, and `subscribers_count` are `None` when
+  the response omits the field or its value is null. `license` is `None` when
+  the response omits the field, its value is null, or it does not convert.
   """
   let _creds: req.Credentials
   let id: I64
@@ -608,34 +612,43 @@ primitive RepositoryJSONConverter
       JSONNavUtil.string_or_none(json("homepage"))?
     let default_branch =
       json("default_branch").as_string()?
+    let organization_json = json("organization")
     let organization =
-      try
-        UserJSONConverter(json("organization"), creds)?
-      else
+      if _JSONAbsentOrNull(organization_json) then
         None
+      else
+        UserJSONConverter(organization_json, creds)?
       end
 
     let size = json("size").as_i64()?
     let forks = json("forks").as_i64()?
     let forks_count = json("forks_count").as_i64()?
+    let network_count_json = json("network_count")
     let network_count =
-      try json("network_count").as_i64()?
-      else None
+      if _JSONAbsentOrNull(network_count_json) then
+        None
+      else
+        network_count_json.as_i64()?
       end
     let open_issues = json("open_issues").as_i64()?
     let open_issues_count =
       json("open_issues_count").as_i64()?
     let stargazers_count =
       json("stargazers_count").as_i64()?
+    let subscribers_count_json = json("subscribers_count")
     let subscribers_count =
-      try json("subscribers_count").as_i64()?
-      else None
+      if _JSONAbsentOrNull(subscribers_count_json) then
+        None
+      else
+        subscribers_count_json.as_i64()?
       end
     let watchers = json("watchers").as_i64()?
     let watchers_count =
       json("watchers_count").as_i64()?
     let language =
       JSONNavUtil.string_or_none(json("language"))?
+    // TODO(#233): GitHub sends `"url": null` for the "Other" license, which
+    // License cannot hold, so a license that fails to convert becomes None.
     let license =
       try
         LicenseJSONConverter(json("license"), creds)?

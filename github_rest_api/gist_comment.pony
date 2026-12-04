@@ -8,7 +8,8 @@ type GistCommentOrError is (GistComment | req.RequestError)
 class val GistComment
   """
   A comment on a gist. Provides convenience methods to update the comment's
-  body or delete the comment entirely.
+  body or delete the comment entirely. `user` is `None` when the response
+  omits it or sends it as null.
   """
   let _creds: req.Credentials
   let id: I64
@@ -287,8 +288,13 @@ primitive GistCommentJSONConverter is req.JSONConverter[GistComment]
     let node_id = json("node_id").as_string()?
     let url = json("url").as_string()?
     let body = json("body").as_string()?
+    let user_json = json("user")
     let user =
-      try UserJSONConverter(json("user"), creds)? else None end
+      if _JSONAbsentOrNull(user_json) then
+        None
+      else
+        UserJSONConverter(user_json, creds)?
+      end
     let author_association =
       json("author_association").as_string()?
     let created_at = json("created_at").as_string()?
