@@ -117,7 +117,7 @@ class val Issue
   let body: (String | None)
   let pull_request: (IssuePullRequest | None)
   let url: String
-  let respository_url: String
+  let repository_url: String
   let labels_url: String
   let comments_url: String
   let events_url: String
@@ -126,7 +126,7 @@ class val Issue
   new val create(
     creds: req.Credentials,
     url': String,
-    respository_url': String,
+    repository_url': String,
     labels_url': String,
     comments_url': String,
     events_url': String,
@@ -141,7 +141,7 @@ class val Issue
   =>
     _creds = creds
     url = url'
-    respository_url = respository_url'
+    repository_url = repository_url'
     labels_url = labels_url'
     comments_url = comments_url'
     events_url = events_url'
@@ -375,7 +375,7 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
     Builds an Issue from its JSON representation.
     """
     let url = json("url").as_string()?
-    let respository_url =
+    let repository_url =
       json("repository_url").as_string()?
     let labels_url =
       json("labels_url").as_string()?
@@ -414,7 +414,7 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
     Issue(
       creds,
       url,
-      respository_url,
+      repository_url,
       labels_url,
       comments_url,
       events_url,

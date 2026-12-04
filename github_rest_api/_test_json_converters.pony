@@ -833,7 +833,7 @@ class \nodoc\ _TestIssueJSONConverterPreservesValues is UnitTest
             IssueJSONConverter(json, creds)?
           h.assert_eq[String](url_val, issue.url)
           h.assert_eq[String](
-            repo_url_val, issue.respository_url)
+            repo_url_val, issue.repository_url)
           h.assert_eq[String](
             labels_url_val, issue.labels_url)
           h.assert_eq[String](
