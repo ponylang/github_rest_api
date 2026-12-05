@@ -138,6 +138,7 @@ actor \nodoc\ Main is TestList
     test(_TestRepositoryGetIssuesSendsQuery)
     test(_TestRepositoryGetIssuesDefaultQuery)
     _OperationRequestLineTests.tests(test)
+    _OperationRequestBodyTests.tests(test)
     _TestPaginatedCommentsFilesTests.tests(test)
     test(_TestModelTemplateInvalidURL)
     test(_TestJSONRequesterSendsGitHubHeaders)

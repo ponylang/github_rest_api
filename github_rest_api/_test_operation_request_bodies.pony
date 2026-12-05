@@ -1,0 +1,230 @@
+use "json"
+use "net"
+use "pony_test"
+use "promises"
+use req = "request"
+
+primitive \nodoc\ _OperationRequestBodyTests
+  """
+  Registers a request-body test for each operation that sends a JSON body,
+  covering each optional argument both set and left out.
+  """
+  fun tests(test: PonyTest) =>
+    test(_TestOperationRequestBody[Gist](
+      "operation-request-body/create-gist",
+      "48246",
+      """
+      {"files":{"a.txt":{"content":"A"},"b.txt":{"content":"B"}},
+       "public":true,"description":"d"}
+      """,
+      {(base_url: String, creds: req.Credentials): Promise[GistOrError] =>
+        CreateGist._apply_at(
+          base_url,
+          [("a.txt", "A"); ("b.txt", "B")],
+          creds
+          where description = "d", is_public = true)
+      } val))
+    test(_TestOperationRequestBody[Gist](
+      "operation-request-body/create-gist-defaults",
+      "48247",
+      """{"files":{"a.txt":{"content":"A"}},"public":false}""",
+      {(base_url: String, creds: req.Credentials): Promise[GistOrError] =>
+        CreateGist._apply_at(base_url, [("a.txt", "A")], creds)
+      } val))
+    test(_TestOperationRequestBody[Gist](
+      "operation-request-body/update-gist",
+      "48248",
+      """
+      {"files":{
+         "edit.txt":{"content":"E"},
+         "old.txt":{"filename":"new.txt","content":"R"},
+         "move.txt":{"filename":"moved.txt"},
+         "gone.txt":null},
+       "description":"d"}
+      """,
+      {(base_url: String, creds: req.Credentials): Promise[GistOrError] =>
+        UpdateGist._apply_at(
+          base_url,
+          "g",
+          [ ("edit.txt", GistFileEdit("E"))
+            ("old.txt", GistFileRename("new.txt", "R"))
+            ("move.txt", GistFileRename("moved.txt"))
+            ("gone.txt", GistFileDelete) ],
+          creds
+          where description = "d")
+      } val))
+    test(_TestOperationRequestBody[Gist](
+      "operation-request-body/update-gist-defaults",
+      "48249",
+      """{"files":{"edit.txt":{"content":"E"}}}""",
+      {(base_url: String, creds: req.Credentials): Promise[GistOrError] =>
+        UpdateGist._apply_at(
+          base_url, "g", [("edit.txt", GistFileEdit("E"))], creds)
+      } val))
+    test(_TestOperationRequestBody[GistComment](
+      "operation-request-body/create-gist-comment",
+      "48250",
+      """{"body":"hello"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GistCommentOrError]
+      =>
+        CreateGistComment._apply_at(base_url, "g", "hello", creds)
+      } val))
+    test(_TestOperationRequestBody[GistComment](
+      "operation-request-body/update-gist-comment",
+      "48251",
+      """{"body":"edited"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GistCommentOrError]
+      =>
+        UpdateGistComment._apply_at(base_url, "g", 5, "edited", creds)
+      } val))
+    test(_TestOperationRequestBody[IssueComment](
+      "operation-request-body/create-issue-comment",
+      "48252",
+      """{"body":"thanks"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueCommentOrError]
+      =>
+        CreateIssueComment._apply_at(base_url, "o", "r", 7, "thanks", creds)
+      } val))
+    test(_TestOperationRequestBody[Label](
+      "operation-request-body/create-label",
+      "48253",
+      """{"name":"bug","color":"ff0000","description":"broken"}""",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        CreateLabel._apply_at(
+          base_url,
+          "o",
+          "r",
+          "bug",
+          creds
+          where color = "ff0000", description = "broken")
+      } val))
+    test(_TestOperationRequestBody[Label](
+      "operation-request-body/create-label-defaults",
+      "48254",
+      """{"name":"bug"}""",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        CreateLabel._apply_at(base_url, "o", "r", "bug", creds)
+      } val))
+    test(_TestOperationRequestBody[Label](
+      "operation-request-body/create-label-description-only",
+      "48257",
+      """{"name":"bug","description":"broken"}""",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        CreateLabel._apply_at(
+          base_url, "o", "r", "bug", creds where description = "broken")
+      } val))
+    test(_TestOperationRequestBody[Release](
+      "operation-request-body/create-release",
+      "48255",
+      """
+      {"tag_name":"v1","name":"n","body":"b","target_commitish":"main",
+       "draft":true,"prerelease":false}
+      """,
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        CreateRelease._apply_at(
+          base_url,
+          "o",
+          "r",
+          "v1",
+          "n",
+          "b",
+          creds
+          where target_commitish = "main", draft = true, prerelease = false)
+      } val))
+    test(_TestOperationRequestBody[Release](
+      "operation-request-body/create-release-prerelease",
+      "48256",
+      """
+      {"tag_name":"v1","name":"n","body":"b","draft":false,"prerelease":true}
+      """,
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        CreateRelease._apply_at(
+          base_url, "o", "r", "v1", "n", "b", creds where prerelease = true)
+      } val))
+
+class \nodoc\ iso _TestOperationRequestBody[A: Any val] is UnitTest
+  """
+  Calls an operation against `_TestRequestBodyResponder` and passes when the
+  JSON body the operation sent equals `expected_body`, compared as JSON
+  values so key order and whitespace do not matter.
+  """
+  let _name: String
+  let _port: String
+  let _expected_body: String
+  let _call: {(String, req.Credentials): Promise[(A | req.RequestError)]} val
+
+  new iso create(
+    name': String,
+    port: String,
+    expected_body: String,
+    call: {(String, req.Credentials): Promise[(A | req.RequestError)]} val)
+  =>
+    _name = name'
+    _port = port
+    _expected_body = expected_body
+    _call = call
+
+  fun name(): String =>
+    _name
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let base_url = _TestURL(_TestHost(), _port, "")
+    let expected = _TestCanonicalJSON(h, _expected_body, "expected body")?
+    let call = _call
+
+    h.long_test(10_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        _port,
+        sslctx,
+        _TestRequestBodyResponder(),
+        {()(h, creds, base_url, expected, call) =>
+          call(base_url, creds).next[None](
+            {(result: (A | req.RequestError)) =>
+              match \exhaustive\ result
+              | let e: req.UnexpectedStatus if e.status() == 418 =>
+                try
+                  let sent =
+                    _TestCanonicalJSON(h, e.response_body(), "sent body")?
+                  h.assert_eq[String](expected, sent)
+                  h.complete(true)
+                else
+                  h.complete(false)
+                end
+              | let e: req.RequestError =>
+                h.fail("expected a 418 echo, got: " + e.message())
+                h.complete(false)
+              | let _: A =>
+                h.fail("the operation succeeded against a 418 response")
+                h.complete(false)
+              end
+            })
+        } val)
+    h.dispose_when_done(listener)
+
+primitive \nodoc\ _TestCanonicalJSON
+  """
+  Parses `text` as a JSON object and prints it back. Two objects with the same
+  keys and values print the same whatever order the keys were added in,
+  because `JSONObject` keeps its keys in a persistent hash map that orders
+  them by hash, not by insertion; only keys whose hashes collide in full
+  could print in a different order. When `text` is not a JSON object, fails
+  the test with `what` in the message and raises.
+  """
+  fun apply(h: TestHelper, text: String, what: String): String ? =>
+    match \exhaustive\ JSONParser.parse(text)
+    | let o: JSONObject => o.print()
+    | let _: JSONParseError =>
+      h.fail(what + " is not JSON: " + text)
+      error
+    | let _: JSONValue =>
+      h.fail(what + " is not a JSON object: " + text)
+      error
+    end
