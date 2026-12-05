@@ -52,11 +52,10 @@ primitive \nodoc\ _TestRequestLineResponder
         line
     } val
 
-primitive \nodoc\ _TestCheckRequestedLine[A: Any val]
+primitive \nodoc\ _TestCheck418Body[A: Any val]
   """
-  Returns true when `result` is the error that `_TestRequestLineResponder`
-  sends for a request whose line is `expected`. Otherwise fails and completes
-  the test, and returns false.
+  Returns true when `result` is a `RequestError` with status 418 and body
+  `expected`. Otherwise fails and completes the test, and returns false.
   """
   fun apply(
     h: TestHelper,

@@ -104,6 +104,8 @@ actor \nodoc\ Main is TestList
     test(_TestSearchConverterExtractsLinks)
     test(_TestSearchConverterNoLinks)
     test(_TestListConverterExtractsLinks)
+    test(_TestListConverterPageUsesApplyCredentials)
+    test(_TestSearchConverterPageUsesApplyCredentials)
     test(_TestListConverterNoLinks)
     test(_TestSearchNextPageFollowsLink)
     test(_TestSearchPrevPageFollowsLink)

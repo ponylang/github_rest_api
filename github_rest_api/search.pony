@@ -28,8 +28,7 @@ primitive SearchIssues
   =>
     let p = Promise[IssueSearchResultsOrError]
     let sc =
-      PaginatedSearchJSONConverter[Issue](
-        creds, IssueJSONConverter)
+      PaginatedSearchJSONConverter[Issue](IssueJSONConverter)
     let r = SearchResultReceiver[Issue](creds, p, sc)
 
     let url =
@@ -69,8 +68,7 @@ class val SearchResults[A: Any val]
     next_link: (String | None) = None)
   =>
     _creds = creds
-    _converter =
-      PaginatedSearchJSONConverter[A](creds, converter)
+    _converter = PaginatedSearchJSONConverter[A](converter)
     total_count = total_count'
     incomplete_results = incomplete_results'
     items = items'
@@ -143,17 +141,13 @@ class val SearchResults[A: Any val]
 class val PaginatedSearchJSONConverter[A: Any val]
   """
   Converts a JSON search response (with `total_count`,
-  `incomplete_results`, and `items` fields) plus Link header
-  pagination into SearchResults.
+  `incomplete_results`, and `items` fields) plus Link header pagination into
+  SearchResults. The item converter and the `prev_page()` and `next_page()` of
+  the `SearchResults` get the credentials passed to `apply`.
   """
-  let _creds: req.Credentials
   let _converter: req.JSONConverter[A]
 
-  new val create(
-    creds: req.Credentials,
-    converter: req.JSONConverter[A])
-  =>
-    _creds = creds
+  new val create(converter: req.JSONConverter[A]) =>
     _converter = converter
 
   fun apply(
@@ -163,7 +157,10 @@ class val PaginatedSearchJSONConverter[A: Any val]
     : SearchResults[A] ?
   =>
     """
-    Converts a JSON search response into SearchResults.
+    Converts a JSON search response into SearchResults. `creds` are the
+    credentials of the request that produced the response. `apply` passes them
+    to the item converter, and the `prev_page()` and `next_page()` of the
+    returned `SearchResults` use them.
     """
     let total_count = json("total_count").as_i64()?
     let incomplete =
@@ -179,7 +176,7 @@ class val PaginatedSearchJSONConverter[A: Any val]
       _ExtractPaginationLinks(link_header)
 
     SearchResults[A]._create(
-      _creds,
+      creds,
       _converter,
       total_count,
       incomplete,

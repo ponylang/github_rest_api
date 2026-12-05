@@ -514,7 +514,7 @@ primitive GetRepositoryLabels
     """
     let lc = LabelJSONConverter
     let plc =
-      PaginatedListJSONConverter[Label](creds, lc)
+      PaginatedListJSONConverter[Label](lc)
     let p =
       Promise[(PaginatedList[Label] | req.RequestError)]
     let r =
@@ -570,7 +570,7 @@ primitive GetOrganizationRepositories
     """
     let rc = RepositoryJSONConverter
     let plc =
-      PaginatedListJSONConverter[Repository](creds, rc)
+      PaginatedListJSONConverter[Repository](rc)
     let p =
       Promise[
         (PaginatedList[Repository] |

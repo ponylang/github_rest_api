@@ -394,7 +394,7 @@ class \nodoc\ iso _TestOperationRequestLine[A: Any val] is UnitTest
         {()(h, creds, base_url, expected_line, call) =>
           call(base_url, creds).next[None](
             {(result: (A | req.RequestError)) =>
-              if _TestCheckRequestedLine[A](h, result, expected_line) then
+              if _TestCheck418Body[A](h, result, expected_line) then
                 h.complete(true)
               end
             })

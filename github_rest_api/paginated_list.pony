@@ -23,8 +23,7 @@ class val PaginatedList[A: Any val]
     next_link: (String | None) = None)
   =>
     _creds = creds
-    _converter =
-      PaginatedListJSONConverter[A](_creds, converter)
+    _converter = PaginatedListJSONConverter[A](converter)
     results = results'
     _prev_link = prev_link
     _next_link = next_link
@@ -96,16 +95,12 @@ class val PaginatedListJSONConverter[A: Any val]
   """
   Converts a JSON array response with Link header pagination into
   a PaginatedList. Delegates individual item conversion to the
-  wrapped JSONConverter.
+  wrapped JSONConverter. The item converter and the page's `prev_page()` and
+  `next_page()` get the credentials passed to `apply`.
   """
-  let _creds: req.Credentials
   let _converter: req.JSONConverter[A]
 
-  new val create(
-    creds: req.Credentials,
-    converter: req.JSONConverter[A])
-  =>
-    _creds = creds
+  new val create(converter: req.JSONConverter[A]) =>
     _converter = converter
 
   fun apply(
@@ -115,7 +110,10 @@ class val PaginatedListJSONConverter[A: Any val]
     : PaginatedList[A] ?
   =>
     """
-    Converts JSON and Link header into a PaginatedList.
+    Converts JSON and Link header into a PaginatedList. `creds` are the
+    credentials of the request that produced the response. `apply` passes them
+    to the item converter, and the page's `prev_page()` and `next_page()` use
+    them.
     """
     let entries = recover trn Array[A] end
 
@@ -128,7 +126,7 @@ class val PaginatedListJSONConverter[A: Any val]
       _ExtractPaginationLinks(link_header)
 
     PaginatedList[A]._from_array(
-      _creds,
+      creds,
       _converter,
       consume entries,
       prev,
