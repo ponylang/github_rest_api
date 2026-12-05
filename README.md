@@ -46,6 +46,11 @@ primitive PrintRepository
       out.print("timed out; try again")
     | let err: UnexpectedStatus if err.status == 404 =>
       out.print("no such repository, or no access to it")
+    | let err: RateLimited =>
+      match err.retry_at
+      | let epoch: I64 => out.print("retry at " + epoch.string())
+      | None => out.print("retry in a minute or more")
+      end
     | let err: RequestError =>
       out.print(err.message())
     end

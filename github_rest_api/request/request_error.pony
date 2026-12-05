@@ -1,4 +1,5 @@
 use "net"
+use "time"
 
 type RequestError is
   ( ConnectionFailed
@@ -7,6 +8,7 @@ type RequestError is
   | ConnectionClosedEarly
   | InvalidHTTPResponse
   | UnexpectedStatus
+  | RateLimited
   | RedirectRefused
   | InvalidJSON
   | ConversionFailed )
@@ -118,12 +120,13 @@ primitive InvalidHTTPResponse
 
 class val UnexpectedStatus
   """
-  The response had a status the operation does not treat as success. A 3xx
-  redirect that the requester does not follow, such as a 303 or a 301 for a
-  POST, and a redirect with no `Location` header also give this kind. GitHub
-  received the request; whether it acted on it depends on the status. A 5xx
-  can follow a change that did happen, so retrying a request that changes
-  something can repeat the change.
+  The response had a status the operation does not treat as success, and it
+  is not a rate limit (see `RateLimited` for that rule). A 3xx redirect that
+  the requester does not follow, such as a 303 or a 301 for a POST, and a
+  redirect with no `Location` header also give this kind. GitHub received the
+  request; whether it acted on it depends on the status. A 5xx can follow a
+  change that did happen, so retrying a request that changes something can
+  repeat the change.
   """
   let status: U16
   let response_body: String
@@ -142,6 +145,67 @@ class val UnexpectedStatus
     not in the message.
     """
     "Unexpected HTTP status " + status.string()
+
+class val RateLimited
+  """
+  GitHub refused the request because the caller exceeded a rate limit.
+  GitHub's documentation asks clients to wait before retrying and warns that
+  requests made while rate limited can get an integration banned. It does not
+  say whether a refused request was carried out. `status` is 403 or 429, and
+  `response_body` holds the body, which can include the caller's IP address.
+
+  A 403 or 429 is a rate limit when it has a `retry-after` header or when
+  GitHub's error message says "rate limit"; any other 403 or 429 is an
+  `UnexpectedStatus`. The message check follows GitHub's current wording for
+  primary and secondary rate limits. If that wording changes, a rate limit
+  without `retry-after` arrives as an `UnexpectedStatus`.
+
+  `retry_at` is when GitHub says the caller can retry, in UTC epoch seconds.
+  When `retry-after` is a number of seconds, the requester adds those seconds
+  to the time the response arrived. Otherwise, when the response says no
+  requests are left in the window, `retry_at` is the `x-ratelimit-reset`
+  time. Otherwise GitHub gave no time, `retry_at` is `None`, and GitHub asks
+  clients to wait at least a minute and back off further if the limit
+  persists. A reset time comes from GitHub's clock and can already be in the
+  past; treat a past time as no wait.
+  """
+  let status: U16
+  let response_body: String
+  let retry_at: (I64 | None)
+
+  new val create(
+    status': U16,
+    response_body': String,
+    retry_at': (I64 | None))
+  =>
+    """
+    A rate limit response with status `status'` and body `response_body'`,
+    which says the caller can retry at `retry_at'`, in UTC epoch seconds, or
+    gives no time when `retry_at'` is `None`.
+    """
+    status = status'
+    response_body = response_body'
+    retry_at = retry_at'
+
+  fun message(): String =>
+    """
+    Says that GitHub rate limited the request and, when GitHub gave one, when
+    to retry, for example "Rate limited by GitHub; retry at 2026-12-05
+    01:00:00 UTC". The response body is not part of the message.
+    """
+    match retry_at
+    | let t: I64 if (t >= 0) and (t < 253402300800) =>
+      try
+        "Rate limited by GitHub; retry at " +
+          PosixDate(t).format("%Y-%m-%d %H:%M:%S UTC")?
+      else
+        "Rate limited by GitHub; retry at epoch " + t.string()
+      end
+    | let t: I64 =>
+      "Rate limited by GitHub; retry at epoch " + t.string()
+    else
+      "Rate limited by GitHub"
+    end
 
 class val RedirectRefused
   """

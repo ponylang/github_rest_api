@@ -56,6 +56,10 @@ actor \nodoc\ Main is TestList
     test(_TestConnectionTimeoutStalledHandshake)
     test(_TestConnectionFailureMessage)
     test(_TestRequestErrorKinds)
+    test(_TestStatusFailureRateLimits)
+    test(_TestStatusFailureOtherStatuses)
+    test(_TestStatusFailureOnlyRateLimitStatuses)
+    test(_TestParseDigits)
 
 class \nodoc\ _TestQueryParamsEmpty is UnitTest
   fun name(): String => "request/query-params/empty"

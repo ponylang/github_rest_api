@@ -33,4 +33,19 @@ class \nodoc\ _TestRequestErrorKinds is UnitTest
     h.assert_eq[String]("Failed to parse response", InvalidJSON.message())
 
     h.assert_eq[String](
+      "Rate limited by GitHub; retry at 2026-12-05 00:12:23 UTC",
+      RateLimited(403, "", 1796429543).message())
+    h.assert_eq[String](
+      "Rate limited by GitHub", RateLimited(429, "", None).message())
+    h.assert_eq[String](
+      "Rate limited by GitHub; retry at epoch -5",
+      RateLimited(403, "", -5).message())
+    h.assert_eq[String](
+      "Rate limited by GitHub; retry at epoch 9223372036854775807",
+      RateLimited(403, "", I64.max_value()).message())
+    let limited = RateLimited(403, "body", 2)
+    h.assert_eq[U16](403, limited.status)
+    h.assert_eq[String]("body", limited.response_body)
+
+    h.assert_eq[String](
       "Unable to convert json response", ConversionFailed.message())
