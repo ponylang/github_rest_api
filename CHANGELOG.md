@@ -30,6 +30,7 @@ All notable changes to this project will be documented in this file. This projec
 - Rename Issue.respository_url to repository_url ([PR #236](https://github.com/ponylang/github_rest_api/pull/236))
 - Take credentials only from apply in the pagination converters ([PR #237](https://github.com/ponylang/github_rest_api/pull/237))
 - Return issue comments and pull request files as paginated lists ([PR #239](https://github.com/ponylang/github_rest_api/pull/239))
+- Make RequestError a union of failure kinds ([PR #241](https://github.com/ponylang/github_rest_api/pull/241))
 
 ## [0.15.0] - 2026-11-06
 
