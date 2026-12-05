@@ -28,6 +28,7 @@ All notable changes to this project will be documented in this file. This projec
 - Reject request URLs that are not https or that contain userinfo ([PR #200](https://github.com/ponylang/github_rest_api/pull/200))
 - Require a validated GitHubToken in Credentials ([PR #203](https://github.com/ponylang/github_rest_api/pull/203))
 - Rename Issue.respository_url to repository_url ([PR #236](https://github.com/ponylang/github_rest_api/pull/236))
+- Take credentials only from apply in the pagination converters ([PR #237](https://github.com/ponylang/github_rest_api/pull/237))
 
 ## [0.15.0] - 2026-11-06
 
