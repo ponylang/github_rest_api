@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file. This projec
 
 ### Added
 
+- Report GitHub rate limits as RateLimited ([PR #244](https://github.com/ponylang/github_rest_api/pull/244))
 
 ### Changed
 
