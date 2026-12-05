@@ -22,7 +22,8 @@ primitive \nodoc\ _TestAssertRequestError
     | let x: req.ConnectionFailed =>
       match actual
       | let a: req.ConnectionFailed =>
-        h.assert_true(a.reason is x.reason, "wrong connection failure reason")
+        h.assert_true(
+          a.reason() is x.reason(), "wrong connection failure reason")
       end
     | let _: req.InvalidURL => None
     | req.RequestNotSent => None
@@ -31,22 +32,22 @@ primitive \nodoc\ _TestAssertRequestError
     | let x: req.UnexpectedStatus =>
       match actual
       | let a: req.UnexpectedStatus =>
-        h.assert_eq[U16](x.status, a.status)
-        h.assert_eq[String](x.response_body, a.response_body)
+        h.assert_eq[U16](x.status(), a.status())
+        h.assert_eq[String](x.response_body(), a.response_body())
       end
     | let x: req.RateLimited =>
       match actual
       | let a: req.RateLimited =>
-        h.assert_eq[U16](x.status, a.status)
-        h.assert_eq[String](x.response_body, a.response_body)
+        h.assert_eq[U16](x.status(), a.status())
+        h.assert_eq[String](x.response_body(), a.response_body())
         h.assert_true(
-          _TestSameI64(x.retry_at, a.retry_at),
-          "retry_at: expected " + _TestShowOptional(x.retry_at) + ", got " +
-            _TestShowOptional(a.retry_at))
+          _TestSameI64(x.retry_at(), a.retry_at()),
+          "retry_at: expected " + _TestShowOptional(x.retry_at()) + ", got " +
+            _TestShowOptional(a.retry_at()))
       end
     | let x: req.RedirectRefused =>
       match actual
-      | let a: req.RedirectRefused => h.assert_eq[U16](x.status, a.status)
+      | let a: req.RedirectRefused => h.assert_eq[U16](x.status(), a.status())
       end
     | req.InvalidJSON => None
     | req.ConversionFailed => None

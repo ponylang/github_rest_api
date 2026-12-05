@@ -24,9 +24,9 @@ request actor does not connect and reports an `InvalidURL` error whose
 
 If a connection does not finish the TCP connect and the TLS handshake within
 30 seconds, the request actor reports a `ConnectionFailed` error whose
-`reason` is `ConnectionFailedTimeout`. The DNS lookup is not part of the 30
+`reason()` is `ConnectionFailedTimeout`. The DNS lookup is not part of the 30
 seconds. Each redirect hop gets its own 30 seconds. If the connect timer cannot
-be started, the `reason` is `ConnectionFailedTimerError`. Once the connection
+be started, `reason()` is `ConnectionFailedTimerError`. Once the connection
 is ready, only the 60-second idle timeout applies: a server that sends data at
 least once every 60 seconds is not timed out, and an idle timeout after the
 request is sent gives `ConnectionClosedEarly`.

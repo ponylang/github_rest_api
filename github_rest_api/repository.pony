@@ -362,8 +362,8 @@ class val Repository
     (`YYYY-MM-DDTHH:MM:SSZ`). When `since` is empty, `get_issues` omits the
     filter. For an invalid non-empty value, GitHub responds with status 422.
     In that case, `get_issues` fulfills the returned promise with an
-    `UnexpectedStatus` error that has `status` 422 and GitHub's response in
-    `response_body`.
+    `UnexpectedStatus` error whose `status()` is 422 and whose `response_body()`
+    returns GitHub's response.
 
     `per_page` sets the page size from 1 to 100 (construct with `MakePerPage`).
     When `per_page` is `None`, GitHub uses its default of 30.

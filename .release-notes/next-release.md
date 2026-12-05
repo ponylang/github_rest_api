@@ -309,7 +309,7 @@ end
 
 Before this change, a request had no time limit while it connected. If a server accepted the TCP connection and then never completed the TLS handshake, the operation's promise was never fulfilled. If a host never answered the TCP connect at all, the request waited for the operating system to give up, which takes about two minutes on Linux, and then failed with `Unable to connect`.
 
-Now each connection gets 30 seconds to finish the TCP connect and the TLS handshake. If it doesn't, the request fails, and the operation's promise gets a `ConnectionFailed` error whose `reason` is `ConnectionFailedTimeout` and whose message is `Connection timed out`. Request actors report the same error to their receiver. The DNS lookup isn't part of the 30 seconds. Each redirect hop gets its own 30 seconds. Once the connection is ready, only the 60-second idle timeout applies, as before.
+Now each connection gets 30 seconds to finish the TCP connect and the TLS handshake. If it doesn't, the request fails, and the operation's promise gets a `ConnectionFailed` error whose `reason()` is `ConnectionFailedTimeout` and whose message is `Connection timed out`. Request actors report the same error to their receiver. The DNS lookup isn't part of the 30 seconds. Each redirect hop gets its own 30 seconds. Once the connection is ready, only the 60-second idle timeout applies, as before.
 
 ## Fail conversion when an optional field has the wrong type
 
@@ -411,7 +411,7 @@ These single-page array types and converters are removed: `IssueComments`, `Issu
 
 `RequestError` is now a union with one type for each kind of failure, so you can choose what to do by matching on the kind instead of comparing `message` strings. Before, telling a connection timeout from a TLS handshake failure meant matching `message` against `"Connection timed out"`, and a change to that wording silently changed the result.
 
-The kinds are `ConnectionFailed`, `InvalidURL`, `RequestNotSent`, `ConnectionClosedEarly`, `InvalidHTTPResponse`, `UnexpectedStatus`, `RateLimited`, `RedirectRefused`, `InvalidJSON`, and `ConversionFailed`. Each kind has only the data that exists for it: `UnexpectedStatus` has `status` and `response_body`, `RateLimited` has `status`, `response_body`, and `retry_at`, `RedirectRefused` has `status`, and `ConnectionFailed` has the `net` package's `ConnectionFailureReason` in `reason`. Every kind has `message()`, so code that only reports a failure can call `message()` on a `RequestError` without matching. The documentation of each kind says whether retrying is safe. A 403 or 429 that GitHub sent because of a rate limit arrives as `RateLimited`, not `UnexpectedStatus`.
+The kinds are `ConnectionFailed`, `InvalidURL`, `RequestNotSent`, `ConnectionClosedEarly`, `InvalidHTTPResponse`, `UnexpectedStatus`, `RateLimited`, `RedirectRefused`, `InvalidJSON`, and `ConversionFailed`. Each kind has methods for only the data that exists for it: `UnexpectedStatus` has `status()` and `response_body()`, `RateLimited` has `status()`, `response_body()`, and `retry_at()`, `RedirectRefused` has `status()`, and `ConnectionFailed` has `reason()`, which returns the `net` package's `ConnectionFailureReason`. Every kind has `message()`, so code that only reports a failure can call `message()` on a `RequestError` without matching. The documentation of each kind says whether retrying is safe. A 403 or 429 that GitHub sent because of a rate limit arrives as `RateLimited`, not `UnexpectedStatus`.
 
 Reading the status and body now needs a match on `UnexpectedStatus`:
 
@@ -425,7 +425,7 @@ Before:
 After:
 
 ```pony
-| let e: UnexpectedStatus if e.status == 404 => not_found()
+| let e: UnexpectedStatus if e.status() == 404 => not_found()
 | let e: RequestError => env.out.print(e.message())
 ```
 
@@ -443,7 +443,7 @@ After:
 ```pony
 use "net"
 
-| let e: ConnectionFailed if e.reason is ConnectionFailedTimeout => retry()
+| let e: ConnectionFailed if e.reason() is ConnectionFailedTimeout => retry()
 ```
 
 `UnexpectedStatus.message()` names the status, for example `Unexpected HTTP status 404`, where `message` used to be empty. The response body is still not part of the message.
@@ -484,14 +484,14 @@ Code that calls `failure` on one of the library's own receivers, such as `Result
 
 When GitHub rate limits a request, the request now fails with `RateLimited` instead of a plain 403 or 429 status. Before, telling a rate limit from a permission failure meant looking for "rate limit" in the response body, and the response headers that say when to retry were not available.
 
-`RateLimited` has `status`, `response_body`, and `retry_at`. `retry_at` is when GitHub says you can retry, in UTC epoch seconds. When GitHub sends `retry-after` as a number of seconds, the library adds those seconds to the time the response arrived. Otherwise, when no requests are left in the current window, `retry_at` is GitHub's `x-ratelimit-reset` time. When GitHub gives no time, `retry_at` is `None`, and GitHub asks clients to wait at least a minute. `message()` includes the time, for example `Rate limited by GitHub; retry at 2026-12-05 01:00:00 UTC`.
+`RateLimited` has `status()`, `response_body()`, and `retry_at()`. `retry_at()` is when GitHub says you can retry, in UTC epoch seconds. When GitHub sends `retry-after` as a number of seconds, the library adds those seconds to the time the response arrived. Otherwise, when no requests are left in the current window, `retry_at()` is GitHub's `x-ratelimit-reset` time. When GitHub gives no time, `retry_at()` is `None`, and GitHub asks clients to wait at least a minute. `message()` includes the time, for example `Rate limited by GitHub; retry at 2026-12-05 01:00:00 UTC`.
 
 ```pony
 use "time"
 
 match result
 | let e: RateLimited =>
-  match e.retry_at
+  match e.retry_at()
   | let epoch: I64 => retry_in((epoch - Time.seconds()).max(0))
   | None => retry_in(60)
   end

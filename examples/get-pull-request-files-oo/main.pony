@@ -131,6 +131,7 @@ primitive PrintPullRequestFiles
         "Unable to retrieve pull request files")
       out.print(e.message())
       match e
-      | let s: UnexpectedStatus => out.print(s.response_body)
+      | let s: (UnexpectedStatus | RateLimited) =>
+        out.print(s.response_body())
       end
     end

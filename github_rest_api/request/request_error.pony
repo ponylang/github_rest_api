@@ -16,17 +16,17 @@ type RequestError is
   A failed GitHub API request. Every operation fulfills its promise with
   either its result or a `RequestError`.
 
-  Each kind of failure is its own type and has only the fields that exist for
-  it: `UnexpectedStatus` has the status and the response body, and
-  `ConnectionFailed` has the `net` package's reason. Match on the kind to
-  decide what to do. Every kind has `message()`, which describes the failure
-  for a person to read and never includes the response body, so code that
-  only reports the failure can call `message()` without matching.
+  Each kind of failure is its own type and has methods for only the data that
+  exists for it: `UnexpectedStatus` has `status()` and `response_body()`, and
+  `ConnectionFailed` has `reason()`, the `net` package's reason. Match on the
+  kind to decide what to do. Every kind has `message()`, which describes the
+  failure for a person to read and never includes the response body, so code
+  that only reports the failure can call `message()` without matching.
 
   ```pony
   match result
   | let repo: Repository => ...
-  | let e: UnexpectedStatus if e.status == 404 => ...
+  | let e: UnexpectedStatus if e.status() == 404 => ...
   | let e: ConnectionFailed => retry()
   | let e: RequestError => env.out.print(e.message())
   end
@@ -35,25 +35,31 @@ type RequestError is
 
 class val ConnectionFailed
   """
-  The connection could not be opened, so the request was not sent. `reason`
-  says why: DNS resolution, the TCP connect, or the TLS handshake failed, the
-  connect and handshake took longer than 30 seconds
+  The connection could not be opened, so the request was not sent.
+  `reason()` says why: DNS resolution, the TCP connect, or the TLS handshake
+  failed, the connect and handshake took longer than 30 seconds
   (`ConnectionFailedTimeout`), or the connect timer could not be started.
   Retrying is safe for every method.
   """
-  let reason: ConnectionFailureReason
+  let _reason: ConnectionFailureReason
 
   new val create(reason': ConnectionFailureReason) =>
     """
     The connection could not be opened for `reason'`.
     """
-    reason = reason'
+    _reason = reason'
+
+  fun reason(): ConnectionFailureReason =>
+    """
+    Why the connection could not be opened.
+    """
+    _reason
 
   fun message(): String =>
     """
-    A description of `reason`, such as "Connection timed out".
+    A description of `reason()`, such as "Connection timed out".
     """
-    _ConnectionFailureMessage(reason)
+    _ConnectionFailureMessage(_reason)
 
 class val InvalidURL
   """
@@ -128,31 +134,43 @@ class val UnexpectedStatus
   change that did happen, so retrying a request that changes something can
   repeat the change.
   """
-  let status: U16
-  let response_body: String
+  let _status: U16
+  let _response_body: String
 
   new val create(status': U16, response_body': String) =>
     """
     The response had status `status'` and body `response_body'`.
     """
-    status = status'
-    response_body = response_body'
+    _status = status'
+    _response_body = response_body'
+
+  fun status(): U16 =>
+    """
+    The response's HTTP status.
+    """
+    _status
+
+  fun response_body(): String =>
+    """
+    The body of the response. It can include the caller's IP address.
+    """
+    _response_body
 
   fun message(): String =>
     """
     Returns "Unexpected HTTP status " followed by the status, such as
-    "Unexpected HTTP status 404". The response body is in `response_body`,
+    "Unexpected HTTP status 404". The response body is in `response_body()`,
     not in the message.
     """
-    "Unexpected HTTP status " + status.string()
+    "Unexpected HTTP status " + _status.string()
 
 class val RateLimited
   """
   GitHub refused the request because the caller exceeded a rate limit.
   GitHub's documentation asks clients to wait before retrying and warns that
   requests made while rate limited can get an integration banned. It does not
-  say whether a refused request was carried out. `status` is 403 or 429, and
-  `response_body` holds the body, which can include the caller's IP address.
+  say whether a refused request was carried out. `status()` is 403 or 429,
+  and `response_body()` returns the body.
 
   A 403 or 429 is a rate limit when it has a `retry-after` header or when
   GitHub's error message says "rate limit"; any other 403 or 429 is an
@@ -160,18 +178,18 @@ class val RateLimited
   primary and secondary rate limits. If that wording changes, a rate limit
   without `retry-after` arrives as an `UnexpectedStatus`.
 
-  `retry_at` is when GitHub says the caller can retry, in UTC epoch seconds.
+  `retry_at()` is when GitHub says the caller can retry, in UTC epoch seconds.
   When `retry-after` is a number of seconds, the requester adds those seconds
   to the time the response arrived. Otherwise, when the response says no
-  requests are left in the window, `retry_at` is the `x-ratelimit-reset`
-  time. Otherwise GitHub gave no time, `retry_at` is `None`, and GitHub asks
+  requests are left in the window, `retry_at()` is the `x-ratelimit-reset`
+  time. Otherwise GitHub gave no time, `retry_at()` is `None`, and GitHub asks
   clients to wait at least a minute and back off further if the limit
   persists. A reset time comes from GitHub's clock and can already be in the
   past; treat a past time as no wait.
   """
-  let status: U16
-  let response_body: String
-  let retry_at: (I64 | None)
+  let _status: U16
+  let _response_body: String
+  let _retry_at: (I64 | None)
 
   new val create(
     status': U16,
@@ -183,9 +201,28 @@ class val RateLimited
     which says the caller can retry at `retry_at'`, in UTC epoch seconds, or
     gives no time when `retry_at'` is `None`.
     """
-    status = status'
-    response_body = response_body'
-    retry_at = retry_at'
+    _status = status'
+    _response_body = response_body'
+    _retry_at = retry_at'
+
+  fun status(): U16 =>
+    """
+    The response's HTTP status: 403 or 429.
+    """
+    _status
+
+  fun response_body(): String =>
+    """
+    The body of the response. It can include the caller's IP address.
+    """
+    _response_body
+
+  fun retry_at(): (I64 | None) =>
+    """
+    When GitHub says the caller can retry, in UTC epoch seconds, or `None`
+    when GitHub gave no time.
+    """
+    _retry_at
 
   fun message(): String =>
     """
@@ -193,7 +230,7 @@ class val RateLimited
     to retry, for example "Rate limited by GitHub; retry at 2026-12-05
     01:00:00 UTC". The response body is not part of the message.
     """
-    match retry_at
+    match _retry_at
     | let t: I64 if (t >= 0) and (t < 253402300800) =>
       try
         "Rate limited by GitHub; retry at " +
@@ -215,7 +252,7 @@ class val RedirectRefused
   used up its redirects. GitHub answered with a redirect, so it did not act on
   the request, and retrying it fails the same way.
   """
-  let status: U16
+  let _status: U16
   let _message: String
 
   new val create(status': U16, message': String) =>
@@ -223,8 +260,14 @@ class val RedirectRefused
     The requester refused a redirect with status `status'`; `message'` says
     why.
     """
-    status = status'
+    _status = status'
     _message = message'
+
+  fun status(): U16 =>
+    """
+    The redirect's HTTP status.
+    """
+    _status
 
   fun message(): String =>
     """
