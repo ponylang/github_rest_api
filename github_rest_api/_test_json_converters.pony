@@ -538,21 +538,7 @@ class \nodoc\ _TestAssetJSONConverterMissingField is UnitTest
     "asset-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) =>
-    let base =
-      JSONObject
-        .update("id", I64(42))
-        .update("node_id", "nid_test")
-        .update("name", "name_test")
-        .update("label", "lbl_test")
-        .update("uploader", _TestUserJSON("test"))
-        .update("content_type", "ct_test")
-        .update("state", "st_test")
-        .update("size", I64(100))
-        .update("download_count", I64(50))
-        .update("created_at", "ca_test")
-        .update("updated_at", "ua_test")
-        .update("url", "url_test")
-        .update("browser_download_url", "bd_test")
+    let base = _TestAssetJSON("test")
     let required: Array[String] val =
       [ "id"; "node_id"; "name"; "label"; "uploader"; "content_type"; "state"
         "size"; "download_count"; "created_at"; "updated_at"; "url"
@@ -1816,3 +1802,379 @@ class \nodoc\ _TestJSONTypeStringI64Property
           value.string(),
           req.JSONTypeString(json("k")))
       })?
+
+primitive \nodoc\ _TestAssetJSON
+  """
+  Builds a valid Asset JSON object for testing converters that nest an Asset.
+  """
+  fun apply(b: String val): JSONObject =>
+    JSONObject
+      .update("id", I64(7))
+      .update("node_id", "anid_" + b)
+      .update("name", "aname_" + b)
+      .update("label", "alabel_" + b)
+      .update("uploader", _TestUserJSON(b))
+      .update("content_type", "act_" + b)
+      .update("state", "astate_" + b)
+      .update("size", I64(10))
+      .update("download_count", I64(3))
+      .update("created_at", "aca_" + b)
+      .update("updated_at", "aua_" + b)
+      .update("url", "aurl_" + b)
+      .update("browser_download_url", "abd_" + b)
+
+primitive \nodoc\ _TestIssueCommentObjectJSON
+  """
+  Builds a valid issue comment JSON object whose field values end in `b`.
+  """
+  fun apply(b: String val): JSONObject =>
+    JSONObject
+      .update("body", "body_" + b)
+      .update("url", "url_" + b)
+      .update("html_url", "html_" + b)
+      .update("issue_url", "issue_" + b)
+
+primitive \nodoc\ _TestPullRequestBaseJSON
+  """
+  Builds a valid pull request base JSON object whose string field values end
+  in `b`.
+  """
+  fun apply(b: String val): JSONObject =>
+    JSONObject
+      .update("label", "plabel_" + b)
+      .update("ref", "pref_" + b)
+      .update("sha", "psha_" + b)
+      .update("user", _TestUserJSON(b))
+      .update("repo", _TestRepositoryJSON(b))
+
+primitive \nodoc\ _TestPullRequestJSON
+  """
+  Builds a valid pull request JSON object whose string field values end in `b`.
+  """
+  fun apply(b: String val): JSONObject =>
+    JSONObject
+      .update("number", I64(12))
+      .update("title", "ptitle_" + b)
+      .update("body", "pbody_" + b)
+      .update("state", "pstate_" + b)
+      .update("labels", JSONArray.push(_TestLabelJSON(b)))
+      .update("base", _TestPullRequestBaseJSON(b))
+      .update("url", "purl_" + b)
+      .update("html_url", "phtml_" + b)
+      .update("comments_url", "pcomments_" + b)
+
+primitive \nodoc\ _TestReleaseJSON
+  """
+  Builds a valid release JSON object whose string field values end in `b`.
+  """
+  fun apply(b: String val): JSONObject =>
+    JSONObject
+      .update("id", I64(5))
+      .update("node_id", "rnid_" + b)
+      .update("author", _TestUserJSON(b))
+      .update("tag_name", "rtag_" + b)
+      .update("target_commitish", "rtarget_" + b)
+      .update("name", "rname_" + b)
+      .update("body", "rbody_" + b)
+      .update("draft", true)
+      .update("prerelease", false)
+      .update("created_at", "rca_" + b)
+      .update("published_at", "rpa_" + b)
+      .update("assets", JSONArray.push(_TestAssetJSON(b)))
+      .update("url", "rurl_" + b)
+      .update("assets_url", "rassets_" + b)
+      .update("upload_url", "rupload_" + b)
+      .update("html_url", "rhtml_" + b)
+      .update("tarball_url", "rtar_" + b)
+      .update("zipball_url", "rzip_" + b)
+
+class \nodoc\ _TestUserJSONConverterPreservesValues is UnitTest
+  fun name(): String => "user-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    h.for_all2[String, Bool](
+      recover val Generators.ascii_printable(1, 20) end,
+      recover val Generators.bool() end)(
+      {(base, site_admin, h)(creds) =>
+        let b: String val = base.clone()
+        let obj =
+          _TestUserJSON(b)
+            .update("id", I64(77))
+            .update("type", "type_" + b)
+            .update("site_admin", site_admin)
+        try
+          let user = UserJSONConverter(JSONNav(obj), creds)?
+          h.assert_eq[String]("login_" + b, user.login)
+          h.assert_eq[I64](77, user.id)
+          h.assert_eq[String]("unode_" + b, user.node_id)
+          h.assert_eq[String]("avatar_" + b, user.avatar_url)
+          h.assert_eq[String]("gravatar_" + b, user.gravatar_id)
+          h.assert_eq[String]("uurl_" + b, user.url)
+          h.assert_eq[String]("uhurl_" + b, user.html_url)
+          h.assert_eq[String]("furl_" + b, user.followers_url)
+          h.assert_eq[String]("fourl_" + b, user.following_url)
+          h.assert_eq[String]("gurl_" + b, user.gists_url)
+          h.assert_eq[String]("surl_" + b, user.starred_url)
+          h.assert_eq[String]("suburl_" + b, user.subscriptions_url)
+          h.assert_eq[String]("ourl_" + b, user.organizations_url)
+          h.assert_eq[String]("rurl_" + b, user.repos_url)
+          h.assert_eq[String]("eurl_" + b, user.events_url)
+          h.assert_eq[String]("reurl_" + b, user.received_events_url)
+          h.assert_eq[String]("type_" + b, user.user_type)
+          h.assert_eq[Bool](site_admin, user.site_admin)
+        else
+          h.fail("converter raised an error")
+        end
+      })?
+
+class \nodoc\ _TestUserJSONConverterMissingField is UnitTest
+  fun name(): String => "user-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let required: Array[String] val =
+      [ "login"; "id"; "node_id"; "avatar_url"; "gravatar_id"; "url"
+        "html_url"; "followers_url"; "following_url"; "gists_url"
+        "starred_url"; "subscriptions_url"; "organizations_url"; "repos_url"
+        "events_url"; "received_events_url"; "type"; "site_admin" ]
+    _TestRequiredFields(h, UserJSONConverter, _TestUserJSON("test"), required)
+
+class \nodoc\ _TestReleaseJSONConverterPreservesValues is UnitTest
+  fun name(): String => "release-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    h.for_all[String](
+      recover val Generators.ascii_printable(1, 20) end)(
+      {(base, h)(creds) =>
+        let b: String val = base.clone()
+        try
+          let release =
+            ReleaseJSONConverter(JSONNav(_TestReleaseJSON(b)), creds)?
+          h.assert_eq[I64](5, release.id)
+          h.assert_eq[String]("rnid_" + b, release.node_id)
+          h.assert_eq[String]("login_" + b, release.author.login)
+          h.assert_eq[String]("rtag_" + b, release.tag_name)
+          h.assert_eq[String]("rtarget_" + b, release.target_commitish)
+          h.assert_eq[String]("rname_" + b, release.name)
+          h.assert_eq[String]("rbody_" + b, release.body)
+          h.assert_eq[Bool](true, release.draft)
+          h.assert_eq[Bool](false, release.prerelease)
+          h.assert_eq[String]("rca_" + b, release.created_at)
+          h.assert_eq[String]("rpa_" + b, release.published_at)
+          h.assert_eq[USize](1, release.assets.size())
+          h.assert_eq[String]("aname_" + b, release.assets(0)?.name)
+          h.assert_eq[String]("rurl_" + b, release.url)
+          h.assert_eq[String]("rassets_" + b, release.assets_url)
+          h.assert_eq[String]("rupload_" + b, release.upload_url)
+          h.assert_eq[String]("rhtml_" + b, release.html_url)
+          h.assert_eq[String]("rtar_" + b, release.tarball_url)
+          h.assert_eq[String]("rzip_" + b, release.zipball_url)
+        else
+          h.fail("converter raised an error")
+        end
+      })?
+
+class \nodoc\ _TestReleaseJSONConverterMissingField is UnitTest
+  fun name(): String => "release-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let required: Array[String] val =
+      [ "id"; "node_id"; "author"; "tag_name"; "target_commitish"; "name"
+        "body"; "draft"; "prerelease"; "created_at"; "published_at"; "assets"
+        "url"; "assets_url"; "upload_url"; "html_url"; "tarball_url"
+        "zipball_url" ]
+    _TestRequiredFields(
+      h, ReleaseJSONConverter, _TestReleaseJSON("test"), required)
+
+class \nodoc\ _TestPullRequestJSONConverterPreservesValues is UnitTest
+  fun name(): String => "pull-request-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    h.for_all2[String, Bool](
+      recover val Generators.ascii_printable(1, 20) end,
+      recover val Generators.bool() end)(
+      {(base, body_is_null, h)(creds) =>
+        let b: String val = base.clone()
+        let obj =
+          if body_is_null then
+            _TestPullRequestJSON(b).update("body", None)
+          else
+            _TestPullRequestJSON(b)
+          end
+        try
+          let pr = PullRequestJSONConverter(JSONNav(obj), creds)?
+          h.assert_eq[I64](12, pr.number)
+          h.assert_eq[String]("ptitle_" + b, pr.title)
+          match \exhaustive\ pr.body
+          | let s: String =>
+            if body_is_null then h.fail("body should be None") end
+            h.assert_eq[String]("pbody_" + b, s)
+          | None =>
+            if not body_is_null then h.fail("body should be a String") end
+          end
+          h.assert_eq[String]("pstate_" + b, pr.state)
+          h.assert_eq[USize](1, pr.labels.size())
+          h.assert_eq[String]("lname_" + b, pr.labels(0)?.name)
+          h.assert_eq[String]("plabel_" + b, pr.base.label)
+          h.assert_eq[String]("purl_" + b, pr.url)
+          h.assert_eq[String]("phtml_" + b, pr.html_url)
+          h.assert_eq[String]("purl_" + b + "/files", pr.files_url)
+          h.assert_eq[String]("pcomments_" + b, pr.comments_url)
+        else
+          h.fail("converter raised an error")
+        end
+      })?
+
+class \nodoc\ _TestPullRequestJSONConverterMissingField is UnitTest
+  fun name(): String => "pull-request-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let required: Array[String] val =
+      [ "number"; "title"; "body"; "state"; "labels"; "base"; "url"
+        "html_url"; "comments_url" ]
+    _TestRequiredFields(
+      h, PullRequestJSONConverter, _TestPullRequestJSON("test"), required)
+
+class \nodoc\ _TestPullRequestBaseJSONConverterPreservesValues is UnitTest
+  fun name(): String => "pull-request-base-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    h.for_all[String](
+      recover val Generators.ascii_printable(1, 20) end)(
+      {(base, h)(creds) =>
+        let b: String val = base.clone()
+        try
+          let prb =
+            PullRequestBaseJSONConverter(
+              JSONNav(_TestPullRequestBaseJSON(b)), creds)?
+          h.assert_eq[String]("plabel_" + b, prb.label)
+          h.assert_eq[String]("pref_" + b, prb.reference)
+          h.assert_eq[String]("psha_" + b, prb.sha)
+          h.assert_eq[String]("login_" + b, prb.user.login)
+          h.assert_eq[String]("rfull_" + b, prb.repo.full_name)
+        else
+          h.fail("converter raised an error")
+        end
+      })?
+
+class \nodoc\ _TestPullRequestBaseJSONConverterMissingField is UnitTest
+  fun name(): String => "pull-request-base-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let required: Array[String] val = ["label"; "ref"; "sha"; "user"; "repo"]
+    _TestRequiredFields(
+      h,
+      PullRequestBaseJSONConverter,
+      _TestPullRequestBaseJSON("test"),
+      required)
+
+class \nodoc\ _TestIssueCommentJSONConverterPreservesValues is UnitTest
+  fun name(): String => "issue-comment-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    h.for_all[String](
+      recover val Generators.ascii_printable(1, 20) end)(
+      {(base, h)(creds) =>
+        let b: String val = base.clone()
+        try
+          let comment =
+            IssueCommentJSONConverter(
+              JSONNav(_TestIssueCommentObjectJSON(b)), creds)?
+          h.assert_eq[String]("body_" + b, comment.body)
+          h.assert_eq[String]("url_" + b, comment.url)
+          h.assert_eq[String]("html_" + b, comment.html_url)
+          h.assert_eq[String]("issue_" + b, comment.issue_url)
+        else
+          h.fail("converter raised an error")
+        end
+      })?
+
+class \nodoc\ _TestIssueCommentJSONConverterMissingField is UnitTest
+  fun name(): String => "issue-comment-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let required: Array[String] val =
+      ["body"; "url"; "html_url"; "issue_url"]
+    _TestRequiredFields(
+      h,
+      IssueCommentJSONConverter,
+      _TestIssueCommentObjectJSON("test"),
+      required)
+
+class \nodoc\ _TestGistCommentJSONConverterPreservesValues is UnitTest
+  fun name(): String => "gist-comment-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    h.for_all[String](
+      recover val Generators.ascii_printable(1, 20) end)(
+      {(base, h)(creds) =>
+        let b: String val = base.clone()
+        let obj = _TestGistCommentJSON(b)
+        try
+          let comment = GistCommentJSONConverter(JSONNav(obj), creds)?
+          h.assert_eq[I64](31, comment.id)
+          h.assert_eq[String]("cnid_" + b, comment.node_id)
+          h.assert_eq[String]("curl_" + b, comment.url)
+          h.assert_eq[String]("cbody_" + b, comment.body)
+          match \exhaustive\ comment.user
+          | let u: User => h.assert_eq[String]("login_" + b, u.login)
+          | None => h.fail("user should be a User")
+          end
+          h.assert_eq[String]("cassoc_" + b, comment.author_association)
+          h.assert_eq[String]("cca_" + b, comment.created_at)
+          h.assert_eq[String]("cua_" + b, comment.updated_at)
+        else
+          h.fail("converter raised an error")
+        end
+      })?
+
+class \nodoc\ _TestGistCommentJSONConverterMissingField is UnitTest
+  fun name(): String => "gist-comment-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let required: Array[String] val =
+      [ "id"; "node_id"; "url"; "body"; "author_association"; "created_at"
+        "updated_at" ]
+    _TestRequiredFields(
+      h, GistCommentJSONConverter, _TestGistCommentJSON(), required)
+
+class \nodoc\ _TestGistCommitJSONConverterPreservesValues is UnitTest
+  fun name(): String => "gist-commit-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    h.for_all[String](
+      recover val Generators.ascii_printable(1, 20) end)(
+      {(base, h)(creds) =>
+        let b: String val = base.clone()
+        let obj = _TestGistCommitJSON(b)
+        try
+          let commit = GistCommitJSONConverter(JSONNav(obj), creds)?
+          h.assert_eq[String]("gversion_" + b, commit.version)
+          h.assert_eq[String]("gurl_" + b, commit.url)
+          h.assert_eq[String]("gcommitted_" + b, commit.committed_at)
+          h.assert_eq[I64](4, commit.change_status.additions)
+          h.assert_eq[I64](2, commit.change_status.deletions)
+          h.assert_eq[I64](6, commit.change_status.total)
+          match \exhaustive\ commit.user
+          | let u: User => h.assert_eq[String]("login_" + b, u.login)
+          | None => h.fail("user should be a User")
+          end
+        else
+          h.fail("converter raised an error")
+        end
+      })?
+
+class \nodoc\ _TestGistCommitJSONConverterMissingField is UnitTest
+  fun name(): String => "gist-commit-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let required: Array[String] val =
+      ["version"; "url"; "committed_at"; "change_status"]
+    _TestRequiredFields(
+      h, GistCommitJSONConverter, _TestGistCommitJSON(), required)

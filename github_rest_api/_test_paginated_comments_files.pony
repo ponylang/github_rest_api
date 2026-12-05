@@ -164,11 +164,4 @@ primitive \nodoc\ _TestIssueCommentJSON
   A JSON array holding one issue comment whose field values end in `b`.
   """
   fun apply(b: String): String =>
-    JSONArray
-      .push(
-        JSONObject
-          .update("body", "body_" + b)
-          .update("url", "url_" + b)
-          .update("html_url", "html_" + b)
-          .update("issue_url", "issue_" + b))
-      .print()
+    JSONArray.push(_TestIssueCommentObjectJSON(b)).print()

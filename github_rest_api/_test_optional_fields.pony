@@ -28,30 +28,36 @@ primitive \nodoc\ _TestRejectsMalformed
     end
 
 primitive \nodoc\ _TestGistCommentJSON
-  fun apply(): JSONObject =>
+  """
+  Builds a valid gist comment JSON object whose field values end in `b`.
+  """
+  fun apply(b: String val = "test"): JSONObject =>
     JSONObject
-      .update("id", I64(1))
-      .update("node_id", "nid")
-      .update("url", "url")
-      .update("body", "body")
-      .update("user", _TestUserJSON("test"))
-      .update("author_association", "OWNER")
-      .update("created_at", "ca")
-      .update("updated_at", "ua")
+      .update("id", I64(31))
+      .update("node_id", "cnid_" + b)
+      .update("url", "curl_" + b)
+      .update("body", "cbody_" + b)
+      .update("user", _TestUserJSON(b))
+      .update("author_association", "cassoc_" + b)
+      .update("created_at", "cca_" + b)
+      .update("updated_at", "cua_" + b)
 
 primitive \nodoc\ _TestGistCommitJSON
-  fun apply(): JSONObject =>
+  """
+  Builds a valid gist commit JSON object whose field values end in `b`.
+  """
+  fun apply(b: String val = "test"): JSONObject =>
     JSONObject
-      .update("version", "v1")
-      .update("url", "url")
-      .update("committed_at", "ca")
+      .update("version", "gversion_" + b)
+      .update("url", "gurl_" + b)
+      .update("committed_at", "gcommitted_" + b)
       .update(
         "change_status",
         JSONObject
-          .update("additions", I64(1))
-          .update("deletions", I64(0))
-          .update("total", I64(1)))
-      .update("user", _TestUserJSON("test"))
+          .update("additions", I64(4))
+          .update("deletions", I64(2))
+          .update("total", I64(6)))
+      .update("user", _TestUserJSON(b))
 
 class \nodoc\ _TestGistJSONConverterMalformedOptionalFields is UnitTest
   fun name(): String => "gist-json-converter/malformed-optional-fields"
