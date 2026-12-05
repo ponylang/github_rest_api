@@ -1,4 +1,5 @@
 build/*
+examples/*/build/
 TAGS
 tags
 _corral/*
