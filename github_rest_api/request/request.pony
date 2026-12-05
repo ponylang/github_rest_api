@@ -26,10 +26,14 @@ If a connection does not finish the TCP connect and the TLS handshake within
 30 seconds, the request actor reports a `ConnectionFailed` error whose
 `reason()` is `ConnectionFailedTimeout`. The DNS lookup is not part of the 30
 seconds. Each redirect hop gets its own 30 seconds. If the connect timer cannot
-be started, `reason()` is `ConnectionFailedTimerError`. Once the connection
-is ready, only the 60-second idle timeout applies: a server that sends data at
-least once every 60 seconds is not timed out, and an idle timeout after the
-request is sent gives `ConnectionClosedEarly`.
+be started, `reason()` is `ConnectionFailedTimerError`.
+
+A request must complete within 60 seconds of starting. The time spent on the DNS
+lookup, the TCP connect, the TLS handshake, every redirect hop, and the response
+all counts, so a server that keeps sending a little data cannot hold a request
+open. When the 60 seconds run out, the request actor reports
+`RequestTimedOut`. A DNS lookup that hangs delays the failure until the lookup
+returns; a lookup that then fails gives `ConnectionFailed`.
 
 Every failure reaches the caller as a `RequestError`, a union with one type for
 each kind of failure. Match on the kind to decide what to do. A request that

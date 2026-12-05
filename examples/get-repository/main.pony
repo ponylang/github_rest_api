@@ -81,6 +81,8 @@ primitive PrintRepository
       out.print(repo.html_url)
     | let e: ConnectionFailed if e.reason() is ConnectionFailedTimeout =>
       out.print("The connection timed out. Retrying is safe.")
+    | RequestTimedOut =>
+      out.print("GitHub took too long. Retrying is safe for a GET.")
     | let e: UnexpectedStatus if e.status() == 404 =>
       out.print("No such repository, or no access to it.")
     | let e: RateLimited =>

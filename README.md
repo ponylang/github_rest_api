@@ -44,6 +44,8 @@ primitive PrintRepository
       out.print(repo.full_name)
     | let err: ConnectionFailed if err.reason() is ConnectionFailedTimeout =>
       out.print("timed out; try again")
+    | RequestTimedOut =>
+      out.print("GitHub took too long; try again")
     | let err: UnexpectedStatus if err.status() == 404 =>
       out.print("no such repository, or no access to it")
     | let err: RateLimited =>

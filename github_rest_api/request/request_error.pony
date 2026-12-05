@@ -6,6 +6,7 @@ type RequestError is
   | InvalidURL
   | RequestNotSent
   | ConnectionClosedEarly
+  | RequestTimedOut
   | InvalidHTTPResponse
   | UnexpectedStatus
   | RateLimited
@@ -99,15 +100,27 @@ primitive ConnectionClosedEarly
   The connection closed after the request was handed to it and before the
   response was complete. The request may have been only partly written, or
   GitHub may have acted on it, so retrying a request that changes something,
-  such as a POST, can repeat the change. The idle timeout, which closes a
-  connection that receives nothing for 60 seconds after the request is sent,
-  also gives this kind.
+  such as a POST, can repeat the change.
   """
   fun message(): String =>
     """
     Returns "Connection closed before response completed".
     """
     "Connection closed before response completed"
+
+primitive RequestTimedOut
+  """
+  The request did not complete within 60 seconds of starting. The time spent
+  on the DNS lookup, the TCP connect, the TLS handshake, every redirect hop,
+  and the response all counts toward the 60 seconds. The request may have
+  been sent, and GitHub may have acted on it, so retrying a request that
+  changes something, such as a POST, can repeat the change.
+  """
+  fun message(): String =>
+    """
+    Returns "Request did not complete within 60 seconds".
+    """
+    "Request did not complete within 60 seconds"
 
 primitive InvalidHTTPResponse
   """

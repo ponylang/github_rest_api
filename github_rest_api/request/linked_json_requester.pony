@@ -4,7 +4,7 @@ use "net"
 use "time"
 
 actor LinkedJSONRequester
-  is http_client.HTTPClientConnectionActor
+  is (http_client.HTTPClientConnectionActor & _DeadlineTarget)
   """
   Issues an HTTP GET request and delivers the JSON response and the `Link`
   header to a `LinkedResultReceiver`. Follows up to 5 same-origin 301, 302,
@@ -21,6 +21,8 @@ actor LinkedJSONRequester
   let _receiver: LinkedResultReceiver
   let _remaining_redirects: USize
   var _request_path: String = ""
+  let _deadline: U64
+  let _timers: Timers = Timers
   var _done: Bool = false
   var _sent: Bool = false
   var _origin: http_client.Origin = http_client.Origin(true, "", "443")
@@ -39,29 +41,54 @@ actor LinkedJSONRequester
     _creds = creds
     _receiver = receiver
     _remaining_redirects = _MaxRedirects()
+    _deadline = _RequestDeadline.from_now()
     _connect(url)
 
   new _redirect(
     creds: Credentials,
     url: String,
     receiver: LinkedResultReceiver,
-    remaining_redirects: USize)
+    remaining_redirects: USize,
+    deadline: U64)
   =>
     _creds = creds
     _receiver = receiver
     _remaining_redirects = remaining_redirects
+    _deadline = deadline
     _connect(url)
 
   fun ref _connect(url: String) =>
+    if _RequestDeadline.remaining(_deadline, Time.nanos()) is None then
+      _finish()
+      _receiver.failure(RequestTimedOut)
+      return
+    end
     match \exhaustive\ _OpenConnection(_creds, url, this)
     | let conn: _OpenedConnection =>
       _http = conn.http
       _request_path = conn.request_path
       _origin = conn.origin
+      _start_deadline()
     | let err: _InvalidRequestURL =>
-      _done = true
+      _finish()
       _fail(err.message)
     end
+
+  fun ref _start_deadline() =>
+    match \exhaustive\ _RequestDeadline.remaining(_deadline, Time.nanos())
+    | let left: U64 => _timers(Timer(_DeadlineNotify(this), left))
+    | None => _deadline_reached()
+    end
+
+  be _deadline_reached() =>
+    if _done then return end
+    _finish()
+    _http.close()
+    _receiver.failure(RequestTimedOut)
+
+  fun ref _finish() =>
+    _done = true
+    _timers.dispose()
 
   fun ref _http_client_connection()
     : http_client.HTTPClientConnection
@@ -88,12 +115,12 @@ actor LinkedJSONRequester
       _sent = true
     | http_client.ConnectionClosed =>
       if not _done then
-        _done = true
+        _finish()
         _receiver.failure(RequestNotSent)
       end
     | http_client.ResponsePending =>
       if not _done then
-        _done = true
+        _finish()
         _http.close()
         _receiver.failure(RequestNotSent)
       end
@@ -117,13 +144,14 @@ actor LinkedJSONRequester
     if _ShouldFollowRedirect(http_client.GET, _status) then
       match response.headers.get("location")
       | let loc: String =>
-        _done = true
+        _finish()
         _http.close()
         match \exhaustive\ _ResolveRedirect(
           _origin, _request_path, loc, _remaining_redirects)
         | let next: _FollowRedirect =>
           LinkedJSONRequester._redirect(
-            _creds, next.url, _receiver, next.remaining)
+            _creds, next.url, _receiver, next.remaining,
+            _deadline)
         | let refused: _RedirectDenied =>
           _receiver.failure(RedirectRefused(_status, refused.message))
         end
@@ -140,7 +168,7 @@ actor LinkedJSONRequester
 
   fun ref on_response_complete() =>
     if _done then return end
-    _done = true
+    _finish()
     _http.close()
     try
       let response = _collector.build()?
@@ -162,23 +190,19 @@ actor LinkedJSONRequester
 
   fun ref on_connection_failure(reason: ConnectionFailureReason) =>
     if _done then return end
-    _done = true
+    _finish()
     _receiver.failure(ConnectionFailed(reason))
 
   fun ref on_parse_error(err: http_client.ParseError) =>
     if _done then return end
-    _done = true
+    _finish()
     _http.close()
     _receiver.failure(InvalidHTTPResponse)
 
   fun ref on_closed() =>
     if _done then return end
-    _done = true
-    if _sent then
-      _receiver.failure(ConnectionClosedEarly)
-    else
-      _receiver.failure(RequestNotSent)
-    end
+    _finish()
+    _receiver.failure(_ClosedFailure(_deadline, Time.nanos(), _sent))
 
   be _fail(message: String) =>
     _receiver.failure(InvalidURL(message))
