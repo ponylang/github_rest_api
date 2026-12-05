@@ -22,7 +22,7 @@ class \nodoc\ _TestDeletedResultReceiverSuccess is UnitTest
         | let e: req.RequestError =>
           h.fail(
             "Expected Deleted, got RequestError: " +
-              e.message)
+              e.message())
           h.complete(false)
         end
       })
@@ -43,15 +43,12 @@ class \nodoc\ _TestDeletedResultReceiverFailure is UnitTest
             "Expected RequestError, got Deleted")
           h.complete(false)
         | let e: req.RequestError =>
-          h.assert_eq[U16](404, e.status)
-          h.assert_eq[String](
-            "not found", e.response_body)
-          h.assert_eq[String]("msg", e.message)
+          _TestAssertRequestError(h, req.UnexpectedStatus(404, "not found"), e)
           h.complete(true)
         end
       })
     let receiver = req.DeletedResultReceiver(p)
-    receiver.failure(404, "not found", "msg")
+    receiver.failure(req.UnexpectedStatus(404, "not found"))
 
 class \nodoc\ _TestBoolResultReceiverSuccessTrue is UnitTest
   fun name(): String =>
@@ -69,7 +66,7 @@ class \nodoc\ _TestBoolResultReceiverSuccessTrue is UnitTest
         | let e: req.RequestError =>
           h.fail(
             "Expected Bool, got RequestError: " +
-              e.message)
+              e.message())
           h.complete(false)
         end
       })
@@ -92,7 +89,7 @@ class \nodoc\ _TestBoolResultReceiverSuccessFalse is UnitTest
         | let e: req.RequestError =>
           h.fail(
             "Expected Bool, got RequestError: " +
-              e.message)
+              e.message())
           h.complete(false)
         end
       })
@@ -114,17 +111,13 @@ class \nodoc\ _TestBoolResultReceiverFailure is UnitTest
             "Expected RequestError, got Bool")
           h.complete(false)
         | let e: req.RequestError =>
-          h.assert_eq[U16](422, e.status)
-          h.assert_eq[String](
-            "unprocessable", e.response_body)
-          h.assert_eq[String](
-            "validation failed", e.message)
+          _TestAssertRequestError(
+            h, req.UnexpectedStatus(422, "unprocessable"), e)
           h.complete(true)
         end
       })
     let receiver = req.BoolResultReceiver(p)
-    receiver.failure(
-      422, "unprocessable", "validation failed")
+    receiver.failure(req.UnexpectedStatus(422, "unprocessable"))
 
 class \nodoc\ _TestResultReceiverSuccess is UnitTest
   fun name(): String =>
@@ -142,7 +135,7 @@ class \nodoc\ _TestResultReceiverSuccess is UnitTest
         | let e: req.RequestError =>
           h.fail(
             "Expected String, got RequestError: " +
-              e.message)
+              e.message())
           h.complete(false)
         end
       })
@@ -170,13 +163,9 @@ class \nodoc\ _TestResultReceiverConverterError is UnitTest
             "Expected RequestError, got String")
           h.complete(false)
         | let e: req.RequestError =>
-          h.assert_eq[U16](0, e.status)
-          h.assert_eq[String]("", e.response_body)
-          h.assert_eq[String](
-            "Unable to convert json response", e.message)
-          h.assert_false(
-            e.message.contains("private-body"),
-            "message copies the response: " + e.message)
+          h.assert_true(e is req.ConversionFailed)
+          // The fixed text keeps the response body out of the message.
+          h.assert_eq[String]("Unable to convert json response", e.message())
           h.complete(true)
         end
       })
@@ -204,11 +193,8 @@ class \nodoc\ _TestResultReceiverFailure is UnitTest
             "Expected RequestError, got String")
           h.complete(false)
         | let e: req.RequestError =>
-          h.assert_eq[U16](500, e.status)
-          h.assert_eq[String](
-            "server error", e.response_body)
-          h.assert_eq[String](
-            "internal", e.message)
+          _TestAssertRequestError(
+            h, req.UnexpectedStatus(500, "server error"), e)
           h.complete(true)
         end
       })
@@ -218,8 +204,7 @@ class \nodoc\ _TestResultReceiverFailure is UnitTest
     let receiver =
       req.ResultReceiver[String](
         creds, p, _TestStringConverter)
-    receiver.failure(
-      500, "server error", "internal")
+    receiver.failure(req.UnexpectedStatus(500, "server error"))
 
 class \nodoc\ _TestPaginatedResultReceiverSuccess is UnitTest
   fun name(): String =>
@@ -249,7 +234,7 @@ class \nodoc\ _TestPaginatedResultReceiverSuccess is UnitTest
         | let e: req.RequestError =>
           h.fail(
             "Expected PaginatedList, " +
-              "got RequestError: " + e.message)
+              "got RequestError: " + e.message())
           h.complete(false)
         end
       })
@@ -286,13 +271,9 @@ class \nodoc\ _TestPaginatedResultReceiverConverterError is UnitTest
               "got PaginatedList")
           h.complete(false)
         | let e: req.RequestError =>
-          h.assert_eq[U16](0, e.status)
-          h.assert_eq[String]("", e.response_body)
-          h.assert_eq[String](
-            "Unable to convert json response", e.message)
-          h.assert_false(
-            e.message.contains("private-body"),
-            "message copies the response: " + e.message)
+          h.assert_true(e is req.ConversionFailed)
+          // The fixed text keeps the response body out of the message.
+          h.assert_eq[String]("Unable to convert json response", e.message())
           h.complete(true)
         end
       })
@@ -330,13 +311,9 @@ class \nodoc\ _TestPaginatedResultReceiverNotAnArray is UnitTest
               "got PaginatedList")
           h.complete(false)
         | let e: req.RequestError =>
-          h.assert_eq[U16](0, e.status)
-          h.assert_eq[String]("", e.response_body)
-          h.assert_eq[String](
-            "Unable to convert json response", e.message)
-          h.assert_false(
-            e.message.contains("private-body"),
-            "message copies the response: " + e.message)
+          h.assert_true(e is req.ConversionFailed)
+          // The fixed text keeps the response body out of the message.
+          h.assert_eq[String]("Unable to convert json response", e.message())
           h.complete(true)
         end
       })
@@ -372,11 +349,7 @@ class \nodoc\ _TestPaginatedResultReceiverFailure is UnitTest
               "got PaginatedList")
           h.complete(false)
         | let e: req.RequestError =>
-          h.assert_eq[U16](403, e.status)
-          h.assert_eq[String](
-            "forbidden", e.response_body)
-          h.assert_eq[String](
-            "auth failed", e.message)
+          _TestAssertRequestError(h, req.UnexpectedStatus(403, "forbidden"), e)
           h.complete(true)
         end
       })
@@ -388,8 +361,7 @@ class \nodoc\ _TestPaginatedResultReceiverFailure is UnitTest
     let receiver =
       PaginatedResultReceiver[String](
         creds, p, converter)
-    receiver.failure(
-      403, "forbidden", "auth failed")
+    receiver.failure(req.UnexpectedStatus(403, "forbidden"))
 
 class \nodoc\ _TestSearchResultReceiverSuccess is UnitTest
   fun name(): String =>
@@ -420,7 +392,7 @@ class \nodoc\ _TestSearchResultReceiverSuccess is UnitTest
         | let e: req.RequestError =>
           h.fail(
             "Expected SearchResults, " +
-              "got RequestError: " + e.message)
+              "got RequestError: " + e.message())
           h.complete(false)
         end
       })
@@ -461,13 +433,9 @@ class \nodoc\ _TestSearchResultReceiverConverterError is UnitTest
               "got SearchResults")
           h.complete(false)
         | let e: req.RequestError =>
-          h.assert_eq[U16](0, e.status)
-          h.assert_eq[String]("", e.response_body)
-          h.assert_eq[String](
-            "Unable to convert json response", e.message)
-          h.assert_false(
-            e.message.contains("private-body"),
-            "message copies the response: " + e.message)
+          h.assert_true(e is req.ConversionFailed)
+          // The fixed text keeps the response body out of the message.
+          h.assert_eq[String]("Unable to convert json response", e.message())
           h.complete(true)
         end
       })
@@ -503,11 +471,8 @@ class \nodoc\ _TestSearchResultReceiverFailure is UnitTest
               "got SearchResults")
           h.complete(false)
         | let e: req.RequestError =>
-          h.assert_eq[U16](401, e.status)
-          h.assert_eq[String](
-            "unauthorized", e.response_body)
-          h.assert_eq[String](
-            "bad token", e.message)
+          _TestAssertRequestError(
+            h, req.UnexpectedStatus(401, "unauthorized"), e)
           h.complete(true)
         end
       })
@@ -519,5 +484,4 @@ class \nodoc\ _TestSearchResultReceiverFailure is UnitTest
     let receiver =
       SearchResultReceiver[String](
         creds, p, converter)
-    receiver.failure(
-      401, "unauthorized", "bad token")
+    receiver.failure(req.UnexpectedStatus(401, "unauthorized"))

@@ -9,7 +9,7 @@ interface tag DeleteResultReceiver
   a gist.
   """
   be success()
-  be failure(status: U16, response_body: String, message: String)
+  be failure(err: RequestError)
 
 type DeletedOrError is (Deleted | RequestError)
 
@@ -26,8 +26,8 @@ actor DeletedResultReceiver
   be success() =>
     _p(Deleted)
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _p(RequestError(status, response_body, message))
+  be failure(err: RequestError) =>
+    _p(err)
 
 primitive Deleted
   """
@@ -41,10 +41,10 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
   resending the same method and resolving relative `Location` values against
   the request URL. Does not follow 301, 302, or 303 responses and reports them
   as failures. If a redirect crosses origins, has an invalid `Location`, or
-  exceeds the 5-redirect limit, the requester stops and reports a failure with
-  the redirect's status, an empty body, and an error message. On success, calls
-  `receiver.success()`; on any other status or connection failure, calls
-  `receiver.failure()` with details.
+  exceeds the 5-redirect limit, the requester stops and reports a
+  `RedirectRefused` failure. On success, calls `receiver.success()`; on any
+  other status or connection failure, calls `receiver.failure()` with a
+  `RequestError`.
   """
   var _http: http_client.HTTPClientConnection = http_client.HTTPClientConnection.none()
   var _collector: http_client.ResponseCollector = http_client.ResponseCollector
@@ -54,6 +54,7 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
   let _remaining_redirects: USize
   var _request_path: String = ""
   var _done: Bool = false
+  var _sent: Bool = false
   var _origin: http_client.Origin = http_client.Origin(true, "", "443")
   var _status: U16 = 0
 
@@ -120,17 +121,21 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
       _request_path,
       consume hdrs)
     match \exhaustive\ _http.send_request(request)
-    | http_client.SendRequestOK => None
+    | http_client.SendRequestOK =>
+      // After a write error, on_closed can run inside send_request and still
+      // be followed by SendRequestOK. It then reads _sent as false and reports
+      // RequestNotSent; _done makes this assignment harmless.
+      _sent = true
     | http_client.ConnectionClosed =>
       if not _done then
         _done = true
-        _receiver.failure(0, "", "Connection closed before response completed")
+        _receiver.failure(RequestNotSent)
       end
     | http_client.ResponsePending =>
       if not _done then
         _done = true
         _http.close()
-        _receiver.failure(0, "", "Failed to send request")
+        _receiver.failure(RequestNotSent)
       end
     end
 
@@ -147,8 +152,8 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
         | let next: _FollowRedirect =>
           NoContentRequester._redirect(
             _creds, next.url, _method, _receiver, next.remaining)
-        | let refused: _RedirectRefused =>
-          _receiver.failure(_status, "", refused.message)
+        | let refused: _RedirectDenied =>
+          _receiver.failure(RedirectRefused(_status, refused.message))
         end
         return
       end
@@ -170,27 +175,31 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
       try
         let response = _collector.build()?
         let body_str = String.from_array(response.body)
-        _receiver.failure(_status, consume body_str, "")
+        _receiver.failure(UnexpectedStatus(_status, consume body_str))
       else
-        _receiver.failure(_status, "", "")
+        _receiver.failure(InvalidHTTPResponse)
       end
     end
 
   fun ref on_connection_failure(reason: ConnectionFailureReason) =>
     if _done then return end
     _done = true
-    _receiver.failure(0, "", _ConnectionFailureMessage(reason))
+    _receiver.failure(ConnectionFailed(reason))
 
   fun ref on_parse_error(err: http_client.ParseError) =>
     if _done then return end
     _done = true
     _http.close()
-    _receiver.failure(0, "", "HTTP parse error")
+    _receiver.failure(InvalidHTTPResponse)
 
   fun ref on_closed() =>
     if _done then return end
     _done = true
-    _receiver.failure(0, "", "Connection closed before response completed")
+    if _sent then
+      _receiver.failure(ConnectionClosedEarly)
+    else
+      _receiver.failure(RequestNotSent)
+    end
 
   be _fail(message: String) =>
-    _receiver.failure(0, "", message)
+    _receiver.failure(InvalidURL(message))

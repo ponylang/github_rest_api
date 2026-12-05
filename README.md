@@ -42,8 +42,12 @@ primitive PrintRepository
     match \exhaustive\ result
     | let repo: Repository =>
       out.print(repo.full_name)
+    | let err: ConnectionFailed if err.reason is ConnectionFailedTimeout =>
+      out.print("timed out; try again")
+    | let err: UnexpectedStatus if err.status == 404 =>
+      out.print("no such repository, or no access to it")
     | let err: RequestError =>
-      out.print(err.message)
+      out.print(err.message())
     end
 ```
 

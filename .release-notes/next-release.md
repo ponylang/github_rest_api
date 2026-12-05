@@ -25,7 +25,7 @@ use "json"
 
 actor MyReceiver is req.LinkedResultReceiver
   be success(json: JSONNav, link_header: String) => None
-  be failure(status: U16, response_body: String, message: String) => None
+  be failure(err: req.RequestError) => None
 ```
 
 The same change applies to calls: `gh.LinkedJSONRequester(creds, url, receiver)` becomes `req.LinkedJSONRequester(creds, url, receiver)`.
@@ -93,7 +93,7 @@ As a last resort, you can call `set_client_verify(false)` on your context to tur
 
 Before this change, when a GET request, or a request for a page of a paginated list or of search results, got a 301 or 307 response, the library sent a new request to the URL in the `Location` header. The new request carried the same credentials, including your bearer token, to whatever host that URL named.
 
-Now the library follows a redirect only when the `Location` resolves to the same origin as the request: the same scheme, host, and port. The library does not follow a redirect to a different origin, and it does not send your token there. Instead, the request fails. The operation's promise gets a `RequestError` with the status of the redirect and the message `Refused redirect to a different origin: ` followed by the other origin, for example `https://example.com:443`.
+Now the library follows a redirect only when the `Location` resolves to the same origin as the request: the same scheme, host, and port. The library does not follow a redirect to a different origin, and it does not send your token there. Instead, the request fails. The operation's promise gets a `RedirectRefused` error with the status of the redirect and the message `Refused redirect to a different origin: ` followed by the other origin, for example `https://example.com:443`.
 
 GitHub's own redirects for the operations in this library stay on `api.github.com`, so you should see no change in normal use.
 
@@ -113,7 +113,7 @@ Now creating a `Credentials` with `ssl_ctx` set to `None` loads the default `SSL
 
 Before this change, for GET requests, paginated list requests, and search requests, the library followed same-origin 301 and 307 redirects without a hop limit. On a redirect loop, the library kept sending requests and never fulfilled the promise. The library did not resolve a relative `Location` header such as `/repositories/123/issues` against the request URL, so the follow-up request failed with status `0` and `Unable to parse URL: <location>`.
 
-Now the library resolves relative `Location` headers against the request URL before checking the origin and follows at most 5 redirects per request. If a server redirects again after 5 hops, the library stops and fulfills the promise with a `RequestError` with the redirect's HTTP status and the message `Too many redirects`. If a redirect has an invalid `Location` header, the library stops and fulfills the promise with a `RequestError` with the redirect's HTTP status and the message `Invalid redirect Location: <location>`.
+Now the library resolves relative `Location` headers against the request URL before checking the origin and follows at most 5 redirects per request. If a server redirects again after 5 hops, the library stops and fulfills the promise with a `RedirectRefused` error with the redirect's HTTP status and the message `Too many redirects`. If a redirect has an invalid `Location` header, the library stops and fulfills the promise with a `RedirectRefused` error with the redirect's HTTP status and the message `Invalid redirect Location: <location>`.
 
 ## Follow same-origin redirects for every method
 
@@ -240,7 +240,7 @@ files' = files,
 
 Previously, the request actors ignored the URL scheme and always connected with TLS, so `http://`, `ftp://` and scheme-less `//host/...` URLs all opened a TLS connection. They also connected to URLs that contain userinfo. For `https://api.github.com@evil.example/x`, the actor connected to `evil.example` and sent it your bearer token.
 
-Now, every request actor accepts only absolute `https` URLs without userinfo. The scheme can be in any case, so `HTTPS://api.github.com/...` still works. For any other URL, the actor does not connect and reports status `0` with the message `Unable to parse URL`. High-level API operations fail with a `RequestError` that carries that status and message. The same rule applies to the URL that you pass to any `by_url` operation.
+Now, every request actor accepts only absolute `https` URLs without userinfo. The scheme can be in any case, so `HTTPS://api.github.com/...` still works. For any other URL, the actor does not connect and reports an `InvalidURL` error with the message `Unable to parse URL`. High-level API operations fail with that error. The same rule applies to the URL that you pass to any `by_url` operation.
 
 The message for an invalid request URL also no longer includes the URL. Earlier releases reported `Unable to parse URL: <url>`, which could repeat a password or token from the URL. Every invalid request URL, including one with whitespace, control characters, or an empty host, now reports only `Unable to parse URL`. If your code matches on the old message, match on `Unable to parse URL` instead.
 
@@ -309,7 +309,7 @@ end
 
 Before this change, a request had no time limit while it connected. If a server accepted the TCP connection and then never completed the TLS handshake, the operation's promise was never fulfilled. If a host never answered the TCP connect at all, the request waited for the operating system to give up, which takes about two minutes on Linux, and then failed with `Unable to connect`.
 
-Now each connection gets 30 seconds to finish the TCP connect and the TLS handshake. If it doesn't, the request fails, and the operation's promise gets a `RequestError` with status `0` and the message `Connection timed out`. Request actors report the same status and message to their receiver. The DNS lookup isn't part of the 30 seconds. Each redirect hop gets its own 30 seconds. Once the connection is ready, only the 60-second idle timeout applies, as before.
+Now each connection gets 30 seconds to finish the TCP connect and the TLS handshake. If it doesn't, the request fails, and the operation's promise gets a `ConnectionFailed` error whose `reason` is `ConnectionFailedTimeout` and whose message is `Connection timed out`. Request actors report the same error to their receiver. The DNS lookup isn't part of the 30 seconds. Each redirect hop gets its own 30 seconds. Once the connection is ready, only the 60-second idle timeout applies, as before.
 
 ## Fail conversion when an optional field has the wrong type
 

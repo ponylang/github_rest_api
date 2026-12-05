@@ -99,7 +99,8 @@ primitive PrintResult
         "Label " + label + " has been deleted")
     | let e: RequestError =>
       out.print("Unable to delete label")
-      out.print(e.status.string())
-      out.print(e.response_body)
-      out.print(e.message)
+      out.print(e.message())
+      match e
+      | let s: UnexpectedStatus => out.print(s.response_body)
+      end
     end

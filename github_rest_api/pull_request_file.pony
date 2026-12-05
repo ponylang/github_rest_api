@@ -48,8 +48,7 @@ primitive GetPullRequestFiles
       by_url(u, creds)
     | let e: ut.URITemplateParseError =>
       Promise[(PaginatedList[PullRequestFile] | req.RequestError)] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(

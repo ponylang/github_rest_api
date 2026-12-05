@@ -258,8 +258,7 @@ class val Repository
         label_description)
     | let e: ut.URITemplateParseError =>
       Promise[LabelOrError] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun create_release(
@@ -288,8 +287,7 @@ class val Repository
         prerelease)
     | let e: ut.URITemplateParseError =>
       Promise[ReleaseOrError] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun delete_label(label_name: String)
@@ -306,8 +304,7 @@ class val Repository
       DeleteLabel.by_url(u, label_name, _creds)
     | let e: ut.URITemplateParseError =>
       Promise[req.DeletedOrError] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun get_commit(sha: String): Promise[CommitOrError] =>
@@ -322,8 +319,7 @@ class val Repository
       GetCommit.by_url(u, _creds)
     | let e: ut.URITemplateParseError =>
       Promise[CommitOrError] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun get_issue(number: I64): Promise[IssueOrError] =>
@@ -338,8 +334,7 @@ class val Repository
       GetIssue.by_url(u, _creds)
     | let e: ut.URITemplateParseError =>
       Promise[IssueOrError] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun get_issues(
@@ -366,8 +361,8 @@ class val Repository
     `since` filters to issues updated at or after an ISO 8601 timestamp
     (`YYYY-MM-DDTHH:MM:SSZ`). When `since` is empty, `get_issues` omits the
     filter. For an invalid non-empty value, GitHub responds with status 422.
-    In that case, `get_issues` fulfills the returned promise with a
-    `RequestError` that has `status` 422 and GitHub's response in
+    In that case, `get_issues` fulfills the returned promise with an
+    `UnexpectedStatus` error that has `status` 422 and GitHub's response in
     `response_body`.
 
     `per_page` sets the page size from 1 to 100 (construct with `MakePerPage`).
@@ -389,8 +384,7 @@ class val Repository
     | let e: ut.URITemplateParseError =>
       Promise[(PaginatedList[Issue] | req.RequestError)]
         .> apply(
-          req.RequestError(
-            where message' = e.message))
+          req.InvalidURL(e.message))
     end
 
   fun get_pull_request(number: I64)
@@ -408,8 +402,7 @@ class val Repository
       GetPullRequest.by_url(u, _creds)
     | let e: ut.URITemplateParseError =>
       Promise[PullRequestOrError] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
 primitive GetRepository
@@ -444,8 +437,7 @@ primitive GetRepository
       by_url(u, creds)
     | let e: ut.URITemplateParseError =>
       Promise[RepositoryOrError] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(
@@ -500,8 +492,7 @@ primitive GetRepositoryLabels
     | let e: ut.URITemplateParseError =>
       Promise[(PaginatedList[Label] | req.RequestError)]
         .> apply(
-          req.RequestError(
-            where message' = e.message))
+          req.InvalidURL(e.message))
     end
 
   fun by_url(
@@ -555,8 +546,7 @@ primitive GetOrganizationRepositories
       Promise[
         (PaginatedList[Repository] | req.RequestError)]
         .> apply(
-          req.RequestError(
-            where message' = e.message))
+          req.InvalidURL(e.message))
     end
 
   fun by_url(

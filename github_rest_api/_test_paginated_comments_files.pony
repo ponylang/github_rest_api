@@ -100,7 +100,7 @@ class \nodoc\ iso _TestFollowsNextPage[A: Any val] is UnitTest
                           "page 2 should have no next page")
                         h.complete(true)
                       | let e: req.RequestError =>
-                        h.fail("page 2 error: " + e.message)
+                        h.fail("page 2 error: " + e.message())
                         h.complete(false)
                       end
                     })
@@ -109,7 +109,7 @@ class \nodoc\ iso _TestFollowsNextPage[A: Any val] is UnitTest
                   h.complete(false)
                 end
               | let e: req.RequestError =>
-                h.fail("page 1 error: " + e.message)
+                h.fail("page 1 error: " + e.message())
                 h.complete(false)
               end
             })

@@ -29,46 +29,24 @@ actor \nodoc\ _TestJSONSuccessReceiver is req.JSONRequesterResultReceiver
       _h.complete(false)
     end
 
-  be failure(
-    status: U16,
-    response_body: String,
-    message: String)
-  =>
-    _h.fail(
-      "Expected success, got failure: status=" +
-        status.string() + " body=" + response_body +
-        " msg=" + message)
+  be failure(err: req.RequestError) =>
+    _h.fail("Expected success, got failure: " + err.message())
     _h.complete(false)
 
 actor \nodoc\ _TestJSONFailureReceiver is req.JSONRequesterResultReceiver
   let _h: TestHelper
-  let _expected_status: U16
-  let _expected_body: String
-  let _expected_message: String
+  let _expected: req.RequestError
 
-  new create(
-    h: TestHelper,
-    expected_status: U16,
-    expected_body: String,
-    expected_message: String)
-  =>
+  new create(h: TestHelper, expected: req.RequestError) =>
     _h = h
-    _expected_status = expected_status
-    _expected_body = expected_body
-    _expected_message = expected_message
+    _expected = expected
 
   be success(json: JSONNav) =>
     _h.fail("Expected failure, got success")
     _h.complete(false)
 
-  be failure(
-    status: U16,
-    response_body: String,
-    message: String)
-  =>
-    _h.assert_eq[U16](_expected_status, status)
-    _h.assert_eq[String](_expected_body, response_body)
-    _h.assert_eq[String](_expected_message, message)
+  be failure(err: req.RequestError) =>
+    _TestAssertRequestError(_h, _expected, err)
     _h.complete(true)
 
 actor \nodoc\ _TestDeleteSuccessReceiver is req.DeleteResultReceiver
@@ -80,46 +58,24 @@ actor \nodoc\ _TestDeleteSuccessReceiver is req.DeleteResultReceiver
   be success() =>
     _h.complete(true)
 
-  be failure(
-    status: U16,
-    response_body: String,
-    message: String)
-  =>
-    _h.fail(
-      "Expected success, got failure: status=" +
-        status.string() + " body=" + response_body +
-        " msg=" + message)
+  be failure(err: req.RequestError) =>
+    _h.fail("Expected success, got failure: " + err.message())
     _h.complete(false)
 
 actor \nodoc\ _TestDeleteFailureReceiver is req.DeleteResultReceiver
   let _h: TestHelper
-  let _expected_status: U16
-  let _expected_body: String
-  let _expected_message: String
+  let _expected: req.RequestError
 
-  new create(
-    h: TestHelper,
-    expected_status: U16,
-    expected_body: String,
-    expected_message: String = "")
-  =>
+  new create(h: TestHelper, expected: req.RequestError) =>
     _h = h
-    _expected_status = expected_status
-    _expected_body = expected_body
-    _expected_message = expected_message
+    _expected = expected
 
   be success() =>
     _h.fail("Expected failure, got success")
     _h.complete(false)
 
-  be failure(
-    status: U16,
-    response_body: String,
-    message: String)
-  =>
-    _h.assert_eq[U16](_expected_status, status)
-    _h.assert_eq[String](_expected_body, response_body)
-    _h.assert_eq[String](_expected_message, message)
+  be failure(err: req.RequestError) =>
+    _TestAssertRequestError(_h, _expected, err)
     _h.complete(true)
 
 actor \nodoc\ _TestCheckSuccessReceiver is req.CheckResultReceiver
@@ -134,33 +90,19 @@ actor \nodoc\ _TestCheckSuccessReceiver is req.CheckResultReceiver
     _h.assert_eq[Bool](_expected, value)
     _h.complete(true)
 
-  be failure(
-    status: U16,
-    response_body: String,
-    message: String)
-  =>
+  be failure(err: req.RequestError) =>
     _h.fail(
-      "Expected success(" + _expected.string() +
-        "), got failure: status=" + status.string() +
-        " body=" + response_body + " msg=" + message)
+      "Expected success(" + _expected.string() + "), got failure: " +
+        err.message())
     _h.complete(false)
 
 actor \nodoc\ _TestCheckFailureReceiver is req.CheckResultReceiver
   let _h: TestHelper
-  let _expected_status: U16
-  let _expected_body: String
-  let _expected_message: String
+  let _expected: req.RequestError
 
-  new create(
-    h: TestHelper,
-    expected_status: U16,
-    expected_body: String,
-    expected_message: String = "")
-  =>
+  new create(h: TestHelper, expected: req.RequestError) =>
     _h = h
-    _expected_status = expected_status
-    _expected_body = expected_body
-    _expected_message = expected_message
+    _expected = expected
 
   be success(value: Bool) =>
     _h.fail(
@@ -168,14 +110,8 @@ actor \nodoc\ _TestCheckFailureReceiver is req.CheckResultReceiver
         value.string() + ")")
     _h.complete(false)
 
-  be failure(
-    status: U16,
-    response_body: String,
-    message: String)
-  =>
-    _h.assert_eq[U16](_expected_status, status)
-    _h.assert_eq[String](_expected_body, response_body)
-    _h.assert_eq[String](_expected_message, message)
+  be failure(err: req.RequestError) =>
+    _TestAssertRequestError(_h, _expected, err)
     _h.complete(true)
 
 actor \nodoc\ _TestLinkedSuccessReceiver is req.LinkedResultReceiver
@@ -206,46 +142,24 @@ actor \nodoc\ _TestLinkedSuccessReceiver is req.LinkedResultReceiver
       _h.complete(false)
     end
 
-  be failure(
-    status: U16,
-    response_body: String,
-    message: String)
-  =>
-    _h.fail(
-      "Expected success, got failure: status=" +
-        status.string() + " body=" + response_body +
-        " msg=" + message)
+  be failure(err: req.RequestError) =>
+    _h.fail("Expected success, got failure: " + err.message())
     _h.complete(false)
 
 actor \nodoc\ _TestLinkedFailureReceiver is req.LinkedResultReceiver
   let _h: TestHelper
-  let _expected_status: U16
-  let _expected_body: String
-  let _expected_message: String
+  let _expected: req.RequestError
 
-  new create(
-    h: TestHelper,
-    expected_status: U16,
-    expected_body: String,
-    expected_message: String = "")
-  =>
+  new create(h: TestHelper, expected: req.RequestError) =>
     _h = h
-    _expected_status = expected_status
-    _expected_body = expected_body
-    _expected_message = expected_message
+    _expected = expected
 
   be success(json: JSONNav, link_header: String) =>
     _h.fail("Expected failure, got success")
     _h.complete(false)
 
-  be failure(
-    status: U16,
-    response_body: String,
-    message: String)
-  =>
-    _h.assert_eq[U16](_expected_status, status)
-    _h.assert_eq[String](_expected_body, response_body)
-    _h.assert_eq[String](_expected_message, message)
+  be failure(err: req.RequestError) =>
+    _TestAssertRequestError(_h, _expected, err)
     _h.complete(true)
 
 // --- Test classes ---
@@ -258,8 +172,7 @@ class \nodoc\ _TestJSONRequesterGetSuccess is UnitTest
     let port: String = "48100"
     let url = _TestURL(host, port, "/test")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let receiver =
       _TestJSONSuccessReceiver(h, "greeting", "hello")
@@ -294,12 +207,10 @@ class \nodoc\ _TestJSONRequesterGetFailure is UnitTest
     let port: String = "48101"
     let url = _TestURL(host, port, "/missing")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let receiver =
-      _TestJSONFailureReceiver(
-        h, 404, "not found here", "")
+      _TestJSONFailureReceiver(h, req.UnexpectedStatus(404, "not found here"))
     let responder: _Responder =
       {(request: String): String =>
         let body = "not found here"
@@ -331,8 +242,7 @@ class \nodoc\ _TestJSONRequesterPostSuccess is UnitTest
     let port: String = "48102"
     let url = _TestURL(host, port, "/create")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let receiver =
       _TestJSONSuccessReceiver(h, "id", "42")
@@ -370,8 +280,7 @@ class \nodoc\ _TestJSONRequesterGetRedirect is UnitTest
     let redirect_target =
       _TestURL(host, port, "/redirected")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let receiver =
       _TestJSONSuccessReceiver(
@@ -414,12 +323,9 @@ class \nodoc\ _TestJSONRequesterGetParseError is UnitTest
     let port: String = "48104"
     let url = _TestURL(host, port, "/bad-json")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
-    let receiver =
-      _TestJSONFailureReceiver(
-        h, 200, "", "Failed to parse response")
+    let receiver = _TestJSONFailureReceiver(h, req.InvalidJSON)
     let responder: _Responder =
       {(request: String): String =>
         let body = "this is not json{{"
@@ -441,6 +347,40 @@ class \nodoc\ _TestJSONRequesterGetParseError is UnitTest
         } val)
     h.dispose_when_done(listener)
 
+class \nodoc\ _TestLinkedRequesterInvalidJSON is UnitTest
+  fun name(): String =>
+    "request-actors/linked-requester/invalid-json"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let port: String = "48241"
+    let url = _TestURL(host, port, "/bad-json")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root)
+        where ssl_ctx' = sslctx)
+    let receiver = _TestLinkedFailureReceiver(h, req.InvalidJSON)
+    let responder: _Responder =
+      {(request: String): String =>
+        let body = "this is not json{{"
+        "HTTP/1.1 200 OK\r\n" +
+          "Content-Length: " + body.size().string() +
+          "\r\n" +
+          "\r\n" +
+          body
+      } val
+    h.long_test(5_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.LinkedJSONRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
 class \nodoc\ _TestNoContentDeleteSuccess is UnitTest
   fun name(): String =>
     "request-actors/no-content-requester/delete-success"
@@ -451,8 +391,7 @@ class \nodoc\ _TestNoContentDeleteSuccess is UnitTest
     let port: String = "48105"
     let url = _TestURL(host, port, "/delete-me")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let receiver = _TestDeleteSuccessReceiver(h)
     let responder: _Responder =
@@ -490,11 +429,10 @@ class \nodoc\ _TestNoContentDeleteFailure is UnitTest
     let port: String = "48106"
     let url = _TestURL(host, port, "/no-access")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let receiver =
-      _TestDeleteFailureReceiver(h, 403, "forbidden")
+      _TestDeleteFailureReceiver(h, req.UnexpectedStatus(403, "forbidden"))
     let responder: _Responder =
       {(request: String): String =>
         let body = "forbidden"
@@ -527,8 +465,7 @@ class \nodoc\ _TestCheckRequester204 is UnitTest
     let port: String = "48107"
     let url = _TestURL(host, port, "/starred")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let receiver =
       _TestCheckSuccessReceiver(h, true)
@@ -566,8 +503,7 @@ class \nodoc\ _TestCheckRequester404 is UnitTest
     let port: String = "48108"
     let url = _TestURL(host, port, "/not-starred")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let receiver =
       _TestCheckSuccessReceiver(h, false)
@@ -599,11 +535,10 @@ class \nodoc\ _TestCheckRequesterOther is UnitTest
     let port: String = "48109"
     let url = _TestURL(host, port, "/broken")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let receiver =
-      _TestCheckFailureReceiver(h, 500, "server error")
+      _TestCheckFailureReceiver(h, req.UnexpectedStatus(500, "server error"))
     let responder: _Responder =
       {(request: String): String =>
         let body = "server error"
@@ -635,8 +570,7 @@ class \nodoc\ _TestLinkedWithLink is UnitTest
     let port: String = "48110"
     let url = _TestURL(host, port, "/list")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let link_value =
       "<https://api.github.com/repos?page=2>" +
@@ -676,8 +610,7 @@ class \nodoc\ _TestLinkedNoLink is UnitTest
     let port: String = "48111"
     let url = _TestURL(host, port, "/list")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let receiver =
       _TestLinkedSuccessReceiver(
@@ -713,12 +646,10 @@ class \nodoc\ _TestLinkedFailure is UnitTest
     let port: String = "48112"
     let url = _TestURL(host, port, "/broken")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let receiver =
-      _TestLinkedFailureReceiver(
-        h, 500, "internal error")
+      _TestLinkedFailureReceiver(h, req.UnexpectedStatus(500, "internal error"))
     let responder: _Responder =
       {(request: String): String =>
         let body = "internal error"
@@ -750,8 +681,7 @@ class \nodoc\ _TestBearerTokenSent is UnitTest
     let port: String = "48113"
     let url = _TestURL(host, port, "/auth-check")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where
           token' = _TestToken("ghp_test_token_12345")?,
           ssl_ctx' = sslctx)
@@ -794,8 +724,7 @@ class \nodoc\ _TestNoTokenNoAuthHeader is UnitTest
     let port: String = "48114"
     let url = _TestURL(host, port, "/no-auth-check")
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let receiver =
       _TestJSONSuccessReceiver(h, "result", "ok")
@@ -831,7 +760,7 @@ class \nodoc\ iso _TestNoContentRequesterInvalidURL is UnitTest
     h.long_test(5_000_000_000)
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestDeleteFailureReceiver(h, 0, "", "Unable to parse URL")
+      _TestDeleteFailureReceiver(h, req.InvalidURL("Unable to parse URL"))
     req.NoContentRequester.delete(creds, "/no-authority", receiver)
 
 class \nodoc\ iso _TestCheckRequesterInvalidURL is UnitTest
@@ -841,7 +770,7 @@ class \nodoc\ iso _TestCheckRequesterInvalidURL is UnitTest
     h.long_test(5_000_000_000)
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestCheckFailureReceiver(h, 0, "", "Unable to parse URL")
+      _TestCheckFailureReceiver(h, req.InvalidURL("Unable to parse URL"))
     req.CheckRequester(creds, "/no-authority", receiver)
 
 class \nodoc\ iso _TestJSONRequesterRejectsControlCharsURL is UnitTest
@@ -852,7 +781,7 @@ class \nodoc\ iso _TestJSONRequesterRejectsControlCharsURL is UnitTest
     let url = _TestURL(_TestHost(), "1", "/a\r\nX-Injected: 1")
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestJSONFailureReceiver(h, 0, "", "Unable to parse URL")
+      _TestJSONFailureReceiver(h, req.InvalidURL("Unable to parse URL"))
     req.JSONRequester.get(creds, url, receiver)
 
 class \nodoc\ iso _TestLinkedRequesterRejectsControlCharsURL is UnitTest
@@ -863,7 +792,7 @@ class \nodoc\ iso _TestLinkedRequesterRejectsControlCharsURL is UnitTest
     let url = _TestURL(_TestHost(), "1", "/a\r\nX-Injected: 1")
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestLinkedFailureReceiver(h, 0, "", "Unable to parse URL")
+      _TestLinkedFailureReceiver(h, req.InvalidURL("Unable to parse URL"))
     req.LinkedJSONRequester(creds, url, receiver)
 
 class \nodoc\ iso _TestNoContentRequesterRejectsControlCharsURL is UnitTest
@@ -875,7 +804,7 @@ class \nodoc\ iso _TestNoContentRequesterRejectsControlCharsURL is UnitTest
     let url = _TestURL(_TestHost(), "1", "/a\r\nX-Injected: 1")
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestDeleteFailureReceiver(h, 0, "", "Unable to parse URL")
+      _TestDeleteFailureReceiver(h, req.InvalidURL("Unable to parse URL"))
     req.NoContentRequester.delete(creds, url, receiver)
 
 class \nodoc\ iso _TestCheckRequesterRejectsControlCharsURL is UnitTest
@@ -886,7 +815,7 @@ class \nodoc\ iso _TestCheckRequesterRejectsControlCharsURL is UnitTest
     let url = _TestURL(_TestHost(), "1", "/a\r\nX-Injected: 1")
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestCheckFailureReceiver(h, 0, "", "Unable to parse URL")
+      _TestCheckFailureReceiver(h, req.InvalidURL("Unable to parse URL"))
     req.CheckRequester(creds, url, receiver)
 
 class \nodoc\ iso _TestJSONRequesterRejectsHTTPURL is UnitTest
@@ -901,11 +830,10 @@ class \nodoc\ iso _TestJSONRequesterRejectsHTTPURL is UnitTest
     let port: String = "48199"
     let url: String val = "http://" + _TestHost() + ":" + port + "/x"
     let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root)
+      req.Credentials(TCPConnectAuth(h.env.root)
         where ssl_ctx' = sslctx)
     let receiver =
-      _TestJSONFailureReceiver(h, 0, "", "Unable to parse URL")
+      _TestJSONFailureReceiver(h, req.InvalidURL("Unable to parse URL"))
     let responder: _Responder =
       {(request: String): String =>
         h.fail("The requester connected for an http URL")
@@ -931,7 +859,7 @@ class \nodoc\ iso _TestLinkedRequesterRejectsHTTPURL is UnitTest
     let url: String val = "http://" + _TestHost() + ":1/x"
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestLinkedFailureReceiver(h, 0, "", "Unable to parse URL")
+      _TestLinkedFailureReceiver(h, req.InvalidURL("Unable to parse URL"))
     req.LinkedJSONRequester(creds, url, receiver)
 
 class \nodoc\ iso _TestNoContentRequesterRejectsHTTPURL is UnitTest
@@ -942,7 +870,7 @@ class \nodoc\ iso _TestNoContentRequesterRejectsHTTPURL is UnitTest
     let url: String val = "http://" + _TestHost() + ":1/x"
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestDeleteFailureReceiver(h, 0, "", "Unable to parse URL")
+      _TestDeleteFailureReceiver(h, req.InvalidURL("Unable to parse URL"))
     req.NoContentRequester.delete(creds, url, receiver)
 
 class \nodoc\ iso _TestCheckRequesterRejectsHTTPURL is UnitTest
@@ -953,7 +881,7 @@ class \nodoc\ iso _TestCheckRequesterRejectsHTTPURL is UnitTest
     let url: String val = "http://" + _TestHost() + ":1/x"
     let creds = req.Credentials(TCPConnectAuth(h.env.root))
     let receiver =
-      _TestCheckFailureReceiver(h, 0, "", "Unable to parse URL")
+      _TestCheckFailureReceiver(h, req.InvalidURL("Unable to parse URL"))
     req.CheckRequester(creds, url, receiver)
 
 // --- URL helper ---

@@ -78,7 +78,7 @@ primitive GetGistComment
       by_url(u, creds)
     | let e: ut.URITemplateParseError =>
       Promise[GistCommentOrError] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(url: String,
@@ -122,7 +122,7 @@ primitive GetGistComments
     | let e: ut.URITemplateParseError =>
       Promise[(PaginatedList[GistComment] |
         req.RequestError)] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(url: String,
@@ -167,7 +167,7 @@ primitive CreateGistComment
       by_url(u, body, creds)
     | let e: ut.URITemplateParseError =>
       Promise[GistCommentOrError] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(url: String,
@@ -215,7 +215,7 @@ primitive UpdateGistComment
       by_url(u, body, creds)
     | let e: ut.URITemplateParseError =>
       Promise[GistCommentOrError] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(url: String,
@@ -261,7 +261,7 @@ primitive DeleteGistComment
       by_url(u, creds)
     | let e: ut.URITemplateParseError =>
       Promise[req.DeletedOrError] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(url: String,

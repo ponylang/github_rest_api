@@ -64,17 +64,20 @@ primitive \nodoc\ _TestCheck418Body[A: Any val]
     : Bool
   =>
     match \exhaustive\ result
+    | let e: req.UnexpectedStatus
+      if (e.status == 418) and (e.response_body == expected)
+    =>
+      true
+    | let e: req.UnexpectedStatus =>
+      h.fail(
+        "expected 418 with \"" + expected + "\", got status " +
+          e.status.string() + ", body \"" + e.response_body + "\"")
+      h.complete(false)
+      false
     | let e: req.RequestError =>
-      if (e.status == 418) and (e.response_body == expected) then
-        true
-      else
-        h.fail(
-          "expected 418 with \"" + expected + "\", got status " +
-            e.status.string() + ", body \"" + e.response_body +
-            "\", message \"" + e.message + "\"")
-        h.complete(false)
-        false
-      end
+      h.fail("expected 418 with \"" + expected + "\", got: " + e.message())
+      h.complete(false)
+      false
     | let _: A =>
       h.fail("fetch succeeded against a 418 response")
       h.complete(false)

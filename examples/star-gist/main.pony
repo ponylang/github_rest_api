@@ -86,7 +86,8 @@ primitive PrintResult
         "Is starred: " + starred.string())
     | let e: RequestError =>
       out.print("Error")
-      out.print(e.status.string())
-      out.print(e.response_body)
-      out.print(e.message)
+      out.print(e.message())
+      match e
+      | let s: UnexpectedStatus => out.print(s.response_body)
+      end
     end

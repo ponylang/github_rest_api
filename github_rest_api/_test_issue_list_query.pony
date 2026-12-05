@@ -243,9 +243,7 @@ primitive \nodoc\ _TestRepositoryGetIssuesQuery
                 h.assert_eq[USize](0, pl.results.size())
                 h.complete(true)
               | let e: req.RequestError =>
-                h.fail("Request failed: status " + e.status.string() +
-                    ", message: " + e.message +
-                    ", body: " + e.response_body)
+                h.fail("Request failed: " + e.message())
                 h.complete(false)
               end
             })

@@ -278,8 +278,7 @@ class \nodoc\ _TestSearchNextPageFollowsLink is UnitTest
                     h.complete(false)
                   end
                 | let e: req.RequestError =>
-                  h.fail(
-                    "Page 2 error: " + e.message)
+                  h.fail("Page 2 error: " + e.message())
                   h.complete(false)
                 end
               })
@@ -289,7 +288,7 @@ class \nodoc\ _TestSearchNextPageFollowsLink is UnitTest
             h.complete(false)
           end
         | let e: req.RequestError =>
-          h.fail("Page 1 error: " + e.message)
+          h.fail("Page 1 error: " + e.message())
           h.complete(false)
         end
       })
@@ -398,8 +397,7 @@ class \nodoc\ _TestSearchPrevPageFollowsLink is UnitTest
                     h.complete(false)
                   end
                 | let e: req.RequestError =>
-                  h.fail(
-                    "Page 1 error: " + e.message)
+                  h.fail("Page 1 error: " + e.message())
                   h.complete(false)
                 end
               })
@@ -409,7 +407,7 @@ class \nodoc\ _TestSearchPrevPageFollowsLink is UnitTest
             h.complete(false)
           end
         | let e: req.RequestError =>
-          h.fail("Page 2 error: " + e.message)
+          h.fail("Page 2 error: " + e.message())
           h.complete(false)
         end
       })
@@ -521,8 +519,7 @@ class \nodoc\ _TestListNextPageFollowsLink is UnitTest
                     h.complete(false)
                   end
                 | let e: req.RequestError =>
-                  h.fail(
-                    "Page 2 error: " + e.message)
+                  h.fail("Page 2 error: " + e.message())
                   h.complete(false)
                 end
               })
@@ -532,7 +529,7 @@ class \nodoc\ _TestListNextPageFollowsLink is UnitTest
             h.complete(false)
           end
         | let e: req.RequestError =>
-          h.fail("Page 1 error: " + e.message)
+          h.fail("Page 1 error: " + e.message())
           h.complete(false)
         end
       })
@@ -639,8 +636,7 @@ class \nodoc\ _TestListPrevPageFollowsLink is UnitTest
                     h.complete(false)
                   end
                 | let e: req.RequestError =>
-                  h.fail(
-                    "Page 1 error: " + e.message)
+                  h.fail("Page 1 error: " + e.message())
                   h.complete(false)
                 end
               })
@@ -650,7 +646,7 @@ class \nodoc\ _TestListPrevPageFollowsLink is UnitTest
             h.complete(false)
           end
         | let e: req.RequestError =>
-          h.fail("Page 2 error: " + e.message)
+          h.fail("Page 2 error: " + e.message())
           h.complete(false)
         end
       })

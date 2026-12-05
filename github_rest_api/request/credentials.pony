@@ -97,8 +97,8 @@ actor ResultReceiver[A: Any val]
     try
       _p(_converter(json, _creds)?)
     else
-      _p(RequestError(where message' = "Unable to convert json response"))
+      _p(ConversionFailed)
     end
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _p(RequestError(status, response_body, message))
+  be failure(err: RequestError) =>
+    _p(err)

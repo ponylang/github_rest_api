@@ -92,7 +92,8 @@ primitive PrintCommit
         commit.git_commit.committer.name)
     | let e: RequestError =>
       out.print("Unable to retrieve commit")
-      out.print(e.status.string())
-      out.print(e.response_body)
-      out.print(e.message)
+      out.print(e.message())
+      match e
+      | let s: UnexpectedStatus => out.print(s.response_body)
+      end
     end
