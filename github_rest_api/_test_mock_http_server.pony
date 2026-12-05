@@ -52,6 +52,26 @@ primitive \nodoc\ _TestRequestLineResponder
         line
     } val
 
+primitive \nodoc\ _TestRequestBodyResponder
+  """
+  Answers every request with status 418 and the request body, everything
+  after the blank line that ends the headers, as the body. A request with no
+  blank line gets an empty body.
+  """
+  fun apply(): _Responder =>
+    {(request: String): String =>
+      let body: String val =
+        try
+          request.substring(request.find("\r\n\r\n")? + 4)
+        else
+          ""
+        end
+      "HTTP/1.1 418 I'm a teapot\r\n" +
+        "Content-Length: " + body.size().string() + "\r\n" +
+        "\r\n" +
+        body
+    } val
+
 primitive \nodoc\ _TestCheck418Body[A: Any val]
   """
   Returns true when `result` is a `RequestError` with status 418 and body
