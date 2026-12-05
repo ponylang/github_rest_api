@@ -32,9 +32,11 @@ primitive \nodoc\ _TestExpectRateLimited
     retry_at: (I64 | None))
   =>
     match \exhaustive\ result
-    | let r: RateLimited => _TestOptionalI64(h, retry_at, r.retry_at, "retry_at")
+    | let r: RateLimited =>
+      _TestOptionalI64(h, retry_at, r.retry_at(), "retry_at")
     | let u: UnexpectedStatus =>
-      h.fail("expected RateLimited, got UnexpectedStatus " + u.status.string())
+      h.fail(
+        "expected RateLimited, got UnexpectedStatus " + u.status().string())
     end
 
 primitive \nodoc\ _TestExpectUnexpectedStatus
@@ -153,8 +155,8 @@ class \nodoc\ _TestStatusFailureRateLimits is UnitTest
     // The status and body are kept.
     match \exhaustive\ _TestClassify(_TestResponse(403, [], primary))
     | let r: RateLimited =>
-      h.assert_eq[U16](403, r.status)
-      h.assert_eq[String](primary, r.response_body)
+      h.assert_eq[U16](403, r.status())
+      h.assert_eq[String](primary, r.response_body())
     | let _: UnexpectedStatus =>
       h.fail("expected RateLimited")
     end
@@ -205,8 +207,8 @@ class \nodoc\ _TestStatusFailureOtherStatuses is UnitTest
 
     match \exhaustive\ _TestClassify(_TestResponse(422, [], "bad"))
     | let u: UnexpectedStatus =>
-      h.assert_eq[U16](422, u.status)
-      h.assert_eq[String]("bad", u.response_body)
+      h.assert_eq[U16](422, u.status())
+      h.assert_eq[String]("bad", u.response_body())
     | let r: RateLimited =>
       h.fail("expected UnexpectedStatus: " + r.message())
     end

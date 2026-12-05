@@ -56,6 +56,7 @@ actor \nodoc\ Main is TestList
     test(_TestConnectionTimeoutStalledHandshake)
     test(_TestConnectionFailureMessage)
     test(_TestRequestErrorKinds)
+    test(_TestRequestErrorSharedAccessors)
     test(_TestStatusFailureRateLimits)
     test(_TestStatusFailureOtherStatuses)
     test(_TestStatusFailureOnlyRateLimitStatuses)

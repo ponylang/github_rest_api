@@ -65,13 +65,13 @@ primitive \nodoc\ _TestCheck418Body[A: Any val]
   =>
     match \exhaustive\ result
     | let e: req.UnexpectedStatus
-      if (e.status == 418) and (e.response_body == expected)
+      if (e.status() == 418) and (e.response_body() == expected)
     =>
       true
     | let e: req.UnexpectedStatus =>
       h.fail(
         "expected 418 with \"" + expected + "\", got status " +
-          e.status.string() + ", body \"" + e.response_body + "\"")
+          e.status().string() + ", body \"" + e.response_body() + "\"")
       h.complete(false)
       false
     | let e: req.RequestError =>
