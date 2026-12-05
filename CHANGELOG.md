@@ -33,6 +33,7 @@ All notable changes to this project will be documented in this file. This projec
 - Take credentials only from apply in the pagination converters ([PR #237](https://github.com/ponylang/github_rest_api/pull/237))
 - Return issue comments and pull request files as paginated lists ([PR #239](https://github.com/ponylang/github_rest_api/pull/239))
 - Make RequestError a union of failure kinds ([PR #241](https://github.com/ponylang/github_rest_api/pull/241))
+- Accept null values in Release, User, and License fields ([PR #255](https://github.com/ponylang/github_rest_api/pull/255))
 
 ## [0.15.0] - 2026-11-06
 
