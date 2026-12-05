@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file. This projec
 - Follow same-origin redirects for every method ([PR #178](https://github.com/ponylang/github_rest_api/pull/178))
 - Time out connections that don't finish connecting within 30 seconds ([PR #204](https://github.com/ponylang/github_rest_api/pull/204))
 - Fail conversion when an optional field has the wrong type ([PR #234](https://github.com/ponylang/github_rest_api/pull/234))
+- Fail requests that do not complete within 60 seconds ([PR #247](https://github.com/ponylang/github_rest_api/pull/247))
 
 ### Added
 
