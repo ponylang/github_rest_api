@@ -32,5 +32,7 @@ least once every 60 seconds is not timed out, and an idle timeout after the
 request is sent gives `ConnectionClosedEarly`.
 
 Every failure reaches the caller as a `RequestError`, a union with one type for
-each kind of failure. Match on the kind to decide what to do.
+each kind of failure. Match on the kind to decide what to do. A request that
+GitHub rate limited gives `RateLimited`, which carries the time GitHub gave for
+retrying, if the response has one.
 """

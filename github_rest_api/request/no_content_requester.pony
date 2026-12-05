@@ -1,6 +1,7 @@
 use http_client = "http_client"
 use "promises"
 use "net"
+use "time"
 
 interface tag DeleteResultReceiver
   """
@@ -174,8 +175,7 @@ actor NoContentRequester is http_client.HTTPClientConnectionActor
     else
       try
         let response = _collector.build()?
-        let body_str = String.from_array(response.body)
-        _receiver.failure(UnexpectedStatus(_status, consume body_str))
+        _receiver.failure(_StatusFailure(response, Time.seconds()))
       else
         _receiver.failure(InvalidHTTPResponse)
       end

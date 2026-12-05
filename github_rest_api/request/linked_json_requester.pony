@@ -1,6 +1,7 @@
 use http_client = "http_client"
 use "json"
 use "net"
+use "time"
 
 actor LinkedJSONRequester
   is http_client.HTTPClientConnectionActor
@@ -153,9 +154,7 @@ actor LinkedJSONRequester
           _receiver.failure(InvalidJSON)
         end
       else
-        let body_str =
-          String.from_array(response.body)
-        _receiver.failure(UnexpectedStatus(_status, consume body_str))
+        _receiver.failure(_StatusFailure(response, Time.seconds()))
       end
     else
       _receiver.failure(InvalidHTTPResponse)
