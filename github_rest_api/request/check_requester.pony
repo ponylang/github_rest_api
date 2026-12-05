@@ -30,7 +30,8 @@ actor BoolResultReceiver
   be failure(err: RequestError) =>
     _p(err)
 
-actor CheckRequester is http_client.HTTPClientConnectionActor
+actor CheckRequester is
+  (http_client.HTTPClientConnectionActor & _DeadlineTarget)
   """
   Issues an HTTP GET request and interprets the status code as a boolean: 204
   means true, 404 means false, and any other status is treated as a failure.
@@ -42,6 +43,8 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
   let _creds: Credentials
   let _receiver: CheckResultReceiver
   var _request_path: String = ""
+  let _deadline: U64
+  let _timers: Timers = Timers
   var _done: Bool = false
   var _sent: Bool = false
   var _status: U16 = 0
@@ -55,17 +58,51 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
     """
     _creds = creds
     _receiver = receiver
+    _deadline = _RequestDeadline.from_now()
+    _connect(url)
+
+  new _with_deadline(
+    creds: Credentials,
+    url: String,
+    receiver: CheckResultReceiver,
+    deadline: U64)
+  =>
+    _creds = creds
+    _receiver = receiver
+    _deadline = deadline
     _connect(url)
 
   fun ref _connect(url: String) =>
+    if _RequestDeadline.remaining(_deadline, Time.nanos()) is None then
+      _finish()
+      _receiver.failure(RequestTimedOut)
+      return
+    end
     match \exhaustive\ _OpenConnection(_creds, url, this)
     | let conn: _OpenedConnection =>
       _http = conn.http
       _request_path = conn.request_path
+      _start_deadline()
     | let err: _InvalidRequestURL =>
-      _done = true
+      _finish()
       _fail(err.message)
     end
+
+  fun ref _start_deadline() =>
+    match \exhaustive\ _RequestDeadline.remaining(_deadline, Time.nanos())
+    | let left: U64 => _timers(Timer(_DeadlineNotify(this), left))
+    | None => _deadline_reached()
+    end
+
+  be _deadline_reached() =>
+    if _done then return end
+    _finish()
+    _http.close()
+    _receiver.failure(RequestTimedOut)
+
+  fun ref _finish() =>
+    _done = true
+    _timers.dispose()
 
   fun ref _http_client_connection(): http_client.HTTPClientConnection =>
     _http
@@ -85,12 +122,12 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
       _sent = true
     | http_client.ConnectionClosed =>
       if not _done then
-        _done = true
+        _finish()
         _receiver.failure(RequestNotSent)
       end
     | http_client.ResponsePending =>
       if not _done then
-        _done = true
+        _finish()
         _http.close()
         _receiver.failure(RequestNotSent)
       end
@@ -108,7 +145,7 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
 
   fun ref on_response_complete() =>
     if _done then return end
-    _done = true
+    _finish()
     _http.close()
     if _status == 204 then
       _receiver.success(true)
@@ -125,23 +162,19 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
 
   fun ref on_connection_failure(reason: ConnectionFailureReason) =>
     if _done then return end
-    _done = true
+    _finish()
     _receiver.failure(ConnectionFailed(reason))
 
   fun ref on_parse_error(err: http_client.ParseError) =>
     if _done then return end
-    _done = true
+    _finish()
     _http.close()
     _receiver.failure(InvalidHTTPResponse)
 
   fun ref on_closed() =>
     if _done then return end
-    _done = true
-    if _sent then
-      _receiver.failure(ConnectionClosedEarly)
-    else
-      _receiver.failure(RequestNotSent)
-    end
+    _finish()
+    _receiver.failure(_ClosedFailure(_deadline, Time.nanos(), _sent))
 
   be _fail(message: String) =>
     _receiver.failure(InvalidURL(message))

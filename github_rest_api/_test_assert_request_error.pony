@@ -28,6 +28,7 @@ primitive \nodoc\ _TestAssertRequestError
     | let _: req.InvalidURL => None
     | req.RequestNotSent => None
     | req.ConnectionClosedEarly => None
+    | req.RequestTimedOut => None
     | req.InvalidHTTPResponse => None
     | let x: req.UnexpectedStatus =>
       match actual
@@ -61,6 +62,7 @@ primitive \nodoc\ _TestErrorKind
     | let _: req.InvalidURL => "InvalidURL"
     | req.RequestNotSent => "RequestNotSent"
     | req.ConnectionClosedEarly => "ConnectionClosedEarly"
+    | req.RequestTimedOut => "RequestTimedOut"
     | req.InvalidHTTPResponse => "InvalidHTTPResponse"
     | let _: req.UnexpectedStatus => "UnexpectedStatus"
     | let _: req.RateLimited => "RateLimited"
