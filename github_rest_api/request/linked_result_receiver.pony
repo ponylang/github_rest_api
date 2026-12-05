@@ -10,7 +10,7 @@ interface tag LinkedResultReceiver
     Called when the request succeeds with parsed JSON.
     """
 
-  be failure(status: U16, response_body: String, message: String)
+  be failure(err: RequestError)
     """
     Called when the request fails.
     """

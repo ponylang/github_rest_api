@@ -98,9 +98,10 @@ primitive CollectLabelNames
       end
     | let e: RequestError =>
       out.print("Unable to retrieve repository labels")
-      out.print(e.status.string())
-      out.print(e.response_body)
-      out.print(e.message)
+      out.print(e.message())
+      match e
+      | let s: UnexpectedStatus => out.print(s.response_body)
+      end
     end
 
 primitive DeleteLabels
@@ -143,9 +144,10 @@ primitive NotifyLabelDeleted
       out.print("Label " + label + " has been deleted")
     | let e: RequestError =>
       out.print("Unable to delete " + label + " label")
-      out.print(e.status.string())
-      out.print(e.response_body)
-      out.print(e.message)
+      out.print(e.message())
+      match e
+      | let s: UnexpectedStatus => out.print(s.response_body)
+      end
     end
     d
 
@@ -220,7 +222,8 @@ primitive NotifyLabelCreated
     | let e: RequestError =>
       out.print(
         "Unable to create " + label + " label")
-      out.print(e.status.string())
-      out.print(e.response_body)
-      out.print(e.message)
+      out.print(e.message())
+      match e
+      | let s: UnexpectedStatus => out.print(s.response_body)
+      end
     end

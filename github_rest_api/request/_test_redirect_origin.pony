@@ -12,7 +12,7 @@ primitive \nodoc\ _TestAuthority
 primitive \nodoc\ _AssertFollow
   fun apply(
     h: TestHelper,
-    result: (_FollowRedirect | _RedirectRefused),
+    result: (_FollowRedirect | _RedirectDenied),
     expected_url: String,
     expected_remaining: USize)
   =>
@@ -20,20 +20,20 @@ primitive \nodoc\ _AssertFollow
     | let next: _FollowRedirect =>
       h.assert_eq[String](expected_url, next.url)
       h.assert_eq[USize](expected_remaining, next.remaining)
-    | let err: _RedirectRefused =>
+    | let err: _RedirectDenied =>
       h.fail("Expected _FollowRedirect, got refusal: " + err.message)
     end
 
 primitive \nodoc\ _AssertRefused
   fun apply(
     h: TestHelper,
-    result: (_FollowRedirect | _RedirectRefused),
+    result: (_FollowRedirect | _RedirectDenied),
     expected_message: String)
   =>
     match \exhaustive\ result
     | let next: _FollowRedirect =>
-      h.fail("Expected _RedirectRefused, got follow: " + next.url)
-    | let err: _RedirectRefused =>
+      h.fail("Expected _RedirectDenied, got follow: " + next.url)
+    | let err: _RedirectDenied =>
       h.assert_eq[String](expected_message, err.message)
     end
 
@@ -179,7 +179,7 @@ class \nodoc\ iso _TestResolveRedirectFollowedURLParses is UnitTest
         | let e: _InvalidRequestURL =>
           h.fail("Followed " + location + " but " + e.message)
         end
-      | let err: _RedirectRefused =>
+      | let err: _RedirectDenied =>
         h.fail("Expected to follow " + location + ", got: " + err.message)
       end
     end
@@ -325,7 +325,7 @@ class \nodoc\ iso _TestResolveRedirectRelativeProperty is UnitTest
             | let err: _InvalidRequestURL =>
               h.fail("Resolved URL failed _ParseRequestURL: " + err.message)
             end
-          | let err: _RedirectRefused =>
+          | let err: _RedirectDenied =>
             h.fail("Expected follow for " + location + ", got: " + err.message)
           end
         end
@@ -357,7 +357,7 @@ class \nodoc\ iso _TestResolveRedirectCrossOriginPortProperty is UnitTest
         match \exhaustive\ _ResolveRedirect(origin, "/start", location, hops)
         | let next: _FollowRedirect =>
           h.fail("Expected refusal for " + location + ", got: " + next.url)
-        | let err: _RedirectRefused =>
+        | let err: _RedirectDenied =>
           h.assert_eq[String](expected, err.message)
         end
       })?

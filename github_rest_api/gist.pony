@@ -186,7 +186,7 @@ primitive GetGist
       by_url(u, creds)
     | let e: ut.URITemplateParseError =>
       Promise[GistOrError] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(url: String,
@@ -292,7 +292,7 @@ primitive UpdateGist
       by_url(u, files, creds, description)
     | let e: ut.URITemplateParseError =>
       Promise[GistOrError] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(url: String,
@@ -364,7 +364,7 @@ primitive DeleteGist
       by_url(u, creds)
     | let e: ut.URITemplateParseError =>
       Promise[req.DeletedOrError] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(url: String,
@@ -452,7 +452,7 @@ primitive GetUsernameGists
     | let e: ut.URITemplateParseError =>
       Promise[(PaginatedList[Gist] |
         req.RequestError)] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
 primitive GetGistRevision
@@ -480,7 +480,7 @@ primitive GetGistRevision
       GetGist.by_url(u, creds)
     | let e: ut.URITemplateParseError =>
       Promise[GistOrError] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
 primitive ForkGist
@@ -505,7 +505,7 @@ primitive ForkGist
       by_url(u, creds)
     | let e: ut.URITemplateParseError =>
       Promise[GistOrError] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(url: String,
@@ -547,7 +547,7 @@ primitive GetGistForks
     | let e: ut.URITemplateParseError =>
       Promise[(PaginatedList[Gist] |
         req.RequestError)] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
 primitive GetGistCommits
@@ -575,7 +575,7 @@ primitive GetGistCommits
     | let e: ut.URITemplateParseError =>
       Promise[(PaginatedList[GistCommit] |
         req.RequestError)] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(url: String,
@@ -619,7 +619,7 @@ primitive StarGist
       by_url(u, creds)
     | let e: ut.URITemplateParseError =>
       Promise[req.DeletedOrError] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(url: String,
@@ -656,7 +656,7 @@ primitive UnstarGist
       by_url(u, creds)
     | let e: ut.URITemplateParseError =>
       Promise[req.DeletedOrError] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(url: String,
@@ -694,7 +694,7 @@ primitive CheckGistStar
       by_url(u, creds)
     | let e: ut.URITemplateParseError =>
       Promise[req.BoolOrError] .> apply(
-        req.RequestError(where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(url: String,

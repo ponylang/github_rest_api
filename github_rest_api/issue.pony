@@ -202,8 +202,7 @@ primitive GetIssue
       by_url(u, creds)
     | let e: ut.URITemplateParseError =>
       Promise[IssueOrError] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(
@@ -289,8 +288,8 @@ primitive GetRepositoryIssues
     (`YYYY-MM-DDTHH:MM:SSZ`). When `since` is empty, `GetRepositoryIssues`
     omits the filter. For an invalid non-empty value, GitHub responds with
     status 422. In that case, `GetRepositoryIssues` fulfills the returned
-    promise with a `RequestError` that has `status` 422 and GitHub's response
-    in `response_body`.
+    promise with an `UnexpectedStatus` error that has `status` 422 and GitHub's
+    response in `response_body`.
 
     `per_page` sets the page size from 1 to 100 (construct with `MakePerPage`).
     When `per_page` is `None`, GitHub uses its default of 30.
@@ -341,8 +340,7 @@ primitive GetRepositoryIssues
       Promise[
         (PaginatedList[Issue] | req.RequestError)
       ] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(

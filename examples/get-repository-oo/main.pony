@@ -79,9 +79,13 @@ primitive PrintRepository
       | let d: String => out.print(d)
       end
       out.print(repo.html_url)
-    | let e: RequestError =>
-      out.print("Unable to retrieve repository")
-      out.print(e.status.string())
+    | let e: ConnectionFailed if e.reason is ConnectionFailedTimeout =>
+      out.print("The connection timed out. Retrying is safe.")
+    | let e: UnexpectedStatus if e.status == 404 =>
+      out.print("No such repository, or no access to it.")
+    | let e: UnexpectedStatus =>
+      out.print("Unable to retrieve repository: " + e.message())
       out.print(e.response_body)
-      out.print(e.message)
+    | let e: RequestError =>
+      out.print("Unable to retrieve repository: " + e.message())
     end

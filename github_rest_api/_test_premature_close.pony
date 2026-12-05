@@ -24,10 +24,8 @@ actor \nodoc\ _TestOneCheckSuccessReceiver
     _h.assert_eq[Bool](_expected, value)
     _count()
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _h.fail(
-      "Expected success, got failure: status=" + status.string() +
-        " body=" + response_body + " msg=" + message)
+  be failure(err: req.RequestError) =>
+    _h.fail("Expected success, got failure: " + err.message())
     _count()
 
   fun ref _count() =>
@@ -43,37 +41,26 @@ actor \nodoc\ _TestOneCheckSuccessReceiver
 actor \nodoc\ _TestOneCheckFailureReceiver
   is (req.CheckResultReceiver & _TestGraceTarget)
   """
-  Fails the test unless it gets exactly one callback: a failure with the given
-  status, body, and message. Completes the test 300 ms after the first
-  callback, so a second callback in that window fails the test.
+  Fails the test unless it gets exactly one callback: a failure equal to
+  `expected`. It completes the test 300 ms after the first callback, so a
+  second callback in that window fails the test.
   """
   let _h: TestHelper
-  let _status: U16
-  let _message: String
-  let _expected_body: String
+  let _expected: req.RequestError
   let _timers: Timers = Timers
   var _calls: USize = 0
 
-  new create(
-    h: TestHelper,
-    status: U16,
-    message: String,
-    expected_body: String = "")
-  =>
+  new create(h: TestHelper, expected: req.RequestError) =>
     _h = h
-    _status = status
-    _message = message
-    _expected_body = expected_body
+    _expected = expected
     h.dispose_when_done(_timers)
 
   be success(value: Bool) =>
     _h.fail("Expected a failure, got success: " + value.string())
     _count()
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _h.assert_eq[U16](_status, status)
-    _h.assert_eq[String](_expected_body, response_body)
-    _h.assert_eq[String](_message, message)
+  be failure(err: req.RequestError) =>
+    _TestAssertRequestError(_h, _expected, err)
     _count()
 
   fun ref _count() =>
@@ -96,9 +83,7 @@ class \nodoc\ _TestJSONRequesterPrematureCloseBeforeStatus is UnitTest
     let url = _TestURL(_TestHost(), port, "/closed")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneJSONFailureReceiver(
-        h, 0, "Connection closed before response completed")
+    let receiver = _TestOneJSONFailureReceiver(h, req.ConnectionClosedEarly)
     let responder: _Responder = {(request: String): String => "" } val
     h.long_test(5_000_000_000)
     let listener =
@@ -123,9 +108,7 @@ class \nodoc\ _TestLinkedRequesterPrematureCloseBeforeStatus is UnitTest
     let url = _TestURL(_TestHost(), port, "/closed")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneLinkedFailureReceiver(
-        h, 0, "Connection closed before response completed")
+    let receiver = _TestOneLinkedFailureReceiver(h, req.ConnectionClosedEarly)
     let responder: _Responder = {(request: String): String => "" } val
     h.long_test(5_000_000_000)
     let listener =
@@ -150,9 +133,7 @@ class \nodoc\ _TestNoContentRequesterPrematureCloseBeforeStatus is UnitTest
     let url = _TestURL(_TestHost(), port, "/closed")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneDeleteFailureReceiver(
-        h, 0, "Connection closed before response completed")
+    let receiver = _TestOneDeleteFailureReceiver(h, req.ConnectionClosedEarly)
     let responder: _Responder = {(request: String): String => "" } val
     h.long_test(5_000_000_000)
     let listener =
@@ -177,9 +158,7 @@ class \nodoc\ _TestCheckRequesterPrematureCloseBeforeStatus is UnitTest
     let url = _TestURL(_TestHost(), port, "/closed")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneCheckFailureReceiver(
-        h, 0, "Connection closed before response completed")
+    let receiver = _TestOneCheckFailureReceiver(h, req.ConnectionClosedEarly)
     let responder: _Responder = {(request: String): String => "" } val
     h.long_test(5_000_000_000)
     let listener =
@@ -204,9 +183,7 @@ class \nodoc\ _TestJSONRequesterPrematureCloseMidHeaders is UnitTest
     let url = _TestURL(_TestHost(), port, "/mid-headers")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneJSONFailureReceiver(
-        h, 0, "Connection closed before response completed")
+    let receiver = _TestOneJSONFailureReceiver(h, req.ConnectionClosedEarly)
     let responder: _Responder =
       {(request: String): String =>
         "HTTP/1.1 200 OK\r\nContent-Type: application/json"
@@ -234,9 +211,7 @@ class \nodoc\ _TestJSONRequesterPrematureCloseTruncatedBody is UnitTest
     let url = _TestURL(_TestHost(), port, "/truncated")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneJSONFailureReceiver(
-        h, 0, "Connection closed before response completed")
+    let receiver = _TestOneJSONFailureReceiver(h, req.ConnectionClosedEarly)
     let responder: _Responder =
       {(request: String): String =>
         "HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{\"a\":"
@@ -264,9 +239,7 @@ class \nodoc\ _TestJSONRequesterPrematureCloseIncompleteChunked is UnitTest
     let url = _TestURL(_TestHost(), port, "/chunked")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneJSONFailureReceiver(
-        h, 0, "Connection closed before response completed")
+    let receiver = _TestOneJSONFailureReceiver(h, req.ConnectionClosedEarly)
     let responder: _Responder =
       {(request: String): String =>
         "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhel"
@@ -294,9 +267,7 @@ class \nodoc\ _TestLinkedRequesterPrematureCloseTruncatedBody is UnitTest
     let url = _TestURL(_TestHost(), port, "/truncated")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneLinkedFailureReceiver(
-        h, 0, "Connection closed before response completed")
+    let receiver = _TestOneLinkedFailureReceiver(h, req.ConnectionClosedEarly)
     let responder: _Responder =
       {(request: String): String =>
         "HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{\"a\":"
@@ -324,9 +295,7 @@ class \nodoc\ _TestNoContentRequesterPrematureCloseTruncatedBody is UnitTest
     let url = _TestURL(_TestHost(), port, "/truncated")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneDeleteFailureReceiver(
-        h, 0, "Connection closed before response completed")
+    let receiver = _TestOneDeleteFailureReceiver(h, req.ConnectionClosedEarly)
     let responder: _Responder =
       {(request: String): String =>
         "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 100\r\n\r\nerr"
@@ -354,9 +323,7 @@ class \nodoc\ _TestCheckRequesterPrematureCloseTruncatedBody is UnitTest
     let url = _TestURL(_TestHost(), port, "/truncated")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneCheckFailureReceiver(
-        h, 0, "Connection closed before response completed")
+    let receiver = _TestOneCheckFailureReceiver(h, req.ConnectionClosedEarly)
     let responder: _Responder =
       {(request: String): String =>
         "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 100\r\n\r\nerr"
@@ -386,9 +353,7 @@ class \nodoc\ _TestJSONRequesterRedirectThenPrematureClose is UnitTest
     let target = _TestURL(host, port, "/closed")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneJSONFailureReceiver(
-        h, 0, "Connection closed before response completed")
+    let receiver = _TestOneJSONFailureReceiver(h, req.ConnectionClosedEarly)
     let responder: _Responder =
       {(request: String)(target): String =>
         if request.at("GET /start HTTP/1.1\r\n", 0) then
@@ -424,9 +389,7 @@ class \nodoc\ _TestLinkedRequesterRedirectThenPrematureClose is UnitTest
     let target = _TestURL(host, port, "/closed")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneLinkedFailureReceiver(
-        h, 0, "Connection closed before response completed")
+    let receiver = _TestOneLinkedFailureReceiver(h, req.ConnectionClosedEarly)
     let responder: _Responder =
       {(request: String)(target): String =>
         if request.at("GET /start HTTP/1.1\r\n", 0) then
@@ -462,9 +425,7 @@ class \nodoc\ _TestNoContentRequesterRedirectThenPrematureClose is UnitTest
     let target = _TestURL(host, port, "/closed")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver =
-      _TestOneDeleteFailureReceiver(
-        h, 0, "Connection closed before response completed")
+    let receiver = _TestOneDeleteFailureReceiver(h, req.ConnectionClosedEarly)
     let responder: _Responder =
       {(request: String)(target): String =>
         if request.at("DELETE /start HTTP/1.1\r\n", 0) then
@@ -553,7 +514,8 @@ class \nodoc\ _TestNoContentRequesterCloseDelimitedFailure is UnitTest
     let url = _TestURL(_TestHost(), port, "/close-delimited")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver = _TestOneDeleteFailureReceiver(h, 403, "", "forbidden")
+    let receiver =
+      _TestOneDeleteFailureReceiver(h, req.UnexpectedStatus(403, "forbidden"))
     let responder: _Responder =
       {(request: String): String =>
         "HTTP/1.1 403 Forbidden\r\n\r\nforbidden"
@@ -657,7 +619,8 @@ class \nodoc\ _TestCheckRequesterCloseDelimited500 is UnitTest
     let url = _TestURL(_TestHost(), port, "/close-delimited")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver = _TestOneCheckFailureReceiver(h, 500, "", "server error")
+    let receiver =
+      _TestOneCheckFailureReceiver(h, req.UnexpectedStatus(500, "server error"))
     let responder: _Responder =
       {(request: String): String =>
         "HTTP/1.1 500 Internal Server Error\r\n\r\nserver error"
@@ -685,7 +648,7 @@ class \nodoc\ _TestJSONRequesterParseErrorSingleDelivery is UnitTest
     let url = _TestURL(_TestHost(), port, "/bad-http")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver = _TestOneJSONFailureReceiver(h, 0, "HTTP parse error")
+    let receiver = _TestOneJSONFailureReceiver(h, req.InvalidHTTPResponse)
     let responder: _Responder =
       {(request: String): String => "NOT HTTP\r\n\r\n" } val
     h.long_test(5_000_000_000)
@@ -711,7 +674,7 @@ class \nodoc\ _TestLinkedRequesterParseErrorSingleDelivery is UnitTest
     let url = _TestURL(_TestHost(), port, "/bad-http")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver = _TestOneLinkedFailureReceiver(h, 0, "HTTP parse error")
+    let receiver = _TestOneLinkedFailureReceiver(h, req.InvalidHTTPResponse)
     let responder: _Responder =
       {(request: String): String => "NOT HTTP\r\n\r\n" } val
     h.long_test(5_000_000_000)
@@ -737,7 +700,7 @@ class \nodoc\ _TestNoContentRequesterParseErrorSingleDelivery is UnitTest
     let url = _TestURL(_TestHost(), port, "/bad-http")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver = _TestOneDeleteFailureReceiver(h, 0, "HTTP parse error")
+    let receiver = _TestOneDeleteFailureReceiver(h, req.InvalidHTTPResponse)
     let responder: _Responder =
       {(request: String): String => "NOT HTTP\r\n\r\n" } val
     h.long_test(5_000_000_000)
@@ -763,7 +726,7 @@ class \nodoc\ _TestCheckRequesterParseErrorSingleDelivery is UnitTest
     let url = _TestURL(_TestHost(), port, "/bad-http")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver = _TestOneCheckFailureReceiver(h, 0, "HTTP parse error")
+    let receiver = _TestOneCheckFailureReceiver(h, req.InvalidHTTPResponse)
     let responder: _Responder =
       {(request: String): String => "NOT HTTP\r\n\r\n" } val
     h.long_test(5_000_000_000)

@@ -26,10 +26,8 @@ actor \nodoc\ _TestSSLRejectedDeleteReceiver is req.DeleteResultReceiver
     _h.fail("Expected an SSL handshake failure, got success")
     _h.complete(false)
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _h.assert_eq[U16](0, status)
-    _h.assert_eq[String]("", response_body)
-    _h.assert_eq[String]("SSL handshake failed", message)
+  be failure(err: req.RequestError) =>
+    _TestAssertRequestError(_h, req.ConnectionFailed(ConnectionFailedSSL), err)
     _h.complete(true)
 
 actor \nodoc\ _TestSSLRejectedCheckReceiver is req.CheckResultReceiver
@@ -42,10 +40,8 @@ actor \nodoc\ _TestSSLRejectedCheckReceiver is req.CheckResultReceiver
     _h.fail("Expected an SSL handshake failure, got success")
     _h.complete(false)
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _h.assert_eq[U16](0, status)
-    _h.assert_eq[String]("", response_body)
-    _h.assert_eq[String]("SSL handshake failed", message)
+  be failure(err: req.RequestError) =>
+    _TestAssertRequestError(_h, req.ConnectionFailed(ConnectionFailedSSL), err)
     _h.complete(true)
 
 actor \nodoc\ _TestSSLRejectedLinkedReceiver is req.LinkedResultReceiver
@@ -58,10 +54,8 @@ actor \nodoc\ _TestSSLRejectedLinkedReceiver is req.LinkedResultReceiver
     _h.fail("Expected an SSL handshake failure, got success")
     _h.complete(false)
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _h.assert_eq[U16](0, status)
-    _h.assert_eq[String]("", response_body)
-    _h.assert_eq[String]("SSL handshake failed", message)
+  be failure(err: req.RequestError) =>
+    _TestAssertRequestError(_h, req.ConnectionFailed(ConnectionFailedSSL), err)
     _h.complete(true)
 
 class \nodoc\ _TestDefaultSSLJSONRequesterRejectsUntrustedCert is UnitTest
@@ -74,7 +68,8 @@ class \nodoc\ _TestDefaultSSLJSONRequesterRejectsUntrustedCert is UnitTest
     let url = _TestURL(_TestHost(), port, "/tls")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root), _TestToken("test-token")?)
-    let receiver = _TestJSONFailureReceiver(h, 0, "", "SSL handshake failed")
+    let receiver =
+      _TestJSONFailureReceiver(h, req.ConnectionFailed(ConnectionFailedSSL))
     let body = """{"greeting":"hello"}"""
     let responder =
       _TestUnverifiedRequestResponder(
@@ -190,10 +185,8 @@ actor \nodoc\ _TestSSLRejectedMultiJSONReceiver
     _h.fail("Expected an SSL handshake failure, got success")
     _h.complete(false)
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _h.assert_eq[U16](0, status)
-    _h.assert_eq[String]("", response_body)
-    _h.assert_eq[String]("SSL handshake failed", message)
+  be failure(err: req.RequestError) =>
+    _TestAssertRequestError(_h, req.ConnectionFailed(ConnectionFailedSSL), err)
     _failures = _failures + 1
     if _failures == _expected then
       _h.complete(true)
@@ -261,8 +254,6 @@ actor \nodoc\ _TestDefaultSSLGitHubReceiver is req.JSONRequesterResultReceiver
   be success(json: JSONNav) =>
     _h.complete(true)
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _h.fail(
-      "Request to api.github.com failed: status=" + status.string() +
-        " message=" + message + " body=" + response_body)
+  be failure(err: req.RequestError) =>
+    _h.fail("Request to api.github.com failed: " + err.message())
     _h.complete(false)

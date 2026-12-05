@@ -19,14 +19,18 @@ Every request actor in this package sends `X-GitHub-Api-Version: 2026-03-10`.
 A request URL must be an absolute `https` URL with a host and without userinfo,
 such as `https://api.github.com/repos/ponylang/ponyc`, and must not contain
 ASCII whitespace or control characters. For a URL that breaks these rules, the
-request actor does not connect and reports status `0` with the message
-`Unable to parse URL`. The message does not include the URL.
+request actor does not connect and reports an `InvalidURL` error whose
+`message()` is `Unable to parse URL`. The message does not include the URL.
 
 If a connection does not finish the TCP connect and the TLS handshake within
-30 seconds, the request actor reports status `0` with the message
-`Connection timed out`. The DNS lookup is not part of the 30 seconds. Each
-redirect hop gets its own 30 seconds. If the connect timer cannot be started,
-the request actor reports status `0` with the message `Connect timer failed`.
-Once the connection is ready, only the 60-second idle timeout applies: a
-server that sends data at least once every 60 seconds is not timed out.
+30 seconds, the request actor reports a `ConnectionFailed` error whose
+`reason` is `ConnectionFailedTimeout`. The DNS lookup is not part of the 30
+seconds. Each redirect hop gets its own 30 seconds. If the connect timer cannot
+be started, the `reason` is `ConnectionFailedTimerError`. Once the connection
+is ready, only the 60-second idle timeout applies: a server that sends data at
+least once every 60 seconds is not timed out, and an idle timeout after the
+request is sent gives `ConnectionClosedEarly`.
+
+Every failure reaches the caller as a `RequestError`, a union with one type for
+each kind of failure. Match on the kind to decide what to do.
 """

@@ -92,7 +92,7 @@ class val SearchResults[A: Any val]
     package, such as
     `https://api.github.com/search/issues?q=bug&page=2`.
     For any other target, such as a relative one, it opens no connection, and
-    the Promise resolves to `RequestError(0, "", "Unable to parse URL")`.
+    the Promise resolves to an `InvalidURL` error.
     """
     match \exhaustive\ _prev_link
     | let prev: String =>
@@ -118,7 +118,7 @@ class val SearchResults[A: Any val]
     package, such as
     `https://api.github.com/search/issues?q=bug&page=2`.
     For any other target, such as a relative one, it opens no connection, and
-    the Promise resolves to `RequestError(0, "", "Unable to parse URL")`.
+    the Promise resolves to an `InvalidURL` error.
     """
     match \exhaustive\ _next_link
     | let next: String =>
@@ -206,12 +206,8 @@ actor SearchResultReceiver[A: Any val]
     try
       _p(_converter(json, link_header, _creds)?)
     else
-      _p(req.RequestError(where message' = "Unable to convert json response"))
+      _p(req.ConversionFailed)
     end
 
-  be failure(
-    status: U16,
-    response_body: String,
-    message: String)
-  =>
-    _p(req.RequestError(status, response_body, message))
+  be failure(err: req.RequestError) =>
+    _p(err)

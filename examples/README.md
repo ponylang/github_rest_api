@@ -23,7 +23,7 @@ Each example has its own `Makefile`. Build with `make ssl=3.0.x` (or the SSL ver
 
 | Example | Style | Description |
 |---------|-------|-------------|
-| `get-repository` | Functional | Fetch a repository by owner and name |
+| `get-repository` | Functional | Fetch a repository by owner and name, and handle a failure by its kind |
 | `get-repository-oo` | OO | Same as `get-repository`, using `GitHub.get_repo()` |
 | `get-repository-labels` | Functional | List labels for a repository with pagination |
 

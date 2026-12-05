@@ -14,7 +14,7 @@ interface val JSONConverter[A: Any #share]
 
     Raises an error when `json` lacks a field the value needs or a field has
     the wrong JSON type. When the converter an operation uses raises, the
-    request fails with a `RequestError` whose `status` is `0`.
+    request fails with a `ConversionFailed` error.
     """
 
 primitive JSONTypeString

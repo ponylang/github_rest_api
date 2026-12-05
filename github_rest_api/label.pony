@@ -80,8 +80,7 @@ primitive CreateLabel
       by_url(u, name, creds, color, description)
     | let e: ut.URITemplateParseError =>
       Promise[LabelOrError] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(
@@ -146,8 +145,7 @@ primitive DeleteLabel
       by_url(u, name, creds)
     | let e: ut.URITemplateParseError =>
       Promise[req.DeletedOrError] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(

@@ -45,7 +45,7 @@ class val _FollowRedirect
     url = url'
     remaining = remaining'
 
-class val _RedirectRefused
+class val _RedirectDenied
   """
   Failure returned when a redirect has an invalid `Location`, crosses origins,
   or exceeds the redirect hop limit.
@@ -62,63 +62,63 @@ primitive _ResolveRedirect
   resolved URI uses http or https with a non-empty host, stays on `origin`, and
   has no userinfo, and that `remaining_hops` is greater than zero. Returns
   `_FollowRedirect` with the resolved URL and decremented hop budget, or
-  `_RedirectRefused`.
+  `_RedirectDenied`.
   """
   fun apply(
     origin: http_client.Origin,
     request_path: String,
     location: String,
     remaining_hops: USize)
-    : (_FollowRedirect | _RedirectRefused)
+    : (_FollowRedirect | _RedirectDenied)
   =>
     if _HasControlOrWhitespace(location) then
-      return _RedirectRefused("Invalid redirect Location: " + location)
+      return _RedirectDenied("Invalid redirect Location: " + location)
     end
     let base =
       match \exhaustive\ uri.ParseURI(origin.string() + request_path)
       | let u: uri.URI val => u
       | let _: uri.URIParseError val =>
-        return _RedirectRefused("Invalid redirect Location: " + location)
+        return _RedirectDenied("Invalid redirect Location: " + location)
       end
     let reference =
       match \exhaustive\ uri.ParseURI(location)
       | let u: uri.URI val => u
       | let _: uri.URIParseError val =>
-        return _RedirectRefused("Invalid redirect Location: " + location)
+        return _RedirectDenied("Invalid redirect Location: " + location)
       end
     let resolved =
       match \exhaustive\ uri.ResolveURI(base, reference)
       | let u: uri.URI val => u
       | let _: uri.ResolveURIError val =>
-        return _RedirectRefused("Invalid redirect Location: " + location)
+        return _RedirectDenied("Invalid redirect Location: " + location)
       end
     match \exhaustive\ resolved.scheme
     | let s: String =>
       let lower = s.lower()
       if (lower != "http") and (lower != "https") then
-        return _RedirectRefused("Invalid redirect Location: " + location)
+        return _RedirectDenied("Invalid redirect Location: " + location)
       end
     | None =>
-      return _RedirectRefused("Invalid redirect Location: " + location)
+      return _RedirectDenied("Invalid redirect Location: " + location)
     end
     let auth =
       match \exhaustive\ resolved.authority
       | let a: uri.URIAuthority => a
       | None =>
-        return _RedirectRefused("Invalid redirect Location: " + location)
+        return _RedirectDenied("Invalid redirect Location: " + location)
       end
     let target = http_client.Origin.from_uri(resolved)
     if target.host.size() == 0 then
-      return _RedirectRefused("Invalid redirect Location: " + location)
+      return _RedirectDenied("Invalid redirect Location: " + location)
     end
     if target != origin then
-      return _RedirectRefused(
+      return _RedirectDenied(
         "Refused redirect to a different origin: " + target.string())
     end
     if not (auth.userinfo is None) then
-      return _RedirectRefused("Invalid redirect Location: " + location)
+      return _RedirectDenied("Invalid redirect Location: " + location)
     end
     if remaining_hops == 0 then
-      return _RedirectRefused("Too many redirects")
+      return _RedirectDenied("Too many redirects")
     end
     _FollowRedirect(resolved.string(), remaining_hops - 1)

@@ -9,8 +9,8 @@ actor LinkedJSONRequester
   header to a `LinkedResultReceiver`. Follows up to 5 same-origin 301, 302,
   307, or 308 redirects, resolving relative `Location` values against the
   request URL. If a redirect crosses origins, has an invalid `Location`, or
-  exceeds the 5-redirect limit, the requester stops and reports a failure with
-  the redirect's status, an empty body, and an error message.
+  exceeds the 5-redirect limit, the requester stops and reports a
+  `RedirectRefused` failure.
   """
   var _http: http_client.HTTPClientConnection =
     http_client.HTTPClientConnection.none()
@@ -21,6 +21,7 @@ actor LinkedJSONRequester
   let _remaining_redirects: USize
   var _request_path: String = ""
   var _done: Bool = false
+  var _sent: Bool = false
   var _origin: http_client.Origin = http_client.Origin(true, "", "443")
   var _status: U16 = 0
   var _link_header: String = ""
@@ -68,8 +69,8 @@ actor LinkedJSONRequester
 
   fun ref on_connected() =>
     """
-    Sends the GET request, or reports a status-0 failure to the receiver if
-    sending fails.
+    Sends the GET request, or reports a `RequestNotSent` failure to the
+    receiver if the request cannot be sent.
     """
     if _done then return end
     let hdrs = _GitHubRequestHeaders(_creds)
@@ -79,17 +80,21 @@ actor LinkedJSONRequester
         _request_path,
         consume hdrs)
     match \exhaustive\ _http.send_request(request)
-    | http_client.SendRequestOK => None
+    | http_client.SendRequestOK =>
+      // After a write error, on_closed can run inside send_request and still
+      // be followed by SendRequestOK. It then reads _sent as false and reports
+      // RequestNotSent; _done makes this assignment harmless.
+      _sent = true
     | http_client.ConnectionClosed =>
       if not _done then
         _done = true
-        _receiver.failure(0, "", "Connection closed before response completed")
+        _receiver.failure(RequestNotSent)
       end
     | http_client.ResponsePending =>
       if not _done then
         _done = true
         _http.close()
-        _receiver.failure(0, "", "Failed to send request")
+        _receiver.failure(RequestNotSent)
       end
     end
 
@@ -118,8 +123,8 @@ actor LinkedJSONRequester
         | let next: _FollowRedirect =>
           LinkedJSONRequester._redirect(
             _creds, next.url, _receiver, next.remaining)
-        | let refused: _RedirectRefused =>
-          _receiver.failure(_status, "", refused.message)
+        | let refused: _RedirectDenied =>
+          _receiver.failure(RedirectRefused(_status, refused.message))
         end
         return
       end
@@ -145,35 +150,36 @@ actor LinkedJSONRequester
           _receiver.success(
             JSONNav(json), _link_header)
         | let _: JSONParseError =>
-          _receiver.failure(
-            _status, "", "Failed to parse response")
+          _receiver.failure(InvalidJSON)
         end
       else
         let body_str =
           String.from_array(response.body)
-        _receiver.failure(
-          _status, consume body_str, "")
+        _receiver.failure(UnexpectedStatus(_status, consume body_str))
       end
     else
-      _receiver.failure(
-        0, "", "Failed to build response")
+      _receiver.failure(InvalidHTTPResponse)
     end
 
   fun ref on_connection_failure(reason: ConnectionFailureReason) =>
     if _done then return end
     _done = true
-    _receiver.failure(0, "", _ConnectionFailureMessage(reason))
+    _receiver.failure(ConnectionFailed(reason))
 
   fun ref on_parse_error(err: http_client.ParseError) =>
     if _done then return end
     _done = true
     _http.close()
-    _receiver.failure(0, "", "HTTP parse error")
+    _receiver.failure(InvalidHTTPResponse)
 
   fun ref on_closed() =>
     if _done then return end
     _done = true
-    _receiver.failure(0, "", "Connection closed before response completed")
+    if _sent then
+      _receiver.failure(ConnectionClosedEarly)
+    else
+      _receiver.failure(RequestNotSent)
+    end
 
   be _fail(message: String) =>
-    _receiver.failure(0, "", message)
+    _receiver.failure(InvalidURL(message))

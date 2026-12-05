@@ -234,9 +234,9 @@ primitive \nodoc\ _OperationRequestLineTests
             "2024-01-01T00:00:00Z",
             per_page)
         | let _: ct.ValidationFailure =>
+          // MakePerPage(50) cannot fail; this arm only satisfies the match.
           Promise[(PaginatedList[Issue] | req.RequestError)]
-            .> apply(req.RequestError(
-              where message' = "MakePerPage(50) should succeed"))
+            .> apply(req.InvalidURL("MakePerPage(50) failed"))
         end
       } val))
 

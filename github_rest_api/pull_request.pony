@@ -85,8 +85,7 @@ primitive GetPullRequest
       by_url(u, creds)
     | let e: ut.URITemplateParseError =>
       Promise[PullRequestOrError] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(

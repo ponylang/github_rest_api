@@ -7,37 +7,26 @@ use req = "request"
 actor \nodoc\ _TestOneJSONFailureReceiver
   is (req.JSONRequesterResultReceiver & _TestGraceTarget)
   """
-  Fails the test unless it gets exactly one callback: a failure with the given
-  status, `expected_body`, and the given message. It completes the test 300 ms
-  after the first callback, so a second callback in that window fails the test.
+  Fails the test unless it gets exactly one callback: a failure equal to
+  `expected`. It completes the test 300 ms after the first callback, so a
+  second callback in that window fails the test.
   """
   let _h: TestHelper
-  let _status: U16
-  let _message: String
-  let _expected_body: String
+  let _expected: req.RequestError
   let _timers: Timers = Timers
   var _calls: USize = 0
 
-  new create(
-    h: TestHelper,
-    status: U16,
-    message: String,
-    expected_body: String = "")
-  =>
+  new create(h: TestHelper, expected: req.RequestError) =>
     _h = h
-    _status = status
-    _message = message
-    _expected_body = expected_body
+    _expected = expected
     h.dispose_when_done(_timers)
 
   be success(json: JSONNav) =>
     _h.fail("Expected a failure, got success")
     _count()
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _h.assert_eq[U16](_status, status)
-    _h.assert_eq[String](_expected_body, response_body)
-    _h.assert_eq[String](_message, message)
+  be failure(err: req.RequestError) =>
+    _TestAssertRequestError(_h, _expected, err)
     _count()
 
   fun ref _count() =>
@@ -53,30 +42,26 @@ actor \nodoc\ _TestOneJSONFailureReceiver
 actor \nodoc\ _TestOneLinkedFailureReceiver
   is (req.LinkedResultReceiver & _TestGraceTarget)
   """
-  Fails the test unless it gets exactly one callback: a failure with the given
-  status, an empty body, and the given message. It completes the test 300 ms
-  after the first callback, so a second callback in that window fails the test.
+  Fails the test unless it gets exactly one callback: a failure equal to
+  `expected`. It completes the test 300 ms after the first callback, so a
+  second callback in that window fails the test.
   """
   let _h: TestHelper
-  let _status: U16
-  let _message: String
+  let _expected: req.RequestError
   let _timers: Timers = Timers
   var _calls: USize = 0
 
-  new create(h: TestHelper, status: U16, message: String) =>
+  new create(h: TestHelper, expected: req.RequestError) =>
     _h = h
-    _status = status
-    _message = message
+    _expected = expected
     h.dispose_when_done(_timers)
 
   be success(json: JSONNav, link_header: String) =>
     _h.fail("Expected a failure, got success")
     _count()
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _h.assert_eq[U16](_status, status)
-    _h.assert_eq[String]("", response_body)
-    _h.assert_eq[String](_message, message)
+  be failure(err: req.RequestError) =>
+    _TestAssertRequestError(_h, _expected, err)
     _count()
 
   fun ref _count() =>
@@ -132,7 +117,9 @@ class \nodoc\ _TestJSONRequesterRefusesCrossOriginRedirect is UnitTest
         where token' = _TestToken("ghp_secret")?, ssl_ctx' = sslctx)
     let receiver =
       _TestOneJSONFailureReceiver(
-        h, 307, "Refused redirect to a different origin: " + target)
+        h,
+        req.RedirectRefused(
+          307, "Refused redirect to a different origin: " + target))
     let responder: _Responder =
       {(request: String)(location): String =>
         _TestRedirectResponse("307 Temporary Redirect", location)
@@ -174,7 +161,9 @@ class \nodoc\ _TestLinkedJSONRequesterRefusesCrossOriginRedirect is UnitTest
         where token' = _TestToken("ghp_secret")?, ssl_ctx' = sslctx)
     let receiver =
       _TestOneLinkedFailureReceiver(
-        h, 301, "Refused redirect to a different origin: " + target)
+        h,
+        req.RedirectRefused(
+          301, "Refused redirect to a different origin: " + target))
     let responder: _Responder =
       {(request: String)(location): String =>
         _TestRedirectResponse("301 Moved Permanently", location)
@@ -255,7 +244,9 @@ class \nodoc\ _TestJSONRequesterRefusesCrossSchemeRedirect is UnitTest
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
       _TestOneJSONFailureReceiver(
-        h, 307, "Refused redirect to a different origin: " + target)
+        h,
+        req.RedirectRefused(
+          307, "Refused redirect to a different origin: " + target))
     let responder: _Responder =
       {(request: String)(h, location): String =>
         if request.contains("GET /x") then
@@ -395,7 +386,9 @@ class \nodoc\ _TestJSONRequesterRefusedRedirectIgnoresParseError is UnitTest
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
       _TestOneJSONFailureReceiver(
-        h, 307, "Refused redirect to a different origin: " + target)
+        h,
+        req.RedirectRefused(
+          307, "Refused redirect to a different origin: " + target))
     let responder: _Responder =
       {(request: String)(location): String =>
         _TestOversizedRedirectResponse("307 Temporary Redirect", location)
@@ -427,7 +420,9 @@ class \nodoc\ _TestLinkedJSONRequesterRefusedRedirectIgnoresParseError
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
       _TestOneLinkedFailureReceiver(
-        h, 301, "Refused redirect to a different origin: " + target)
+        h,
+        req.RedirectRefused(
+          301, "Refused redirect to a different origin: " + target))
     let responder: _Responder =
       {(request: String)(location): String =>
         _TestOversizedRedirectResponse("301 Moved Permanently", location)
@@ -471,10 +466,8 @@ actor \nodoc\ _TestOneJSONSuccessReceiver
     end
     _count()
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _h.fail(
-      "Expected success, got failure: status=" + status.string() +
-        " body=" + response_body + " msg=" + message)
+  be failure(err: req.RequestError) =>
+    _h.fail("Expected success, got failure: " + err.message())
     _count()
 
   fun ref _count() =>
@@ -523,10 +516,8 @@ actor \nodoc\ _TestOneLinkedSuccessReceiver
     _h.assert_eq[String](_expected_link, link_header)
     _count()
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _h.fail(
-      "Expected success, got failure: status=" + status.string() +
-        " body=" + response_body + " msg=" + message)
+  be failure(err: req.RequestError) =>
+    _h.fail("Expected success, got failure: " + err.message())
     _count()
 
   fun ref _count() =>
@@ -723,7 +714,9 @@ class \nodoc\ _TestJSONRequesterRefusesTooManyRedirects is UnitTest
     let url = _TestURL(_TestHost(), port, "/hop/0")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver = _TestOneJSONFailureReceiver(h, 307, "Too many redirects")
+    let receiver =
+      _TestOneJSONFailureReceiver(
+        h, req.RedirectRefused(307, "Too many redirects"))
     let responder =
       _TestHopChainResponder(h, "307 Temporary Redirect", 5, false)
     h.long_test(5_000_000_000)
@@ -748,7 +741,9 @@ class \nodoc\ _TestLinkedJSONRequesterRefusesTooManyRedirects is UnitTest
     let url = _TestURL(_TestHost(), port, "/hop/0")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver = _TestOneLinkedFailureReceiver(h, 307, "Too many redirects")
+    let receiver =
+      _TestOneLinkedFailureReceiver(
+        h, req.RedirectRefused(307, "Too many redirects"))
     let responder =
       _TestHopChainResponder(h, "307 Temporary Redirect", 5, false)
     h.long_test(5_000_000_000)
@@ -776,7 +771,8 @@ class \nodoc\ _TestJSONRequesterInvalidRedirectLocation is UnitTest
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
       _TestOneJSONFailureReceiver(
-        h, 307, "Invalid redirect Location: " + bad_loc)
+        h,
+        req.RedirectRefused(307, "Invalid redirect Location: " + bad_loc))
     let responder: _Responder =
       {(request: String)(bad_loc): String =>
         _TestRedirectResponse("307 Temporary Redirect", bad_loc)
@@ -806,7 +802,8 @@ class \nodoc\ _TestLinkedJSONRequesterInvalidRedirectLocation is UnitTest
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
       _TestOneLinkedFailureReceiver(
-        h, 301, "Invalid redirect Location: " + bad_loc)
+        h,
+        req.RedirectRefused(301, "Invalid redirect Location: " + bad_loc))
     let responder: _Responder =
       {(request: String)(bad_loc): String =>
         _TestRedirectResponse("301 Moved Permanently", bad_loc)
@@ -841,10 +838,8 @@ actor \nodoc\ _TestOneDeleteSuccessReceiver
   be success() =>
     _count()
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _h.fail(
-      "Expected success, got failure: status=" + status.string() +
-        " body=" + response_body + " msg=" + message)
+  be failure(err: req.RequestError) =>
+    _h.fail("Expected success, got failure: " + err.message())
     _count()
 
   fun ref _count() =>
@@ -860,37 +855,26 @@ actor \nodoc\ _TestOneDeleteSuccessReceiver
 actor \nodoc\ _TestOneDeleteFailureReceiver
   is (req.DeleteResultReceiver & _TestGraceTarget)
   """
-  Fails the test unless it gets exactly one callback: a failure with the given
-  status, `expected_body`, and the given message. It completes the test 300 ms
-  after the first callback, so a second callback in that window fails the test.
+  Fails the test unless it gets exactly one callback: a failure equal to
+  `expected`. It completes the test 300 ms after the first callback, so a
+  second callback in that window fails the test.
   """
   let _h: TestHelper
-  let _status: U16
-  let _message: String
-  let _expected_body: String
+  let _expected: req.RequestError
   let _timers: Timers = Timers
   var _calls: USize = 0
 
-  new create(
-    h: TestHelper,
-    status: U16,
-    message: String,
-    expected_body: String = "")
-  =>
+  new create(h: TestHelper, expected: req.RequestError) =>
     _h = h
-    _status = status
-    _message = message
-    _expected_body = expected_body
+    _expected = expected
     h.dispose_when_done(_timers)
 
   be success() =>
     _h.fail("Expected a failure, got success")
     _count()
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _h.assert_eq[U16](_status, status)
-    _h.assert_eq[String](_expected_body, response_body)
-    _h.assert_eq[String](_message, message)
+  be failure(err: req.RequestError) =>
+    _TestAssertRequestError(_h, _expected, err)
     _count()
 
   fun ref _count() =>
@@ -1081,7 +1065,8 @@ class \nodoc\ _TestJSONRequesterPostDoesNotFollow301 is UnitTest
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
-      _TestOneJSONFailureReceiver(h, 301, "", """{"message":"Moved"}""")
+      _TestOneJSONFailureReceiver(
+        h, req.UnexpectedStatus(301, """{"message":"Moved"}"""))
     let responder = _TestNonFollowedResponder(h, "301 Moved Permanently")
     h.long_test(5_000_000_000)
     let listener =
@@ -1106,7 +1091,8 @@ class \nodoc\ _TestJSONRequesterPostDoesNotFollow302 is UnitTest
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
-      _TestOneJSONFailureReceiver(h, 302, "", """{"message":"Moved"}""")
+      _TestOneJSONFailureReceiver(
+        h, req.UnexpectedStatus(302, """{"message":"Moved"}"""))
     let responder = _TestNonFollowedResponder(h, "302 Found")
     h.long_test(5_000_000_000)
     let listener =
@@ -1131,7 +1117,8 @@ class \nodoc\ _TestJSONRequesterPostDoesNotFollow303 is UnitTest
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
-      _TestOneJSONFailureReceiver(h, 303, "", """{"message":"Moved"}""")
+      _TestOneJSONFailureReceiver(
+        h, req.UnexpectedStatus(303, """{"message":"Moved"}"""))
     let responder = _TestNonFollowedResponder(h, "303 See Other")
     h.long_test(5_000_000_000)
     let listener =
@@ -1161,7 +1148,9 @@ class \nodoc\ _TestJSONRequesterPostRefusesCrossOrigin307 is UnitTest
         where token' = _TestToken("ghp_secret")?, ssl_ctx' = sslctx)
     let receiver =
       _TestOneJSONFailureReceiver(
-        h, 307, "Refused redirect to a different origin: " + target)
+        h,
+        req.RedirectRefused(
+          307, "Refused redirect to a different origin: " + target))
     let responder: _Responder =
       {(request: String)(location): String =>
         _TestRedirectResponse("307 Temporary Redirect", location)
@@ -1197,7 +1186,9 @@ class \nodoc\ _TestJSONRequesterPostRefusesTooMany307 is UnitTest
     let url = _TestURL(_TestHost(), port, "/hop/0")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver = _TestOneJSONFailureReceiver(h, 307, "Too many redirects")
+    let receiver =
+      _TestOneJSONFailureReceiver(
+        h, req.RedirectRefused(307, "Too many redirects"))
     let responder =
       _TestHopChainResponder(
         h, "307 Temporary Redirect", 5, false where method = "POST")
@@ -1267,7 +1258,8 @@ class \nodoc\ _TestJSONRequesterPatchDoesNotFollow302 is UnitTest
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
-      _TestOneJSONFailureReceiver(h, 302, "", """{"message":"Moved"}""")
+      _TestOneJSONFailureReceiver(
+        h, req.UnexpectedStatus(302, """{"message":"Moved"}"""))
     let responder = _TestNonFollowedResponder(h, "302 Found")
     h.long_test(5_000_000_000)
     let listener =
@@ -1366,7 +1358,9 @@ class \nodoc\ _TestNoContentDeleteRefusesTooManyRedirects is UnitTest
     let url = _TestURL(_TestHost(), port, "/hop/0")
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver = _TestOneDeleteFailureReceiver(h, 307, "Too many redirects")
+    let receiver =
+      _TestOneDeleteFailureReceiver(
+        h, req.RedirectRefused(307, "Too many redirects"))
     let responder =
       _TestHopChainResponder(
         h, "307 Temporary Redirect", 5, false where method = "DELETE")
@@ -1398,7 +1392,9 @@ class \nodoc\ _TestNoContentDeleteRefusesCrossOrigin307 is UnitTest
         where token' = _TestToken("ghp_secret")?, ssl_ctx' = sslctx)
     let receiver =
       _TestOneDeleteFailureReceiver(
-        h, 307, "Refused redirect to a different origin: " + target)
+        h,
+        req.RedirectRefused(
+          307, "Refused redirect to a different origin: " + target))
     let responder: _Responder =
       {(request: String)(location): String =>
         _TestRedirectResponse("307 Temporary Redirect", location)
@@ -1438,7 +1434,9 @@ class \nodoc\ _TestNoContentDeleteRefusedRedirectIgnoresParseError is UnitTest
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
       _TestOneDeleteFailureReceiver(
-        h, 307, "Refused redirect to a different origin: " + target)
+        h,
+        req.RedirectRefused(
+          307, "Refused redirect to a different origin: " + target))
     let responder: _Responder =
       {(request: String)(location): String =>
         _TestOversizedRedirectResponse("307 Temporary Redirect", location)
@@ -1499,7 +1497,8 @@ class \nodoc\ _TestNoContentDeleteDoesNotFollow301 is UnitTest
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
-      _TestOneDeleteFailureReceiver(h, 301, "", """{"message":"Moved"}""")
+      _TestOneDeleteFailureReceiver(
+        h, req.UnexpectedStatus(301, """{"message":"Moved"}"""))
     let responder = _TestNonFollowedResponder(h, "301 Moved Permanently")
     h.long_test(5_000_000_000)
     let listener =
@@ -1524,7 +1523,8 @@ class \nodoc\ _TestNoContentDeleteDoesNotFollow302 is UnitTest
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
-      _TestOneDeleteFailureReceiver(h, 302, "", """{"message":"Moved"}""")
+      _TestOneDeleteFailureReceiver(
+        h, req.UnexpectedStatus(302, """{"message":"Moved"}"""))
     let responder = _TestNonFollowedResponder(h, "302 Found")
     h.long_test(5_000_000_000)
     let listener =
@@ -1549,7 +1549,8 @@ class \nodoc\ _TestNoContentDeleteDoesNotFollow303 is UnitTest
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
-      _TestOneDeleteFailureReceiver(h, 303, "", """{"message":"Moved"}""")
+      _TestOneDeleteFailureReceiver(
+        h, req.UnexpectedStatus(303, """{"message":"Moved"}"""))
     let responder = _TestNonFollowedResponder(h, "303 See Other")
     h.long_test(5_000_000_000)
     let listener =
@@ -1607,7 +1608,8 @@ class \nodoc\ _TestNoContentPutDoesNotFollow301 is UnitTest
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let receiver =
-      _TestOneDeleteFailureReceiver(h, 301, "", """{"message":"Moved"}""")
+      _TestOneDeleteFailureReceiver(
+        h, req.UnexpectedStatus(301, """{"message":"Moved"}"""))
     let responder = _TestNonFollowedResponder(h, "301 Moved Permanently")
     h.long_test(5_000_000_000)
     let listener =
@@ -1632,7 +1634,8 @@ class \nodoc\ _TestJSONRequesterPostMissingLocation307 is UnitTest
     let body = """{"error":"no location"}"""
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver = _TestOneJSONFailureReceiver(h, 307, "", body)
+    let receiver =
+      _TestOneJSONFailureReceiver(h, req.UnexpectedStatus(307, body))
     let responder: _Responder =
       {(request: String)(body): String =>
         "HTTP/1.1 307 Temporary Redirect\r\n" +
@@ -1663,7 +1666,8 @@ class \nodoc\ _TestNoContentDeleteMissingLocation307 is UnitTest
     let body = """{"error":"no location"}"""
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
-    let receiver = _TestOneDeleteFailureReceiver(h, 307, "", body)
+    let receiver =
+      _TestOneDeleteFailureReceiver(h, req.UnexpectedStatus(307, body))
     let responder: _Responder =
       {(request: String)(body): String =>
         "HTTP/1.1 307 Temporary Redirect\r\n" +

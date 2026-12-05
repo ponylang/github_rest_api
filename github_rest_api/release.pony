@@ -134,8 +134,7 @@ primitive CreateRelease
         prerelease)
     | let e: ut.URITemplateParseError =>
       Promise[ReleaseOrError] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(

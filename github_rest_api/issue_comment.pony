@@ -56,8 +56,7 @@ primitive CreateIssueComment
       by_url(u', comment, creds)
     | let e: ut.URITemplateParseError =>
       Promise[IssueCommentOrError] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(
@@ -108,8 +107,7 @@ primitive GetIssueComments
       by_url(u', creds)
     | let e: ut.URITemplateParseError =>
       Promise[(PaginatedList[IssueComment] | req.RequestError)] .> apply(
-        req.RequestError(
-          where message' = e.message))
+        req.InvalidURL(e.message))
     end
 
   fun by_url(

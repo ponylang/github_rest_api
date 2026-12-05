@@ -94,7 +94,8 @@ primitive PrintGist
       out.print(gist.html_url)
     | let e: RequestError =>
       out.print("Unable to create gist")
-      out.print(e.status.string())
-      out.print(e.response_body)
-      out.print(e.message)
+      out.print(e.message())
+      match e
+      | let s: UnexpectedStatus => out.print(s.response_body)
+      end
     end

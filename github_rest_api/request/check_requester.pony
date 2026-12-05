@@ -9,7 +9,7 @@ interface tag CheckResultReceiver
   their answer via status code rather than a response body.
   """
   be success(value: Bool)
-  be failure(status: U16, response_body: String, message: String)
+  be failure(err: RequestError)
 
 type BoolOrError is (Bool | RequestError)
 
@@ -26,8 +26,8 @@ actor BoolResultReceiver
   be success(value: Bool) =>
     _p(value)
 
-  be failure(status: U16, response_body: String, message: String) =>
-    _p(RequestError(status, response_body, message))
+  be failure(err: RequestError) =>
+    _p(err)
 
 actor CheckRequester is http_client.HTTPClientConnectionActor
   """
@@ -42,6 +42,7 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
   let _receiver: CheckResultReceiver
   var _request_path: String = ""
   var _done: Bool = false
+  var _sent: Bool = false
   var _status: U16 = 0
 
   new create(creds: Credentials,
@@ -76,17 +77,21 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
       _request_path,
       consume hdrs)
     match \exhaustive\ _http.send_request(request)
-    | http_client.SendRequestOK => None
+    | http_client.SendRequestOK =>
+      // After a write error, on_closed can run inside send_request and still
+      // be followed by SendRequestOK. It then reads _sent as false and reports
+      // RequestNotSent; _done makes this assignment harmless.
+      _sent = true
     | http_client.ConnectionClosed =>
       if not _done then
         _done = true
-        _receiver.failure(0, "", "Connection closed before response completed")
+        _receiver.failure(RequestNotSent)
       end
     | http_client.ResponsePending =>
       if not _done then
         _done = true
         _http.close()
-        _receiver.failure(0, "", "Failed to send request")
+        _receiver.failure(RequestNotSent)
       end
     end
 
@@ -112,27 +117,31 @@ actor CheckRequester is http_client.HTTPClientConnectionActor
       try
         let response = _collector.build()?
         let body_str = String.from_array(response.body)
-        _receiver.failure(_status, consume body_str, "")
+        _receiver.failure(UnexpectedStatus(_status, consume body_str))
       else
-        _receiver.failure(_status, "", "")
+        _receiver.failure(InvalidHTTPResponse)
       end
     end
 
   fun ref on_connection_failure(reason: ConnectionFailureReason) =>
     if _done then return end
     _done = true
-    _receiver.failure(0, "", _ConnectionFailureMessage(reason))
+    _receiver.failure(ConnectionFailed(reason))
 
   fun ref on_parse_error(err: http_client.ParseError) =>
     if _done then return end
     _done = true
     _http.close()
-    _receiver.failure(0, "", "HTTP parse error")
+    _receiver.failure(InvalidHTTPResponse)
 
   fun ref on_closed() =>
     if _done then return end
     _done = true
-    _receiver.failure(0, "", "Connection closed before response completed")
+    if _sent then
+      _receiver.failure(ConnectionClosedEarly)
+    else
+      _receiver.failure(RequestNotSent)
+    end
 
   be _fail(message: String) =>
-    _receiver.failure(0, "", message)
+    _receiver.failure(InvalidURL(message))
