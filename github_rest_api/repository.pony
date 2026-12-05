@@ -10,9 +10,8 @@ class val Repository
   and releases, deleting labels, and fetching commits, issues, and pull
   requests.
 
-  `organization`, `network_count`, and `subscribers_count` are `None` when
-  the response omits the field or its value is null. `license` is `None` when
-  the response omits the field, its value is null, or it does not convert.
+  `organization`, `network_count`, `subscribers_count`, and `license` are
+  `None` when the response omits the field or its value is null.
   """
   let _creds: req.Credentials
   let id: I64
@@ -637,13 +636,12 @@ primitive RepositoryJSONConverter
       json("watchers_count").as_i64()?
     let language =
       JSONNavUtil.string_or_none(json("language"))?
-    // TODO(#233): GitHub sends `"url": null` for the "Other" license, which
-    // License cannot hold, so a license that fails to convert becomes None.
+    let license_json = json("license")
     let license =
-      try
-        LicenseJSONConverter(json("license"), creds)?
-      else
+      if _JSONAbsentOrNull(license_json) then
         None
+      else
+        LicenseJSONConverter(license_json, creds)?
       end
 
     let archived = json("archived").as_bool()?

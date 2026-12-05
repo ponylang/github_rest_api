@@ -126,7 +126,8 @@ class \nodoc\ _TestRepoJSONConverterMalformedOptionalFields is UnitTest
       h,
       RepositoryJSONConverter,
       _TestRepositoryJSON("test"),
-      [ ("organization", JSONObject); ("organization", "ponylang")
+      [ ("license", JSONObject); ("license", "MIT"); ("license", I64(1))
+        ("organization", JSONObject); ("organization", "ponylang")
         ("network_count", "1"); ("network_count", true)
         ("network_count", JSONObject)
         ("subscribers_count", "1"); ("subscribers_count", true)
@@ -226,9 +227,8 @@ class \nodoc\ _TestGistCommitJSONConverterOptionalUser is UnitTest
 
 class \nodoc\ _TestRepoJSONConverterOtherLicense is UnitTest
   """
-  GitHub reports an unidentified license as "Other" with a null `url`.
-  `License.url` cannot hold null yet (#233), so the repository must still
-  convert, with `license` set to `None`.
+  GitHub reports an unidentified license as "Other" with a null `url`. The
+  repository converts and keeps the license, with `url` set to `None`.
   """
   fun name(): String => "repo-json-converter/other-license"
 
@@ -244,7 +244,77 @@ class \nodoc\ _TestRepoJSONConverterOtherLicense is UnitTest
     try
       let repo =
         RepositoryJSONConverter(JSONNav(json), _TestDummyCredentials(h))?
-      h.assert_true(repo.license is None, "license should be None")
+      match \exhaustive\ repo.license
+      | let l: License =>
+        h.assert_eq[String]("Other", l.name)
+        h.assert_true(l.url is None, "url should be None")
+        match \exhaustive\ l.spdx_id
+        | let id: String => h.assert_eq[String]("NOASSERTION", id)
+        | None => h.fail("spdx_id should be NOASSERTION")
+        end
+      | None => h.fail("the Other license should be kept")
+      end
     else
       h.fail("a repository with the Other license should convert")
+    end
+
+class \nodoc\ _TestNullableFieldsRejectWrongTypes is UnitTest
+  """
+  The fields that accept null still reject a value of the wrong type.
+  """
+  fun name(): String => "nullable-fields/reject-wrong-types"
+
+  fun ref apply(h: TestHelper) =>
+    _TestRejectsMalformed(
+      h,
+      UserJSONConverter,
+      _TestUserJSON("test"),
+      [("gravatar_id", I64(1)); ("gravatar_id", true)])
+    _TestRejectsMalformed(
+      h,
+      LicenseJSONConverter,
+      _TestLicenseJSON("test"),
+      [ ("url", I64(1)); ("url", true); ("spdx_id", I64(1))
+        ("spdx_id", JSONObject) ])
+    _TestRejectsMalformed(
+      h,
+      ReleaseJSONConverter,
+      _TestReleaseJSON("test"),
+      [ ("name", I64(1)); ("name", true); ("body", I64(1)); ("body", false)
+        ("published_at", I64(1)); ("published_at", JSONObject) ])
+
+class \nodoc\ _TestReleaseJSONConverterAbsentBody is UnitTest
+  """
+  GitHub's schema does not require a release's `body`, so a release without
+  one converts with `body` set to `None`.
+  """
+  fun name(): String => "release-json-converter/absent-body"
+
+  fun ref apply(h: TestHelper) =>
+    let json = _TestReleaseJSON("test").remove("body")
+    try
+      let release =
+        ReleaseJSONConverter(JSONNav(json), _TestDummyCredentials(h))?
+      h.assert_true(release.body is None, "body should be None")
+    else
+      h.fail("a release without a body should convert")
+    end
+
+class \nodoc\ _TestRepoJSONConverterOwnerNullGravatar is UnitTest
+  """
+  A repository whose owner has a null `gravatar_id` converts, because the
+  nested user accepts null there.
+  """
+  fun name(): String => "repo-json-converter/owner-null-gravatar"
+
+  fun ref apply(h: TestHelper) =>
+    let owner = _TestUserJSON("test").update("gravatar_id", None)
+    let json = _TestRepositoryJSON("test").update("owner", owner)
+    try
+      let repo =
+        RepositoryJSONConverter(JSONNav(json), _TestDummyCredentials(h))?
+      h.assert_true(
+        repo.owner.gravatar_id is None, "gravatar_id should be None")
+    else
+      h.fail("a repository whose owner has a null gravatar_id should convert")
     end

@@ -4,21 +4,23 @@ use req = "request"
 class val License
   """
   A repository license as returned by the GitHub REST API. Contains the
-  license's SPDX identifier, display name, and key.
+  license's SPDX identifier, display name, and key. `spdx_id` and `url` are
+  `None` when their value is null. GitHub's "Other" license, for a license it
+  can't identify, has a null `url`.
   """
   let _creds: req.Credentials
   let node_id: String
   let name: String
   let key: String
-  let spdx_id: String
-  let url: String
+  let spdx_id: (String | None)
+  let url: (String | None)
 
   new val create(creds: req.Credentials,
     node_id': String,
     name': String,
     key': String,
-    spdx_id': String,
-    url': String)
+    spdx_id': (String | None),
+    url': (String | None))
   =>
     _creds = creds
     node_id = node_id'
@@ -38,8 +40,8 @@ primitive LicenseJSONConverter is req.JSONConverter[License]
     let node_id = json("node_id").as_string()?
     let name = json("name").as_string()?
     let key = json("key").as_string()?
-    let spdx_id = json("spdx_id").as_string()?
-    let url = json("url").as_string()?
+    let spdx_id = JSONNavUtil.string_or_none(json("spdx_id"))?
+    let url = JSONNavUtil.string_or_none(json("url"))?
 
     License(
       creds,

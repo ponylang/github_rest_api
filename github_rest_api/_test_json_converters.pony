@@ -35,6 +35,24 @@ primitive \nodoc\ _TestRequiredFields
       end
     end
 
+primitive \nodoc\ _TestAssertOptionalString
+  """
+  Fails the test unless `actual` is `expected`: the same string, or both
+  `None`.
+  """
+  fun apply(
+    h: PropertyHelper,
+    expected: (String | None),
+    actual: (String | None),
+    what: String)
+  =>
+    match \exhaustive\ (expected, actual)
+    | (let e: String, let a: String) => h.assert_eq[String](e, a, what)
+    | (None, None) => None
+    | (let e: String, None) => h.fail(what + ": expected " + e + ", got None")
+    | (None, let a: String) => h.fail(what + ": expected None, got " + a)
+    end
+
 class \nodoc\ _TestGitPersonJSONConverterPreservesValues is UnitTest
   fun name(): String => "git-person-json-converter/preserves-values"
 
@@ -72,15 +90,17 @@ class \nodoc\ _TestLicenseJSONConverterPreservesValues is UnitTest
 
   fun ref apply(h: TestHelper) ? =>
     let creds = _TestDummyCredentials(h)
-    h.for_all[String](
-      recover val Generators.ascii_printable(1, 20) end)(
-      {(base, h)(creds) =>
+    h.for_all2[String, Bool](
+      recover val Generators.ascii_printable(1, 20) end,
+      recover val Generators.bool() end)(
+      {(base, nulls, h)(creds) =>
         let b: String val = base.clone()
         let node_id_val: String val = "node_id_" + b
         let name_val: String val = "name_" + b
         let key_val: String val = "key_" + b
-        let spdx_id_val: String val = "spdx_id_" + b
-        let url_val: String val = "url_" + b
+        let spdx_id_val: (String | None) =
+          if nulls then None else "spdx_id_" + b end
+        let url_val: (String | None) = if nulls then None else "url_" + b end
         let obj = JSONObject
           .update("node_id", node_id_val)
           .update("name", name_val)
@@ -93,8 +113,8 @@ class \nodoc\ _TestLicenseJSONConverterPreservesValues is UnitTest
           h.assert_eq[String](node_id_val, license.node_id)
           h.assert_eq[String](name_val, license.name)
           h.assert_eq[String](key_val, license.key)
-          h.assert_eq[String](spdx_id_val, license.spdx_id)
-          h.assert_eq[String](url_val, license.url)
+          _TestAssertOptionalString(h, spdx_id_val, license.spdx_id, "spdx_id")
+          _TestAssertOptionalString(h, url_val, license.url, "url")
         else
           h.fail("converter raised an error")
         end
@@ -1898,9 +1918,13 @@ class \nodoc\ _TestUserJSONConverterPreservesValues is UnitTest
       recover val Generators.bool() end)(
       {(base, site_admin, h)(creds) =>
         let b: String val = base.clone()
+        // The flag also switches gravatar_id between a string and null.
+        let gravatar: (String | None) =
+          if site_admin then None else "gravatar_" + b end
         let obj =
           _TestUserJSON(b)
             .update("id", I64(77))
+            .update("gravatar_id", gravatar)
             .update("type", "type_" + b)
             .update("site_admin", site_admin)
         try
@@ -1909,7 +1933,8 @@ class \nodoc\ _TestUserJSONConverterPreservesValues is UnitTest
           h.assert_eq[I64](77, user.id)
           h.assert_eq[String]("unode_" + b, user.node_id)
           h.assert_eq[String]("avatar_" + b, user.avatar_url)
-          h.assert_eq[String]("gravatar_" + b, user.gravatar_id)
+          _TestAssertOptionalString(
+            h, gravatar, user.gravatar_id, "gravatar_id")
           h.assert_eq[String]("uurl_" + b, user.url)
           h.assert_eq[String]("uhurl_" + b, user.html_url)
           h.assert_eq[String]("furl_" + b, user.followers_url)
@@ -1944,24 +1969,34 @@ class \nodoc\ _TestReleaseJSONConverterPreservesValues is UnitTest
 
   fun ref apply(h: TestHelper) ? =>
     let creds = _TestDummyCredentials(h)
-    h.for_all[String](
-      recover val Generators.ascii_printable(1, 20) end)(
-      {(base, h)(creds) =>
+    h.for_all2[String, Bool](
+      recover val Generators.ascii_printable(1, 20) end,
+      recover val Generators.bool() end)(
+      {(base, nulls, h)(creds) =>
         let b: String val = base.clone()
+        let name: (String | None) = if nulls then None else "rname_" + b end
+        let body: (String | None) = if nulls then None else "rbody_" + b end
+        let published: (String | None) =
+          if nulls then None else "rpa_" + b end
+        let obj =
+          _TestReleaseJSON(b)
+            .update("name", name)
+            .update("body", body)
+            .update("published_at", published)
         try
-          let release =
-            ReleaseJSONConverter(JSONNav(_TestReleaseJSON(b)), creds)?
+          let release = ReleaseJSONConverter(JSONNav(obj), creds)?
           h.assert_eq[I64](5, release.id)
           h.assert_eq[String]("rnid_" + b, release.node_id)
           h.assert_eq[String]("login_" + b, release.author.login)
           h.assert_eq[String]("rtag_" + b, release.tag_name)
           h.assert_eq[String]("rtarget_" + b, release.target_commitish)
-          h.assert_eq[String]("rname_" + b, release.name)
-          h.assert_eq[String]("rbody_" + b, release.body)
+          _TestAssertOptionalString(h, name, release.name, "name")
+          _TestAssertOptionalString(h, body, release.body, "body")
           h.assert_eq[Bool](true, release.draft)
           h.assert_eq[Bool](false, release.prerelease)
           h.assert_eq[String]("rca_" + b, release.created_at)
-          h.assert_eq[String]("rpa_" + b, release.published_at)
+          _TestAssertOptionalString(
+            h, published, release.published_at, "published_at")
           h.assert_eq[USize](1, release.assets.size())
           h.assert_eq[String]("aname_" + b, release.assets(0)?.name)
           h.assert_eq[String]("rurl_" + b, release.url)
@@ -1981,9 +2016,8 @@ class \nodoc\ _TestReleaseJSONConverterMissingField is UnitTest
   fun ref apply(h: TestHelper) =>
     let required: Array[String] val =
       [ "id"; "node_id"; "author"; "tag_name"; "target_commitish"; "name"
-        "body"; "draft"; "prerelease"; "created_at"; "published_at"; "assets"
-        "url"; "assets_url"; "upload_url"; "html_url"; "tarball_url"
-        "zipball_url" ]
+        "draft"; "prerelease"; "created_at"; "published_at"; "assets"; "url"
+        "assets_url"; "upload_url"; "html_url"; "tarball_url"; "zipball_url" ]
     _TestRequiredFields(
       h, ReleaseJSONConverter, _TestReleaseJSON("test"), required)
 
