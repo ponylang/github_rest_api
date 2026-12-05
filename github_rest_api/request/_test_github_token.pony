@@ -4,11 +4,10 @@ use "pony_test"
 primitive \nodoc\ _TokenChars
   fun apply(): Array[U8] val =>
     recover val
-      let chars = Array[U8]
-      chars.append("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-      chars.append("abcdefghijklmnopqrstuvwxyz")
-      chars.append("0123456789-._~+/")
-      chars
+      Array[U8]
+        .> append("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+        .> append("abcdefghijklmnopqrstuvwxyz")
+        .> append("0123456789-._~+/")
     end
 
 primitive \nodoc\ _AssertTokenAccepted
@@ -74,8 +73,9 @@ class \nodoc\ iso _TestGitHubTokenRejects is UnitTest
       | let m: String =>
         h.assert_eq[String](expected, m, "value " + index.string())
       | None =>
-        h.fail("Expected value " + index.string()
-          + " to be rejected with one message")
+        h.fail(
+          "Expected value " + index.string() +
+            " to be rejected with one message")
       end
     end
 
@@ -108,8 +108,9 @@ class \nodoc\ iso _TestGitHubTokenAcceptsProperty is UnitTest
         | let t: GitHubToken =>
           h.assert_eq[String](value, t())
         | let _: ct.ValidationFailure =>
-          h.fail("Expected a token of " + value.size().string()
-            + " valid bytes to be accepted")
+          h.fail(
+            "Expected a token of " + value.size().string() +
+              " valid bytes to be accepted")
         end
       })?
 
@@ -134,11 +135,10 @@ class \nodoc\ iso _TestGitHubTokenRejectsOutsideByteProperty is UnitTest
       recover val Generators.usize(0, 3) end,
       recover val Generators.usize(0, 44) end,
       recover val
-        Generators.frequency[U8]([
-          (3, Generators.u8().filter(
-            {(b)(chars) => (b, (not chars.contains(b)) and (b != '='))}))
-          (1, Generators.one_of[U8](boundary))
-        ])
+        Generators.frequency[U8](
+          [ (3, Generators.u8().filter(
+              {(b)(chars) => (b, (not chars.contains(b)) and (b != '=')) }))
+            (1, Generators.one_of[U8](boundary)) ])
       end)(
       {(body, padding, position, bad, h) =>
         let value: String val =
@@ -155,8 +155,8 @@ class \nodoc\ iso _TestGitHubTokenRejectsOutsideByteProperty is UnitTest
           end
         match \exhaustive\ MakeGitHubToken(value)
         | let _: GitHubToken =>
-          h.fail("Expected a token with byte " + bad.string()
-            + " to be rejected")
+          h.fail(
+            "Expected a token with byte " + bad.string() + " to be rejected")
         | let _: ct.ValidationFailure =>
           None
         end

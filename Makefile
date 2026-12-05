@@ -73,9 +73,13 @@ $(EXAMPLES_BINARIES): $(BUILD_DIR)/%: $(SOURCE_FILES) $(EXAMPLES_SOURCE_FILES) \
 		$(EXAMPLES_DIR)/example.mk $(EXAMPLES_DIR)/%/Makefile | $(BUILD_DIR)
 	BUILD_DIR=$(mkfile_path)$(BUILD_DIR) $(MAKE) -C $(EXAMPLES_DIR)/$*
 
+# TODO(ponylang/ponyc#7139): pony-lint reports nothing for a package nested
+# inside another one, even when it is named next to `.`, so lint
+# github_rest_api/request on its own. Remove that line once the issue is fixed.
 lint:
 	$(GET_DEPENDENCIES_WITH)
 	$(LINT_WITH) .
+	$(LINT_WITH) github_rest_api/request
 
 clean:
 	$(CLEAN_DEPENDENCIES_WITH)

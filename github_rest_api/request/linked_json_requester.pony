@@ -150,8 +150,7 @@ actor LinkedJSONRequester
           _origin, _request_path, loc, _remaining_redirects)
         | let next: _FollowRedirect =>
           LinkedJSONRequester._redirect(
-            _creds, next.url, _receiver, next.remaining,
-            _deadline)
+            _creds, next.url, _receiver, next.remaining, _deadline)
         | let refused: _RedirectDenied =>
           _receiver.failure(RedirectRefused(_status, refused.message))
         end
@@ -167,6 +166,10 @@ actor LinkedJSONRequester
     _collector.add_chunk(data)
 
   fun ref on_response_complete() =>
+    """
+    Reports the parsed JSON body and the `Link` header to the receiver for a
+    200 response, and a failure otherwise.
+    """
     if _done then return end
     _finish()
     _http.close()
@@ -194,6 +197,9 @@ actor LinkedJSONRequester
     _receiver.failure(ConnectionFailed(reason))
 
   fun ref on_parse_error(err: http_client.ParseError) =>
+    """
+    Reports an `InvalidHTTPResponse` failure to the receiver.
+    """
     if _done then return end
     _finish()
     _http.close()

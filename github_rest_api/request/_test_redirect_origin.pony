@@ -338,11 +338,10 @@ class \nodoc\ iso _TestResolveRedirectCrossOriginPortProperty is UnitTest
     let origin = http_client.Origin(true, "api.github.com", "443")
     let port_gen =
       recover val
-        Generators.frequency[U16]([
-          (2, Generators.one_of[U16]([0; 80; 442; 444; 65535]))
-          (2, Generators.u16(1, 442))
-          (4, Generators.u16(444, 65535))
-        ])
+        Generators.frequency[U16](
+          [ (2, Generators.one_of[U16]([0; 80; 442; 444; 65535]))
+            (2, Generators.u16(1, 442))
+            (4, Generators.u16(444, 65535)) ])
       end
     h.for_all2[USize, U16](
       recover val Generators.usize(0, 20) end,

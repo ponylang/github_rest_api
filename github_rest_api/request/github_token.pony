@@ -33,18 +33,18 @@ primitive GitHubTokenValidator is ct.Validator[String]
     end
 
   fun _is_token_char(b: U8): Bool =>
-    ((b >= 'A') and (b <= 'Z'))
-      or ((b >= 'a') and (b <= 'z'))
-      or ((b >= '0') and (b <= '9'))
-      or (b == '-') or (b == '.') or (b == '_') or (b == '~')
-      or (b == '+') or (b == '/')
+    ((b >= 'A') and (b <= 'Z')) or
+      ((b >= 'a') and (b <= 'z')) or
+      ((b >= '0') and (b <= '9')) or
+      (b == '-') or (b == '.') or (b == '_') or (b == '~') or
+      (b == '+') or (b == '/')
 
   fun _failure(): ct.ValidationFailure =>
     recover val
       ct.ValidationFailure(
-        "token must be one or more of A-Z, a-z, 0-9, '-', '.', '_', '~', '+', "
-          + "'/', followed by zero or more '='; check for a trailing newline "
-          + "or space")
+        "token must be one or more of A-Z, a-z, 0-9, '-', '.', '_', '~', " +
+          "'+', '/', followed by zero or more '='; check for a trailing " +
+          "newline or space")
     end
 
 type GitHubToken is ct.Constrained[String, GitHubTokenValidator]

@@ -3,15 +3,6 @@ use "promises"
 use "net"
 use "time"
 
-interface tag DeleteResultReceiver
-  """
-  Receives the result of an HTTP request that expects no response body (204 No
-  Content). Used for DELETE and PUT operations like deleting a label or starring
-  a gist.
-  """
-  be success()
-  be failure(err: RequestError)
-
 type DeletedOrError is (Deleted | RequestError)
 
 actor DeletedResultReceiver
@@ -48,7 +39,8 @@ actor NoContentRequester is
   other status or connection failure, calls `receiver.failure()` with a
   `RequestError`.
   """
-  var _http: http_client.HTTPClientConnection = http_client.HTTPClientConnection.none()
+  var _http: http_client.HTTPClientConnection =
+    http_client.HTTPClientConnection.none()
   var _collector: http_client.ResponseCollector = http_client.ResponseCollector
   let _creds: Credentials
   let _receiver: DeleteResultReceiver
@@ -143,13 +135,18 @@ actor NoContentRequester is
     _http
 
   fun ref on_connected() =>
+    """
+    Sends the request, or reports a `RequestNotSent` failure to the receiver
+    if the request cannot be sent.
+    """
     if _done then return end
     let hdrs = _GitHubRequestHeaders(_creds)
     hdrs.set("Content-Length", "0")
-    let request = http_client.HTTPRequest(
-      _method,
-      _request_path,
-      consume hdrs)
+    let request =
+      http_client.HTTPRequest(
+        _method,
+        _request_path,
+        consume hdrs)
     match \exhaustive\ _http.send_request(request)
     | http_client.SendRequestOK =>
       // After a write error, on_closed can run inside send_request and still
@@ -170,6 +167,11 @@ actor NoContentRequester is
     end
 
   fun ref on_response(response: http_client.Response val) =>
+    """
+    On a 307 or 308 response with a `Location` header, resolves `Location`
+    against the request URL and follows a valid same-origin redirect within
+    the hop limit, or reports a `RedirectRefused` failure to the receiver.
+    """
     if _done then return end
     _status = response.status
     if _ShouldFollowRedirect(_method, _status) then
@@ -181,7 +183,11 @@ actor NoContentRequester is
           _origin, _request_path, loc, _remaining_redirects)
         | let next: _FollowRedirect =>
           NoContentRequester._redirect(
-            _creds, next.url, _method, _receiver, next.remaining,
+            _creds,
+            next.url,
+            _method,
+            _receiver,
+            next.remaining,
             _deadline)
         | let refused: _RedirectDenied =>
           _receiver.failure(RedirectRefused(_status, refused.message))
@@ -197,6 +203,10 @@ actor NoContentRequester is
     _collector.add_chunk(data)
 
   fun ref on_response_complete() =>
+    """
+    Reports success to the receiver for a 204 response, and a failure
+    otherwise.
+    """
     if _done then return end
     _finish()
     _http.close()
@@ -217,6 +227,9 @@ actor NoContentRequester is
     _receiver.failure(ConnectionFailed(reason))
 
   fun ref on_parse_error(err: http_client.ParseError) =>
+    """
+    Reports an `InvalidHTTPResponse` failure to the receiver.
+    """
     if _done then return end
     _finish()
     _http.close()

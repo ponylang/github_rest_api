@@ -3,15 +3,6 @@ use "promises"
 use "net"
 use "time"
 
-interface tag CheckResultReceiver
-  """
-  Receives the result of an HTTP status check where 204 means true and 404
-  means false. Used for endpoints like "is this gist starred?" that indicate
-  their answer via status code rather than a response body.
-  """
-  be success(value: Bool)
-  be failure(err: RequestError)
-
 type BoolOrError is (Bool | RequestError)
 
 actor BoolResultReceiver
@@ -36,9 +27,11 @@ actor CheckRequester is
   Issues an HTTP GET request and interprets the status code as a boolean: 204
   means true, 404 means false, and any other status is treated as a failure.
   Used for GitHub API endpoints that answer yes/no questions via status codes
-  (e.g., checking whether a gist is starred).
+  (e.g., checking whether a gist is starred). It does not follow redirects,
+  so a 3xx response is a failure too.
   """
-  var _http: http_client.HTTPClientConnection = http_client.HTTPClientConnection.none()
+  var _http: http_client.HTTPClientConnection =
+    http_client.HTTPClientConnection.none()
   var _collector: http_client.ResponseCollector = http_client.ResponseCollector
   let _creds: Credentials
   let _receiver: CheckResultReceiver
@@ -108,12 +101,17 @@ actor CheckRequester is
     _http
 
   fun ref on_connected() =>
+    """
+    Sends the request, or reports a `RequestNotSent` failure to the receiver
+    if the request cannot be sent.
+    """
     if _done then return end
     let hdrs = _GitHubRequestHeaders(_creds)
-    let request = http_client.HTTPRequest(
-      http_client.GET,
-      _request_path,
-      consume hdrs)
+    let request =
+      http_client.HTTPRequest(
+        http_client.GET,
+        _request_path,
+        consume hdrs)
     match \exhaustive\ _http.send_request(request)
     | http_client.SendRequestOK =>
       // After a write error, on_closed can run inside send_request and still
@@ -134,6 +132,9 @@ actor CheckRequester is
     end
 
   fun ref on_response(response: http_client.Response val) =>
+    """
+    Records the response status. This requester does not follow redirects.
+    """
     if _done then return end
     _status = response.status
     _collector = http_client.ResponseCollector
@@ -144,6 +145,10 @@ actor CheckRequester is
     _collector.add_chunk(data)
 
   fun ref on_response_complete() =>
+    """
+    Reports true to the receiver for a 204 response, false for a 404, and a
+    failure otherwise.
+    """
     if _done then return end
     _finish()
     _http.close()
@@ -166,6 +171,9 @@ actor CheckRequester is
     _receiver.failure(ConnectionFailed(reason))
 
   fun ref on_parse_error(err: http_client.ParseError) =>
+    """
+    Reports an `InvalidHTTPResponse` failure to the receiver.
+    """
     if _done then return end
     _finish()
     _http.close()
