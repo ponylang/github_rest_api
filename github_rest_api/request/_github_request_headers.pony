@@ -1,3 +1,4 @@
+// pony-lint: allow style/file-naming
 use http_client = "http_client"
 
 primitive _GitHubRequestHeaders

@@ -92,9 +92,10 @@ class \nodoc\ _TestQueryParamsMultiple is UnitTest
   fun name(): String => "request/query-params/multiple"
 
   fun ref apply(h: TestHelper) =>
-    let params = recover val
-      [("state", "open"); ("labels", "bug")]
-    end
+    let params =
+      recover val
+        [("state", "open"); ("labels", "bug")]
+      end
     h.assert_eq[String]("?state=open&labels=bug", QueryParams(params))
 
 class \nodoc\ _TestQueryParamsSpaceEncoding is UnitTest
@@ -147,13 +148,14 @@ class \nodoc\ _TestQueryParamsStructureProperty is UnitTest
     h.for_all[USize](
       recover val Generators.usize(1, 10) end)(
       {(n, h) =>
-        let params = recover val
-          let p = Array[(String, String)]
-          for i in Range[USize].till(0, n) do
-            p.push(("k" + i.string(), "v" + i.string()))
+        let params =
+          recover val
+            let p = Array[(String, String)]
+            for i in Range[USize].till(0, n) do
+              p.push(("k" + i.string(), "v" + i.string()))
+            end
+            p
           end
-          p
-        end
         let result = QueryParams(params)
 
         // Must start with ?

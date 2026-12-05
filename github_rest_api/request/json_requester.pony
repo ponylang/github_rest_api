@@ -3,14 +3,6 @@ use "json"
 use "net"
 use "time"
 
-interface tag JSONRequesterResultReceiver
-  """
-  Receives the result of a JSON API request: either a parsed JSON response
-  on success, or a `RequestError` on failure.
-  """
-  be success(json: JSONNav)
-  be failure(err: RequestError)
-
 actor JSONRequester is
   (http_client.HTTPClientConnectionActor & _DeadlineTarget)
   """
@@ -26,7 +18,8 @@ actor JSONRequester is
   body as JSON and delivers it to the receiver; on failure, it delivers a
   `RequestError`.
   """
-  var _http: http_client.HTTPClientConnection = http_client.HTTPClientConnection.none()
+  var _http: http_client.HTTPClientConnection =
+    http_client.HTTPClientConnection.none()
   var _collector: http_client.ResponseCollector = http_client.ResponseCollector
   let _creds: Credentials
   let _receiver: JSONRequesterResultReceiver
@@ -148,20 +141,25 @@ actor JSONRequester is
     _http
 
   fun ref on_connected() =>
+    """
+    Sends the request, or reports a `RequestNotSent` failure to the receiver
+    if the request cannot be sent.
+    """
     if _done then return end
     let hdrs = _GitHubRequestHeaders(_creds)
     match _body
     | let b: String =>
       hdrs.set("Content-Length", b.size().string())
     end
-    let request = http_client.HTTPRequest(
-      _method,
-      _request_path,
-      consume hdrs,
-      match \exhaustive\ _body
-      | let b: String => b.array()
-      | None => None
-      end)
+    let request =
+      http_client.HTTPRequest(
+        _method,
+        _request_path,
+        consume hdrs,
+        match \exhaustive\ _body
+        | let b: String => b.array()
+        | None => None
+        end)
     match \exhaustive\ _http.send_request(request)
     | http_client.SendRequestOK =>
       // After a write error, on_closed can run inside send_request and still
@@ -182,6 +180,12 @@ actor JSONRequester is
     end
 
   fun ref on_response(response: http_client.Response val) =>
+    """
+    On a 307 or 308 response with a `Location` header, or a 301 or 302 for a
+    GET, resolves `Location` against the request URL and follows a valid
+    same-origin redirect within the hop limit, or reports a `RedirectRefused`
+    failure to the receiver.
+    """
     if _done then return end
     _status = response.status
     if _ShouldFollowRedirect(_method, _status) then
@@ -215,6 +219,10 @@ actor JSONRequester is
     _collector.add_chunk(data)
 
   fun ref on_response_complete() =>
+    """
+    Reports the parsed JSON body to the receiver when the response has the
+    expected status, and a failure otherwise.
+    """
     if _done then return end
     _finish()
     _http.close()
@@ -240,6 +248,9 @@ actor JSONRequester is
     _receiver.failure(ConnectionFailed(reason))
 
   fun ref on_parse_error(err: http_client.ParseError) =>
+    """
+    Reports an `InvalidHTTPResponse` failure to the receiver.
+    """
     if _done then return end
     _finish()
     _http.close()
