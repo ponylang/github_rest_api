@@ -9,6 +9,9 @@ class val Release
   """
   A GitHub release, containing its tag, target commit, release
   notes body, draft/prerelease status, and associated assets.
+
+  `name`, `body`, and `published_at` are `None` when their value is null.
+  `body` is also `None` when the response omits it.
   """
   let _creds: req.Credentials
   let id: I64
@@ -16,12 +19,12 @@ class val Release
   let author: User
   let tag_name: String
   let target_commitish: String
-  let name: String
-  let body: String
+  let name: (String | None)
+  let body: (String | None)
   let draft: Bool
   let prerelease: Bool
   let created_at: String
-  let published_at: String
+  let published_at: (String | None)
   let assets: Array[Asset] val
   let url: String
   let assets_url: String
@@ -37,12 +40,12 @@ class val Release
     author': User,
     tag_name': String,
     target_commitish': String,
-    name': String,
-    body': String,
+    name': (String | None),
+    body': (String | None),
     draft': Bool,
     prerelease': Bool,
     created_at': String,
-    published_at': String,
+    published_at': (String | None),
     assets': Array[Asset] val,
     url': String,
     assets_url': String,
@@ -194,13 +197,19 @@ primitive ReleaseJSONConverter
     let tag_name = json("tag_name").as_string()?
     let target_commitish =
       json("target_commitish").as_string()?
-    let name = json("name").as_string()?
-    let body = json("body").as_string()?
+    let name = JSONNavUtil.string_or_none(json("name"))?
+    let body_json = json("body")
+    let body =
+      if _JSONAbsentOrNull(body_json) then
+        None
+      else
+        body_json.as_string()?
+      end
     let draft = json("draft").as_bool()?
     let prerelease = json("prerelease").as_bool()?
     let created_at = json("created_at").as_string()?
     let published_at =
-      json("published_at").as_string()?
+      JSONNavUtil.string_or_none(json("published_at"))?
 
     let assets = recover trn Array[Asset] end
     for i in json("assets").as_array()?.values() do

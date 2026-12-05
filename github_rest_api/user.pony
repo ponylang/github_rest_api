@@ -6,13 +6,14 @@ class val User
   A GitHub user account. Contains the user's login, profile URLs, and account
   metadata. The `user_type` field corresponds to the `"type"` key in the
   GitHub JSON response (renamed because `type` is a Pony keyword).
+  `gravatar_id` is `None` when its value is null.
   """
   let _creds: req.Credentials
   let login: String
   let id: I64
   let node_id: String
   let avatar_url: String
-  let gravatar_id: String
+  let gravatar_id: (String | None)
   let url: String
   let html_url: String
   let followers_url: String
@@ -32,7 +33,7 @@ class val User
     id': I64,
     node_id': String,
     avatar_url': String,
-    gravatar_id': String,
+    gravatar_id': (String | None),
     url': String,
     html_url': String,
     followers_url': String,
@@ -79,7 +80,7 @@ primitive UserJSONConverter is req.JSONConverter[User]
     let id = json("id").as_i64()?
     let node_id = json("node_id").as_string()?
     let avatar_url = json("avatar_url").as_string()?
-    let gravatar_id = json("gravatar_id").as_string()?
+    let gravatar_id = JSONNavUtil.string_or_none(json("gravatar_id"))?
     let url = json("url").as_string()?
     let html_url = json("html_url").as_string()?
     let followers_url = json("followers_url").as_string()?
