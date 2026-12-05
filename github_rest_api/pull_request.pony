@@ -46,9 +46,11 @@ class val PullRequest
     comments_url = comments_url'
     files_url = url + "/files"
 
-  fun get_files(): Promise[PullRequestFilesOrError] =>
+  fun get_files()
+    : Promise[(PaginatedList[PullRequestFile] | req.RequestError)]
+  =>
     """
-    Fetches the files changed in this pull request.
+    Fetches the files changed in this pull request as a paginated list.
     """
     GetPullRequestFiles.by_url(files_url, _creds)
 

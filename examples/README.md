@@ -35,7 +35,7 @@ Each example has its own `Makefile`. Build with `make ssl=3.0.x` (or the SSL ver
 | `get-issue-oo` | OO | Same as `get-issue`, chaining through `Repository.get_issue()` |
 | `get-issues` | Functional | List issues in a repository with sort, direction, and filter options |
 | `get-issues-oo` | OO | Same as `get-issues`, chaining through `Repository.get_issues()` |
-| `get-issue-comments` | Functional | List comments on an issue |
+| `get-issue-comments` | Functional | List comments on an issue with pagination |
 | `get-issue-comments-oo` | OO | Same as `get-issue-comments`, chaining through `Issue.get_comments()` |
 | `create-issue-comment` | Functional | Create a comment on an issue |
 | `create-issue-comment-oo` | OO | Same as `create-issue-comment`, chaining through `Issue.create_comment()` |
@@ -47,7 +47,7 @@ Each example has its own `Makefile`. Build with `make ssl=3.0.x` (or the SSL ver
 |---------|-------|-------------|
 | `get-pull-request` | Functional | Fetch a pull request by number |
 | `get-pull-request-oo` | OO | Same as `get-pull-request`, chaining through `Repository.get_pull_request()` |
-| `get-pull-request-files` | Functional | List files changed in a pull request |
+| `get-pull-request-files` | Functional | List files changed in a pull request with pagination |
 | `get-pull-request-files-oo` | OO | Same as `get-pull-request-files`, chaining through `PullRequest.get_files()` |
 
 ## Commits
