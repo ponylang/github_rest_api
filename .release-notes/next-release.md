@@ -317,3 +317,37 @@ Some optional fields fell back to their default when the response sent a value o
 
 Now a present value of the wrong type, or a nested object that fails to convert, fails the conversion and the request fails with a `RequestError`, as it already did for required fields. A missing field or a `null` value still gives the same default as before. The affected fields are `Gist.owner` and `comments_enabled`; `GistFile.content`, `encoding`, and `truncated`; the `user` of `GistComment` and `GistCommit`; and `Repository.organization`, `network_count`, and `subscribers_count`.
 
+## Rename Issue.respository_url to repository_url
+
+`Issue` exposed GitHub's `repository_url` field under the misspelled name `respository_url`. The field is now named `repository_url`, and the matching `Issue` constructor parameter is now `repository_url'`.
+
+Before:
+
+```pony
+let url = issue.respository_url
+```
+
+After:
+
+```pony
+let url = issue.repository_url
+```
+
+Code that constructs an `Issue` and passes the parameter by name must rename it.
+
+Before (`Issue.create` call):
+
+```pony
+url' = url,
+respository_url' = repo_url,
+labels_url' = labels_url,
+```
+
+After (`Issue.create` call):
+
+```pony
+url' = url,
+repository_url' = repo_url,
+labels_url' = labels_url,
+```
+
