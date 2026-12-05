@@ -4,14 +4,25 @@
 GET_DEPENDENCIES_WITH := corral fetch
 COMPILE_WITH := corral run -- ponyc
 
+# Set config=debug to build with --debug.
+config ?= release
+
+ifeq (,$(filter $(config),debug release))
+  $(error Unknown configuration "$(config)")
+endif
+
 # The root Makefile sets BUILD_DIR in the environment, which does not
 # override `:=`.
-BUILD_DIR ?= build
+BUILD_DIR ?= build/$(config)
 SRC_DIR := .
 BINARY_NAME := $(notdir $(CURDIR))
 LIB_SRC := ../../github_rest_api/
 
-PONYC = $(COMPILE_WITH)
+ifeq ($(config),debug)
+  PONYC = $(COMPILE_WITH) --debug
+else
+  PONYC = $(COMPILE_WITH)
+endif
 
 ifeq (,$(filter $(MAKECMDGOALS),clean))
   ifeq ($(ssl), 3.0.x)

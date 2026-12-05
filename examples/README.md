@@ -2,7 +2,7 @@
 
 Examples come in two styles: **functional** (calling operation primitives directly) and **OO** (chaining through `GitHub` and model convenience methods). Both styles produce the same results; use whichever fits your application's structure.
 
-Each example has its own `Makefile`. Build with `make ssl=3.0.x` (or the SSL version matching your system). The examples share their build rules in `example.mk`.
+Each example has its own `Makefile`. Build with `make ssl=3.0.x` (or the SSL version matching your system), which puts the binary in `build/release/`. Add `config=debug` for a debug build in `build/debug/`. The examples share their build rules in `example.mk`.
 
 ## Gists
 
