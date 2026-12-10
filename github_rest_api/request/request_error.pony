@@ -303,7 +303,8 @@ primitive InvalidJSON
 primitive ConversionFailed
   """
   The response was valid JSON that did not convert to the expected model,
-  for example because a required field was missing or had the wrong type.
+  for example because a required field was missing or had the wrong type, or
+  because a page of a list held a different resource than the earlier pages.
   The response had the expected status, so GitHub acted on the request, and
   retrying a request that changes something, such as a POST, repeats the
   change.

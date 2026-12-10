@@ -10,20 +10,20 @@ class val PaginatedList[A: Any val]
   this page has no usable `Link` target for it.
   """
   let _creds: req.Credentials
-  let _converter: PaginatedListJSONConverter[A]
+  let _converter: _PageJSONConverter[A]
   let _prev_link: (String | None)
   let _next_link: (String | None)
   let results: Array[A] val
 
-  new val _from_array(
+  new val _from_page(
     creds: req.Credentials,
-    converter: req.JSONConverter[A],
+    page_converter: _PageJSONConverter[A],
     results': Array[A] val,
-    prev_link: (String | None) = None,
-    next_link: (String | None) = None)
+    prev_link: (String | None),
+    next_link: (String | None))
   =>
     _creds = creds
-    _converter = PaginatedListJSONConverter[A](converter)
+    _converter = page_converter
     results = results'
     _prev_link = prev_link
     _next_link = next_link
@@ -86,7 +86,7 @@ class val PaginatedList[A: Any val]
   =>
     let p =
       Promise[(PaginatedList[A] | req.RequestError)]
-    let r = PaginatedResultReceiver[A](p, _converter)
+    let r = PaginatedResultReceiver[A]._with_page_converter(p, _converter)
     req.LinkedJSONRequester(_creds, link, r)
     p
 
@@ -124,9 +124,9 @@ class val PaginatedListJSONConverter[A: Any val]
     (let prev, let next) =
       _ExtractPaginationLinks(link_header)
 
-    PaginatedList[A]._from_array(
+    PaginatedList[A]._from_page(
       creds,
-      _converter,
+      PaginatedListJSONConverter[A](_converter),
       consume entries,
       prev,
       next)
@@ -137,11 +137,18 @@ actor PaginatedResultReceiver[A: Any val]
   the associated Promise with a PaginatedList or RequestError.
   """
   let _p: Promise[(PaginatedList[A] | req.RequestError)]
-  let _converter: PaginatedListJSONConverter[A]
+  let _converter: _PageJSONConverter[A]
 
   new create(
     p: Promise[(PaginatedList[A] | req.RequestError)],
     c: PaginatedListJSONConverter[A])
+  =>
+    _p = p
+    _converter = c
+
+  new _with_page_converter(
+    p: Promise[(PaginatedList[A] | req.RequestError)],
+    c: _PageJSONConverter[A])
   =>
     _p = p
     _converter = c

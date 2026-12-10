@@ -308,7 +308,9 @@ class val Repository
 
   fun get_commit(sha: String): Promise[CommitOrError] =>
     """
-    Fetches a commit from this repository by its SHA.
+    Fetches a commit from this repository by its SHA. The commit's `files`
+    holds the first page of its changed files; `files.next_page()` fetches the
+    next.
     """
     match \exhaustive\ ut.URITemplateParse(commits_url)
     | let tpl: ut.URITemplate =>
