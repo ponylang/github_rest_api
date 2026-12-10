@@ -88,11 +88,7 @@ primitive GetGistComment
     Fetches a gist comment by its direct API URL.
     """
     let p = Promise[GistCommentOrError]
-    let r =
-      req.ResultReceiver[GistComment](
-        creds,
-        p,
-        GistCommentJSONConverter)
+    let r = req.ResultReceiver[GistComment](p, GistCommentJSONConverter)
 
     req.JSONRequester.get(creds, url, r)
     p
@@ -137,8 +133,7 @@ primitive GetGistComments
       PaginatedListJSONConverter[GistComment](gc)
     let p =
       Promise[(PaginatedList[GistComment] | req.RequestError)]
-    let r =
-      PaginatedResultReceiver[GistComment](creds, p, plc)
+    let r = PaginatedResultReceiver[GistComment](p, plc)
 
     req.LinkedJSONRequester(creds, url, r)
     p
@@ -178,11 +173,7 @@ primitive CreateGistComment
     Creates a gist comment at the given API URL.
     """
     let p = Promise[GistCommentOrError]
-    let r =
-      req.ResultReceiver[GistComment](
-        creds,
-        p,
-        GistCommentJSONConverter)
+    let r = req.ResultReceiver[GistComment](p, GistCommentJSONConverter)
 
     let json = JSONObject.update("body", body).print()
     req.JSONRequester.post(creds, url, consume json, r)
@@ -226,11 +217,7 @@ primitive UpdateGistComment
     Updates a gist comment at the given API URL.
     """
     let p = Promise[GistCommentOrError]
-    let r =
-      req.ResultReceiver[GistComment](
-        creds,
-        p,
-        GistCommentJSONConverter)
+    let r = req.ResultReceiver[GistComment](p, GistCommentJSONConverter)
 
     let json = JSONObject.update("body", body).print()
     req.JSONRequester.patch(creds, url, consume json, r)

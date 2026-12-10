@@ -97,11 +97,7 @@ primitive GetPullRequest
     Fetches a pull request from a URL.
     """
     let p = Promise[PullRequestOrError]
-    let r =
-      req.ResultReceiver[PullRequest](
-        creds,
-        p,
-        PullRequestJSONConverter)
+    let r = req.ResultReceiver[PullRequest](p, PullRequestJSONConverter)
 
     req.JSONRequester.get(creds, url, r)
     p

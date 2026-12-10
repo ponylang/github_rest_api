@@ -196,9 +196,7 @@ primitive GetGist
     Fetches a gist by its direct API URL.
     """
     let p = Promise[GistOrError]
-    let r =
-      req.ResultReceiver[Gist](
-        creds, p, GistJSONConverter)
+    let r = req.ResultReceiver[Gist](p, GistJSONConverter)
 
     req.JSONRequester.get(creds, url, r)
     p
@@ -238,9 +236,7 @@ primitive CreateGist
     Creates a gist at the given API URL.
     """
     let p = Promise[GistOrError]
-    let r =
-      req.ResultReceiver[Gist](
-        creds, p, GistJSONConverter)
+    let r = req.ResultReceiver[Gist](p, GistJSONConverter)
 
     var files_obj = JSONObject
     for (name, content) in files.values() do
@@ -305,9 +301,7 @@ primitive UpdateGist
     Updates a gist at the given API URL.
     """
     let p = Promise[GistOrError]
-    let r =
-      req.ResultReceiver[Gist](
-        creds, p, GistJSONConverter)
+    let r = req.ResultReceiver[Gist](p, GistJSONConverter)
 
     var files_obj = JSONObject
     for (name, update) in files.values() do
@@ -515,9 +509,7 @@ primitive ForkGist
     Forks a gist at the given API URL.
     """
     let p = Promise[GistOrError]
-    let r =
-      req.ResultReceiver[Gist](
-        creds, p, GistJSONConverter)
+    let r = req.ResultReceiver[Gist](p, GistJSONConverter)
 
     req.JSONRequester.post(creds, url, "", r)
     p
@@ -591,8 +583,7 @@ primitive GetGistCommits
     let p =
       Promise[(PaginatedList[GistCommit] |
         req.RequestError)]
-    let r =
-      PaginatedResultReceiver[GistCommit](creds, p, plc)
+    let r = PaginatedResultReceiver[GistCommit](p, plc)
 
     req.LinkedJSONRequester(creds, url, r)
     p
@@ -723,8 +714,7 @@ primitive _GetPaginatedGists
       PaginatedListJSONConverter[Gist](gc)
     let p =
       Promise[(PaginatedList[Gist] | req.RequestError)]
-    let r =
-      PaginatedResultReceiver[Gist](creds, p, plc)
+    let r = PaginatedResultReceiver[Gist](p, plc)
 
     req.LinkedJSONRequester(creds, url, r)
     p

@@ -29,7 +29,7 @@ primitive SearchIssues
     let p = Promise[IssueSearchResultsOrError]
     let sc =
       PaginatedSearchJSONConverter[Issue](IssueJSONConverter)
-    let r = SearchResultReceiver[Issue](creds, p, sc)
+    let r = SearchResultReceiver[Issue](p, sc)
 
     let url =
       recover val
@@ -133,8 +133,7 @@ class val SearchResults[A: Any val]
   =>
     let p =
       Promise[(SearchResults[A] | req.RequestError)]
-    let r =
-      SearchResultReceiver[A](_creds, p, _converter)
+    let r = SearchResultReceiver[A](p, _converter)
     req.LinkedJSONRequester(_creds, link, r)
     p
 
@@ -189,22 +188,24 @@ actor SearchResultReceiver[A: Any val]
   Receives the HTTP response for a search request and fulfills
   the associated Promise with SearchResults or RequestError.
   """
-  let _creds: req.Credentials
   let _p: Promise[(SearchResults[A] | req.RequestError)]
   let _converter: PaginatedSearchJSONConverter[A]
 
   new create(
-    creds: req.Credentials,
     p: Promise[(SearchResults[A] | req.RequestError)],
     c: PaginatedSearchJSONConverter[A])
   =>
-    _creds = creds
     _p = p
     _converter = c
 
-  be success(json: JSONNav, link_header: String) =>
+  be success(json: JSONNav, link_header: String, creds: req.Credentials) =>
+    """
+    Converts `json` and `link_header` with `creds`, the credentials the
+    requester sent the request with, and fulfills the Promise with the result,
+    or with `ConversionFailed` if the converter raises.
+    """
     try
-      _p(_converter(json, link_header, _creds)?)
+      _p(_converter(json, link_header, creds)?)
     else
       _p(req.ConversionFailed)
     end

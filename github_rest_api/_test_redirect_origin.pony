@@ -21,7 +21,7 @@ actor \nodoc\ _TestOneJSONFailureReceiver
     _expected = expected
     h.dispose_when_done(_timers)
 
-  be success(json: JSONNav) =>
+  be success(json: JSONNav, creds: req.Credentials) =>
     _h.fail("Expected a failure, got success")
     _count()
 
@@ -56,7 +56,7 @@ actor \nodoc\ _TestOneLinkedFailureReceiver
     _expected = expected
     h.dispose_when_done(_timers)
 
-  be success(json: JSONNav, link_header: String) =>
+  be success(json: JSONNav, link_header: String, creds: req.Credentials) =>
     _h.fail("Expected a failure, got success")
     _count()
 
@@ -458,7 +458,7 @@ actor \nodoc\ _TestOneJSONSuccessReceiver
     _value = value
     h.dispose_when_done(_timers)
 
-  be success(json: JSONNav) =>
+  be success(json: JSONNav, creds: req.Credentials) =>
     try
       _h.assert_eq[String](_value, json(_key).as_string()?)
     else
@@ -507,7 +507,7 @@ actor \nodoc\ _TestOneLinkedSuccessReceiver
     _expected_link = expected_link
     h.dispose_when_done(_timers)
 
-  be success(json: JSONNav, link_header: String) =>
+  be success(json: JSONNav, link_header: String, creds: req.Credentials) =>
     try
       _h.assert_eq[String](_value, json(_key).as_string()?)
     else

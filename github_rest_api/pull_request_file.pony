@@ -62,7 +62,7 @@ primitive GetPullRequestFiles
     let plc =
       PaginatedListJSONConverter[PullRequestFile](PullRequestFileJSONConverter)
     let p = Promise[(PaginatedList[PullRequestFile] | req.RequestError)]
-    let r = PaginatedResultReceiver[PullRequestFile](creds, p, plc)
+    let r = PaginatedResultReceiver[PullRequestFile](p, plc)
 
     req.LinkedJSONRequester(creds, url, r)
     p

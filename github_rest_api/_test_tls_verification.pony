@@ -50,7 +50,7 @@ actor \nodoc\ _TestSSLRejectedLinkedReceiver is req.LinkedResultReceiver
   new create(h: TestHelper) =>
     _h = h
 
-  be success(json: JSONNav, link_header: String) =>
+  be success(json: JSONNav, link_header: String, creds: req.Credentials) =>
     _h.fail("Expected an SSL handshake failure, got success")
     _h.complete(false)
 
@@ -181,7 +181,7 @@ actor \nodoc\ _TestSSLRejectedMultiJSONReceiver
     _h = h
     _expected = expected
 
-  be success(json: JSONNav) =>
+  be success(json: JSONNav, creds: req.Credentials) =>
     _h.fail("Expected an SSL handshake failure, got success")
     _h.complete(false)
 
@@ -251,7 +251,7 @@ actor \nodoc\ _TestDefaultSSLGitHubReceiver is req.JSONRequesterResultReceiver
   new create(h: TestHelper) =>
     _h = h
 
-  be success(json: JSONNav) =>
+  be success(json: JSONNav, creds: req.Credentials) =>
     _h.complete(true)
 
   be failure(err: req.RequestError) =>

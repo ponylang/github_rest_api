@@ -156,11 +156,7 @@ primitive CreateRelease
     Creates a release by direct API URL.
     """
     let p = Promise[ReleaseOrError]
-    let r =
-      req.ResultReceiver[Release](
-        creds,
-        p,
-        ReleaseJSONConverter)
+    let r = req.ResultReceiver[Release](p, ReleaseJSONConverter)
 
     var obj = JSONObject
       .update("tag_name", tag_name)

@@ -86,8 +86,7 @@ class val PaginatedList[A: Any val]
   =>
     let p =
       Promise[(PaginatedList[A] | req.RequestError)]
-    let r =
-      PaginatedResultReceiver[A](_creds, p, _converter)
+    let r = PaginatedResultReceiver[A](p, _converter)
     req.LinkedJSONRequester(_creds, link, r)
     p
 
@@ -137,22 +136,24 @@ actor PaginatedResultReceiver[A: Any val]
   Receives the HTTP response for a paginated request and fulfills
   the associated Promise with a PaginatedList or RequestError.
   """
-  let _creds: req.Credentials
   let _p: Promise[(PaginatedList[A] | req.RequestError)]
   let _converter: PaginatedListJSONConverter[A]
 
   new create(
-    creds: req.Credentials,
     p: Promise[(PaginatedList[A] | req.RequestError)],
     c: PaginatedListJSONConverter[A])
   =>
-    _creds = creds
     _p = p
     _converter = c
 
-  be success(json: JSONNav, link_header: String) =>
+  be success(json: JSONNav, link_header: String, creds: req.Credentials) =>
+    """
+    Converts `json` and `link_header` with `creds`, the credentials the
+    requester sent the request with, and fulfills the Promise with the result,
+    or with `ConversionFailed` if the converter raises.
+    """
     try
-      _p(_converter(json, link_header, _creds)?)
+      _p(_converter(json, link_header, creds)?)
     else
       _p(req.ConversionFailed)
     end

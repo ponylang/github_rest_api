@@ -213,9 +213,7 @@ primitive GetIssue
     Fetches an issue from a URL.
     """
     let p = Promise[IssueOrError]
-    let receiver =
-      req.ResultReceiver[Issue](
-        creds, p, IssueJSONConverter)
+    let receiver = req.ResultReceiver[Issue](p, IssueJSONConverter)
 
     req.JSONRequester.get(creds, url, receiver)
     p
@@ -357,8 +355,7 @@ primitive GetRepositoryIssues
     let p =
       Promise[
         (PaginatedList[Issue] | req.RequestError)]
-    let r =
-      PaginatedResultReceiver[Issue](creds, p, plc)
+    let r = PaginatedResultReceiver[Issue](p, plc)
 
     req.LinkedJSONRequester(creds, url, r)
     p

@@ -210,7 +210,7 @@ actor \nodoc\ _TestDeadlineJSONReceiver
   new create(h: TestHelper) =>
     _h = h
 
-  be success(json: JSONNav) =>
+  be success(json: JSONNav, creds: Credentials) =>
     _record(false, "success")
 
   be failure(err: RequestError) =>
@@ -248,7 +248,7 @@ actor \nodoc\ _TestDeadlineLinkedReceiver
   new create(h: TestHelper) =>
     _h = h
 
-  be success(json: JSONNav, link_header: String) =>
+  be success(json: JSONNav, link_header: String, creds: Credentials) =>
     _record(false, "success")
 
   be failure(err: RequestError) =>
