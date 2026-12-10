@@ -54,7 +54,7 @@ Each example has its own `Makefile`. Build with `make ssl=3.0.x` (or the SSL ver
 
 | Example | Style | Description |
 |---------|-------|-------------|
-| `get-commit` | Functional | Fetch a commit by SHA |
+| `get-commit` | Functional | Fetch a commit by SHA and list its changed files with pagination |
 | `get-commit-oo` | OO | Same as `get-commit`, chaining through `Repository.get_commit()` |
 
 ## Labels

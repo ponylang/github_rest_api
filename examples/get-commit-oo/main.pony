@@ -96,21 +96,45 @@ primitive PrintCommit
     match \exhaustive\ c
     | let commit: Commit =>
       out.print(commit.sha)
-      out.print("Files ==>")
-      for f in commit.files.values() do
-        out.print("--------")
-        out.print(f.filename)
-        out.print(f.sha)
-        out.print(f.status)
-      end
       out.print("Git commit ==>")
       out.print(commit.git_commit.message)
       out.print(
         "author: " + commit.git_commit.author.name)
       out.print("committer: " +
         commit.git_commit.committer.name)
+      out.print("Files ==>")
+      PrintCommitFiles(out, commit.files)
     | let e: RequestError =>
       out.print("Unable to retrieve commit")
+      out.print(e.message())
+      match e
+      | let s: (UnexpectedStatus | RateLimited) =>
+        out.print(s.response_body())
+      end
+    end
+
+primitive PrintCommitFiles
+  """
+  Prints a page of a commit's changed files, then fetches and prints the next
+  page until there are no more.
+  """
+  fun apply(out: OutStream, r: (PaginatedList[CommitFile] | RequestError)) =>
+    match \exhaustive\ r
+    | let files: PaginatedList[CommitFile] =>
+      for f in files.results.values() do
+        out.print("--------")
+        out.print(f.filename)
+        out.print(f.sha)
+        out.print(f.status)
+      end
+      match files.next_page()
+      | let promise: Promise[(PaginatedList[CommitFile] | RequestError)] =>
+        promise.next[None](PrintCommitFiles~apply(out))
+      else
+        out.print("------- No more files")
+      end
+    | let e: RequestError =>
+      out.print("Unable to retrieve the next page of files")
       out.print(e.message())
       match e
       | let s: (UnexpectedStatus | RateLimited) =>

@@ -1,4 +1,4 @@
 """
 Demonstrates retrieving a commit using the GitHub object convenience
-method.
+method, following each page of its changed files.
 """

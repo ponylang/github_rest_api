@@ -736,6 +736,20 @@ class \nodoc\ _TestGitCommitJSONConverterMissingField is UnitTest
     let required: Array[String] val = ["author"; "committer"; "message"; "url"]
     _TestRequiredFields(h, GitCommitJSONConverter, base, required)
 
+primitive \nodoc\ _TestCommitJSON
+  """
+  Builds a valid commit JSON object, holding one changed file, whose string
+  field values end in `b`.
+  """
+  fun apply(b: String val): JSONObject =>
+    JSONObject
+      .update("sha", "sha_" + b)
+      .update("files", JSONArray.push(_TestCommitFileJSON(b)))
+      .update("commit", _TestGitCommitJSON(b))
+      .update("url", "url_" + b)
+      .update("html_url", "html_" + b)
+      .update("comments_url", "curl_" + b)
+
 class \nodoc\ _TestCommitJSONConverterPreservesValues is UnitTest
   fun name(): String =>
     "commit-json-converter/preserves-values"
@@ -761,20 +775,21 @@ class \nodoc\ _TestCommitJSONConverterPreservesValues is UnitTest
           .update("comments_url", comments_url_val)
         let json = JSONNav(obj)
         try
-          let c = CommitJSONConverter(json, creds)?
+          let c = CommitJSONConverter(json, "", creds)?
           h.assert_eq[String](sha_val, c.sha)
-          h.assert_eq[USize](1, c.files.size())
+          h.assert_eq[USize](1, c.files.results.size())
           try
-            h.assert_eq[String](
-              "sha_" + b, c.files(0)?.sha)
-            h.assert_eq[String](
-              "status_" + b, c.files(0)?.status)
-            h.assert_eq[String](
-              "filename_" + b, c.files(0)?.filename)
+            h.assert_eq[String]("sha_" + b, c.files.results(0)?.sha)
+            h.assert_eq[String]("status_" + b, c.files.results(0)?.status)
+            h.assert_eq[String]("filename_" + b, c.files.results(0)?.filename)
           else
             h.fail(
               "files array access raised an error")
           end
+          h.assert_true(
+            c.files.next_page() is None, "files should have no next page")
+          h.assert_true(
+            c.files.prev_page() is None, "files should have no previous page")
           h.assert_eq[String](
             "name_" + b, c.git_commit.author.name)
           h.assert_eq[String](
@@ -799,17 +814,18 @@ class \nodoc\ _TestCommitJSONConverterMissingField is UnitTest
     "commit-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) =>
-    let base =
-      JSONObject
-        .update("sha", "sha_test")
-        .update("files", JSONArray.push(_TestCommitFileJSON("test")))
-        .update("commit", _TestGitCommitJSON("test"))
-        .update("url", "url_test")
-        .update("html_url", "html_test")
-        .update("comments_url", "curl_test")
+    let base = _TestCommitJSON("test")
     let required: Array[String] val =
       ["sha"; "files"; "commit"; "url"; "html_url"; "comments_url"]
-    _TestRequiredFields(h, CommitJSONConverter, base, required)
+    _TestRequiredFields(h, _TestCommitJSONConverterNoLink, base, required)
+
+primitive \nodoc\ _TestCommitJSONConverterNoLink is req.JSONConverter[Commit]
+  """
+  Adapts `CommitJSONConverter` to `req.JSONConverter[Commit]` by passing an
+  empty `Link` header.
+  """
+  fun apply(json: JSONNav, creds: req.Credentials): Commit ? =>
+    CommitJSONConverter(json, "", creds)?
 
 class \nodoc\ _TestIssueJSONConverterPreservesValues is UnitTest
   fun name(): String =>
