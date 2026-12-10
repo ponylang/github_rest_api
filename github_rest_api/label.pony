@@ -95,11 +95,7 @@ primitive CreateLabel
     Creates a label at the given URL.
     """
     let p = Promise[LabelOrError]
-    let r =
-      req.ResultReceiver[Label](
-        creds,
-        p,
-        LabelJSONConverter)
+    let r = req.ResultReceiver[Label](p, LabelJSONConverter)
 
     var obj = JSONObject.update("name", name)
     match color

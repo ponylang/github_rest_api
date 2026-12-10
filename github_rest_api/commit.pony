@@ -73,8 +73,7 @@ primitive GetCommit
     Fetches a commit by its full API URL.
     """
     let p = Promise[CommitOrError]
-    let receiver =
-      req.ResultReceiver[Commit](creds, p, CommitJSONConverter)
+    let receiver = req.ResultReceiver[Commit](p, CommitJSONConverter)
 
     req.JSONRequester.get(creds, url, receiver)
     p

@@ -19,7 +19,7 @@ actor \nodoc\ _TestJSONSuccessReceiver is req.JSONRequesterResultReceiver
     _expected_key = expected_key
     _expected_value = expected_value
 
-  be success(json: JSONNav) =>
+  be success(json: JSONNav, creds: req.Credentials) =>
     try
       let actual = json(_expected_key).as_string()?
       _h.assert_eq[String](_expected_value, actual)
@@ -41,7 +41,7 @@ actor \nodoc\ _TestJSONFailureReceiver is req.JSONRequesterResultReceiver
     _h = h
     _expected = expected
 
-  be success(json: JSONNav) =>
+  be success(json: JSONNav, creds: req.Credentials) =>
     _h.fail("Expected failure, got success")
     _h.complete(false)
 
@@ -131,7 +131,7 @@ actor \nodoc\ _TestLinkedSuccessReceiver is req.LinkedResultReceiver
     _expected_value = expected_value
     _expected_link = expected_link
 
-  be success(json: JSONNav, link_header: String) =>
+  be success(json: JSONNav, link_header: String, creds: req.Credentials) =>
     try
       let actual = json(_expected_key).as_string()?
       _h.assert_eq[String](_expected_value, actual)
@@ -154,7 +154,7 @@ actor \nodoc\ _TestLinkedFailureReceiver is req.LinkedResultReceiver
     _h = h
     _expected = expected
 
-  be success(json: JSONNav, link_header: String) =>
+  be success(json: JSONNav, link_header: String, creds: req.Credentials) =>
     _h.fail("Expected failure, got success")
     _h.complete(false)
 

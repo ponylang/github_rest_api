@@ -68,11 +68,7 @@ primitive CreateIssueComment
     Creates a comment at the given URL.
     """
     let p = Promise[IssueCommentOrError]
-    let r =
-      req.ResultReceiver[IssueComment](
-        creds,
-        p,
-        IssueCommentJSONConverter)
+    let r = req.ResultReceiver[IssueComment](p, IssueCommentJSONConverter)
 
     let json = JSONObject.update("body", comment).print()
     req.JSONRequester.post(
@@ -121,7 +117,7 @@ primitive GetIssueComments
     let plc =
       PaginatedListJSONConverter[IssueComment](IssueCommentJSONConverter)
     let p = Promise[(PaginatedList[IssueComment] | req.RequestError)]
-    let r = PaginatedResultReceiver[IssueComment](creds, p, plc)
+    let r = PaginatedResultReceiver[IssueComment](p, plc)
 
     req.LinkedJSONRequester(creds, url, r)
     p

@@ -321,8 +321,7 @@ class \nodoc\ _TestSearchNextPageFollowsLink is UnitTest
         end
       } val
 
-    let receiver =
-      SearchResultReceiver[String](creds, p, converter)
+    let receiver = SearchResultReceiver[String](p, converter)
     h.long_test(10_000_000_000)
     let listener =
       _MockHTTPListener(
@@ -440,8 +439,7 @@ class \nodoc\ _TestSearchPrevPageFollowsLink is UnitTest
         end
       } val
 
-    let receiver =
-      SearchResultReceiver[String](creds, p, converter)
+    let receiver = SearchResultReceiver[String](p, converter)
     h.long_test(10_000_000_000)
     let listener =
       _MockHTTPListener(
@@ -556,9 +554,7 @@ class \nodoc\ _TestListNextPageFollowsLink is UnitTest
         end
       } val
 
-    let receiver =
-      PaginatedResultReceiver[String](
-        creds, p, converter)
+    let receiver = PaginatedResultReceiver[String](p, converter)
     h.long_test(10_000_000_000)
     let listener =
       _MockHTTPListener(
@@ -673,9 +669,7 @@ class \nodoc\ _TestListPrevPageFollowsLink is UnitTest
         end
       } val
 
-    let receiver =
-      PaginatedResultReceiver[String](
-        creds, p, converter)
+    let receiver = PaginatedResultReceiver[String](p, converter)
     h.long_test(10_000_000_000)
     let listener =
       _MockHTTPListener(

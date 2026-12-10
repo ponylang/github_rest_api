@@ -15,8 +15,8 @@ actor JSONRequester is
   against the request URL. If a redirect crosses origins, has an invalid
   `Location`, or exceeds the 5-redirect limit, the requester stops and reports
   a `RedirectRefused` failure. On success, the requester parses the response
-  body as JSON and delivers it to the receiver; on failure, it delivers a
-  `RequestError`.
+  body as JSON and delivers it, and the credentials it sent the request with,
+  to the receiver; on failure, it delivers a `RequestError`.
   """
   var _http: http_client.HTTPClientConnection =
     http_client.HTTPClientConnection.none()
@@ -220,8 +220,9 @@ actor JSONRequester is
 
   fun ref on_response_complete() =>
     """
-    Reports the parsed JSON body to the receiver when the response has the
-    expected status, and a failure otherwise.
+    Reports the parsed JSON body and the credentials the request was sent
+    with to the receiver when the response has the expected status, and a
+    failure otherwise.
     """
     if _done then return end
     _finish()
@@ -231,7 +232,7 @@ actor JSONRequester is
       if _status == _expected_status then
         match \exhaustive\ http_client.ResponseJSON(response)
         | let json: JSONValue =>
-          _receiver.success(JSONNav(json))
+          _receiver.success(JSONNav(json), _creds)
         | let _: JSONParseError =>
           _receiver.failure(InvalidJSON)
         end

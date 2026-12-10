@@ -6,9 +6,12 @@ interface tag LinkedResultReceiver
   `Link` header.
   The requester calls exactly one of `success` and `failure`, one time.
   """
-  be success(json: JSONNav, link_header: String)
+  be success(json: JSONNav, link_header: String, creds: Credentials)
     """
-    Called when the request succeeds with parsed JSON.
+    Called with the parsed JSON body and the `Link` header when the request
+    succeeds. `creds` are the credentials the requester sent the request with.
+    They hold its token, so don't log them or give them to code that shouldn't
+    act as that account.
     """
 
   be failure(err: RequestError)

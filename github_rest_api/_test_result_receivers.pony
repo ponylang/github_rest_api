@@ -142,11 +142,9 @@ class \nodoc\ _TestResultReceiverSuccess is UnitTest
     let creds =
       req.Credentials(
         TCPConnectAuth(h.env.root))
-    let receiver =
-      req.ResultReceiver[String](
-        creds, p, _TestStringConverter)
+    let receiver = req.ResultReceiver[String](p, _TestStringConverter)
     let obj = JSONObject.update("value", "hello")
-    receiver.success(JSONNav(obj))
+    receiver.success(JSONNav(obj), creds)
 
 class \nodoc\ _TestResultReceiverConverterError is UnitTest
   fun name(): String =>
@@ -172,11 +170,9 @@ class \nodoc\ _TestResultReceiverConverterError is UnitTest
     let creds =
       req.Credentials(
         TCPConnectAuth(h.env.root))
-    let receiver =
-      req.ResultReceiver[String](
-        creds, p, _TestStringConverter)
+    let receiver = req.ResultReceiver[String](p, _TestStringConverter)
     receiver.success(
-      JSONNav(JSONObject.update("body", "private-body")))
+      JSONNav(JSONObject.update("body", "private-body")), creds)
 
 class \nodoc\ _TestResultReceiverFailure is UnitTest
   fun name(): String =>
@@ -198,12 +194,7 @@ class \nodoc\ _TestResultReceiverFailure is UnitTest
           h.complete(true)
         end
       })
-    let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root))
-    let receiver =
-      req.ResultReceiver[String](
-        creds, p, _TestStringConverter)
+    let receiver = req.ResultReceiver[String](p, _TestStringConverter)
     receiver.failure(req.UnexpectedStatus(500, "server error"))
 
 class \nodoc\ _TestPaginatedResultReceiverSuccess is UnitTest
@@ -243,12 +234,10 @@ class \nodoc\ _TestPaginatedResultReceiverSuccess is UnitTest
         TCPConnectAuth(h.env.root))
     let converter =
       PaginatedListJSONConverter[String](_TestStringConverter)
-    let receiver =
-      PaginatedResultReceiver[String](
-        creds, p, converter)
+    let receiver = PaginatedResultReceiver[String](p, converter)
     let arr = JSONArray
       .push(JSONObject.update("value", "item1"))
-    receiver.success(JSONNav(arr), "")
+    receiver.success(JSONNav(arr), "", creds)
 
 class \nodoc\ _TestPaginatedResultReceiverConverterError is UnitTest
   fun name(): String =>
@@ -282,13 +271,12 @@ class \nodoc\ _TestPaginatedResultReceiverConverterError is UnitTest
         TCPConnectAuth(h.env.root))
     let converter =
       PaginatedListJSONConverter[String](_TestStringConverter)
-    let receiver =
-      PaginatedResultReceiver[String](
-        creds, p, converter)
+    let receiver = PaginatedResultReceiver[String](p, converter)
     receiver.success(
       JSONNav(
         JSONArray.push(JSONObject.update("body", "private-body"))),
-      "")
+      "",
+      creds)
 
 class \nodoc\ _TestPaginatedResultReceiverNotAnArray is UnitTest
   fun name(): String =>
@@ -322,11 +310,9 @@ class \nodoc\ _TestPaginatedResultReceiverNotAnArray is UnitTest
         TCPConnectAuth(h.env.root))
     let converter =
       PaginatedListJSONConverter[String](_TestStringConverter)
-    let receiver =
-      PaginatedResultReceiver[String](
-        creds, p, converter)
+    let receiver = PaginatedResultReceiver[String](p, converter)
     receiver.success(
-      JSONNav(JSONObject.update("body", "private-body")), "")
+      JSONNav(JSONObject.update("body", "private-body")), "", creds)
 
 class \nodoc\ _TestPaginatedResultReceiverFailure is UnitTest
   fun name(): String =>
@@ -353,14 +339,9 @@ class \nodoc\ _TestPaginatedResultReceiverFailure is UnitTest
           h.complete(true)
         end
       })
-    let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root))
     let converter =
       PaginatedListJSONConverter[String](_TestStringConverter)
-    let receiver =
-      PaginatedResultReceiver[String](
-        creds, p, converter)
+    let receiver = PaginatedResultReceiver[String](p, converter)
     receiver.failure(req.UnexpectedStatus(403, "forbidden"))
 
 class \nodoc\ _TestSearchResultReceiverSuccess is UnitTest
@@ -401,16 +382,14 @@ class \nodoc\ _TestSearchResultReceiverSuccess is UnitTest
         TCPConnectAuth(h.env.root))
     let converter =
       PaginatedSearchJSONConverter[String](_TestStringConverter)
-    let receiver =
-      SearchResultReceiver[String](
-        creds, p, converter)
+    let receiver = SearchResultReceiver[String](p, converter)
     let items_arr = JSONArray
       .push(JSONObject.update("value", "result1"))
     let envelope = JSONObject
       .update("total_count", I64(42))
       .update("incomplete_results", false)
       .update("items", items_arr)
-    receiver.success(JSONNav(envelope), "")
+    receiver.success(JSONNav(envelope), "", creds)
 
 class \nodoc\ _TestSearchResultReceiverConverterError is UnitTest
   fun name(): String =>
@@ -444,11 +423,9 @@ class \nodoc\ _TestSearchResultReceiverConverterError is UnitTest
         TCPConnectAuth(h.env.root))
     let converter =
       PaginatedSearchJSONConverter[String](_TestStringConverter)
-    let receiver =
-      SearchResultReceiver[String](
-        creds, p, converter)
+    let receiver = SearchResultReceiver[String](p, converter)
     receiver.success(
-      JSONNav(JSONObject.update("body", "private-body")), "")
+      JSONNav(JSONObject.update("body", "private-body")), "", creds)
 
 class \nodoc\ _TestSearchResultReceiverFailure is UnitTest
   fun name(): String =>
@@ -476,12 +453,7 @@ class \nodoc\ _TestSearchResultReceiverFailure is UnitTest
           h.complete(true)
         end
       })
-    let creds =
-      req.Credentials(
-        TCPConnectAuth(h.env.root))
     let converter =
       PaginatedSearchJSONConverter[String](_TestStringConverter)
-    let receiver =
-      SearchResultReceiver[String](
-        creds, p, converter)
+    let receiver = SearchResultReceiver[String](p, converter)
     receiver.failure(req.UnexpectedStatus(401, "unauthorized"))

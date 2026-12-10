@@ -24,7 +24,7 @@ use req = "github_rest_api/request"
 use "json"
 
 actor MyReceiver is req.LinkedResultReceiver
-  be success(json: JSONNav, link_header: String) => None
+  be success(json: JSONNav, link_header: String, creds: req.Credentials) => None
   be failure(err: req.RequestError) => None
 ```
 

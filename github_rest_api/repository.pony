@@ -448,11 +448,7 @@ primitive GetRepository
     Fetches a repository by direct API URL.
     """
     let p = Promise[RepositoryOrError]
-    let r =
-      req.ResultReceiver[Repository](
-        creds,
-        p,
-        RepositoryJSONConverter)
+    let r = req.ResultReceiver[Repository](p, RepositoryJSONConverter)
 
     req.JSONRequester.get(creds, url, r)
     p
@@ -507,8 +503,7 @@ primitive GetRepositoryLabels
       PaginatedListJSONConverter[Label](lc)
     let p =
       Promise[(PaginatedList[Label] | req.RequestError)]
-    let r =
-      PaginatedResultReceiver[Label](creds, p, plc)
+    let r = PaginatedResultReceiver[Label](p, plc)
 
     req.LinkedJSONRequester(creds, url, r)
     p
@@ -564,8 +559,7 @@ primitive GetOrganizationRepositories
       Promise[
         (PaginatedList[Repository] |
           req.RequestError)]
-    let r =
-      PaginatedResultReceiver[Repository](creds, p, plc)
+    let r = PaginatedResultReceiver[Repository](p, plc)
 
     req.LinkedJSONRequester(creds, url, r)
     p

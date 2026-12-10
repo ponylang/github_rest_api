@@ -6,12 +6,13 @@ use "time"
 actor LinkedJSONRequester
   is (http_client.HTTPClientConnectionActor & _DeadlineTarget)
   """
-  Issues an HTTP GET request and delivers the JSON response and the `Link`
-  header to a `LinkedResultReceiver`. Follows up to 5 same-origin 301, 302,
-  307, or 308 redirects, resolving relative `Location` values against the
-  request URL. If a redirect crosses origins, has an invalid `Location`, or
-  exceeds the 5-redirect limit, the requester stops and reports a
-  `RedirectRefused` failure.
+  Issues an HTTP GET request and delivers the JSON response, the `Link`
+  header, and the credentials it sent the request with to a
+  `LinkedResultReceiver`. Follows
+  up to 5 same-origin 301, 302, 307, or 308 redirects, resolving relative
+  `Location` values against the request URL. If a redirect crosses origins,
+  has an invalid `Location`, or exceeds the 5-redirect limit, the requester
+  stops and reports a `RedirectRefused` failure.
   """
   var _http: http_client.HTTPClientConnection =
     http_client.HTTPClientConnection.none()
@@ -167,8 +168,9 @@ actor LinkedJSONRequester
 
   fun ref on_response_complete() =>
     """
-    Reports the parsed JSON body and the `Link` header to the receiver for a
-    200 response, and a failure otherwise.
+    Reports the parsed JSON body, the `Link` header, and the credentials the
+    request was sent with to the receiver for a 200 response, and a failure
+    otherwise.
     """
     if _done then return end
     _finish()
@@ -179,8 +181,7 @@ actor LinkedJSONRequester
         match \exhaustive\ http_client.ResponseJSON(
           response)
         | let json: JSONValue =>
-          _receiver.success(
-            JSONNav(json), _link_header)
+          _receiver.success(JSONNav(json), _link_header, _creds)
         | let _: JSONParseError =>
           _receiver.failure(InvalidJSON)
         end
