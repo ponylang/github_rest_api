@@ -35,6 +35,7 @@ All notable changes to this project will be documented in this file. This projec
 - Make RequestError a union of failure kinds ([PR #241](https://github.com/ponylang/github_rest_api/pull/241))
 - Accept null values in Release, User, and License fields ([PR #255](https://github.com/ponylang/github_rest_api/pull/255))
 - Give result receivers the credentials the request was sent with ([PR #259](https://github.com/ponylang/github_rest_api/pull/259))
+- Return a commit's changed files as a paginated list ([PR #260](https://github.com/ponylang/github_rest_api/pull/260))
 
 ## [0.15.0] - 2026-11-06
 
