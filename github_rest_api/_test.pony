@@ -67,6 +67,7 @@ actor \nodoc\ Main is TestList
     test(_TestRepoJSONConverterOtherLicense)
     test(_TestNullableFieldsRejectWrongTypes)
     test(_TestReleaseJSONConverterAbsentBody)
+    test(_TestReleaseJSONConverterDraft)
     test(_TestRepoJSONConverterOwnerNullGravatar)
     test(_TestGistJSONConverterPreservesValues)
     test(_TestGistJSONConverterMissingField)

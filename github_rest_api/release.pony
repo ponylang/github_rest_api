@@ -10,8 +10,9 @@ class val Release
   A GitHub release, containing its tag, target commit, release
   notes body, draft/prerelease status, and associated assets.
 
-  `name`, `body`, and `published_at` are `None` when their value is null.
-  `body` is also `None` when the response omits it.
+  `name`, `body`, `published_at`, `tarball_url`, and `zipball_url` are `None`
+  when their value is null. `body` is also `None` when the response omits it.
+  A draft release has null `published_at`, `tarball_url`, and `zipball_url`.
   """
   let _creds: req.Credentials
   let id: I64
@@ -30,8 +31,8 @@ class val Release
   let assets_url: String
   let upload_url: String
   let html_url: String
-  let tarball_url: String
-  let zipball_url: String
+  let tarball_url: (String | None)
+  let zipball_url: (String | None)
 
   new val create(
     creds: req.Credentials,
@@ -51,8 +52,8 @@ class val Release
     assets_url': String,
     upload_url': String,
     html_url': String,
-    tarball_url': String,
-    zipball_url': String)
+    tarball_url': (String | None),
+    zipball_url': (String | None))
   =>
     _creds = creds
     id = id'
@@ -225,9 +226,9 @@ primitive ReleaseJSONConverter
       json("upload_url").as_string()?
     let html_url = json("html_url").as_string()?
     let tarball_url =
-      json("tarball_url").as_string()?
+      JSONNavUtil.string_or_none(json("tarball_url"))?
     let zipball_url =
-      json("zipball_url").as_string()?
+      JSONNavUtil.string_or_none(json("zipball_url"))?
 
     Release(
       creds,

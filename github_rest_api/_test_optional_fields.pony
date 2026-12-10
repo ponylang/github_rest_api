@@ -281,7 +281,9 @@ class \nodoc\ _TestNullableFieldsRejectWrongTypes is UnitTest
       ReleaseJSONConverter,
       _TestReleaseJSON("test"),
       [ ("name", I64(1)); ("name", true); ("body", I64(1)); ("body", false)
-        ("published_at", I64(1)); ("published_at", JSONObject) ])
+        ("published_at", I64(1)); ("published_at", JSONObject)
+        ("tarball_url", I64(1)); ("tarball_url", true); ("zipball_url", I64(1))
+        ("zipball_url", JSONArray) ])
 
 class \nodoc\ _TestReleaseJSONConverterAbsentBody is UnitTest
   """
@@ -298,6 +300,70 @@ class \nodoc\ _TestReleaseJSONConverterAbsentBody is UnitTest
       h.assert_true(release.body is None, "body should be None")
     else
       h.fail("a release without a body should convert")
+    end
+
+class \nodoc\ _TestReleaseJSONConverterDraft is UnitTest
+  """
+  A draft release converts. The JSON is a response from GitHub for a new
+  draft, with its names, tag, and IDs replaced. A draft has null
+  `published_at`, `tarball_url`, and `zipball_url`. This draft was created
+  without a body, so its `body` is null too.
+  """
+  fun name(): String => "release-json-converter/draft"
+
+  fun ref apply(h: TestHelper) =>
+    let text =
+      """
+      {"url": "https://api.github.com/repos/o/r/releases/1",
+      "assets_url":
+      "https://api.github.com/repos/o/r/releases/1/assets",
+      "upload_url":
+      "https://uploads.github.com/repos/o/r/releases/1/assets{?name,label}",
+      "html_url":
+      "https://github.com/o/r/releases/tag/untagged-0123456789abcdef0123",
+      "id": 1,
+      "author": {"login": "octocat", "id": 2, "node_id": "U_test",
+      "avatar_url": "https://avatars.githubusercontent.com/u/2?v=4",
+      "gravatar_id": "", "url": "https://api.github.com/users/octocat",
+      "html_url": "https://github.com/octocat",
+      "followers_url": "https://api.github.com/users/octocat/followers",
+      "following_url":
+      "https://api.github.com/users/octocat/following{/other_user}",
+      "gists_url": "https://api.github.com/users/octocat/gists{/gist_id}",
+      "starred_url":
+      "https://api.github.com/users/octocat/starred{/owner}{/repo}",
+      "subscriptions_url":
+      "https://api.github.com/users/octocat/subscriptions",
+      "organizations_url": "https://api.github.com/users/octocat/orgs",
+      "repos_url": "https://api.github.com/users/octocat/repos",
+      "events_url": "https://api.github.com/users/octocat/events{/privacy}",
+      "received_events_url":
+      "https://api.github.com/users/octocat/received_events",
+      "type": "User", "user_view_type": "public", "site_admin": false},
+      "node_id": "RE_test", "tag_name": "v1.0.0", "target_commitish": "main",
+      "name": "draft check", "draft": true, "immutable": false,
+      "prerelease": false, "created_at": "2026-12-10T15:12:24Z",
+      "updated_at": "2026-12-10T15:12:24Z", "published_at": null,
+      "assets": [], "tarball_url": null, "zipball_url": null, "body": null}
+      """
+    match \exhaustive\ JSONParser.parse(text)
+    | let json: JSONObject =>
+      try
+        let release =
+          ReleaseJSONConverter(JSONNav(json), _TestDummyCredentials(h))?
+        h.assert_true(release.draft, "draft should be true")
+        h.assert_true(
+          release.published_at is None, "published_at should be None")
+        h.assert_true(
+          release.tarball_url is None, "tarball_url should be None")
+        h.assert_true(
+          release.zipball_url is None, "zipball_url should be None")
+        h.assert_true(release.body is None, "body should be None")
+      else
+        h.fail("a draft release should convert")
+      end
+    | let _: JSONParseError => h.fail("the draft release JSON does not parse")
+    | let _: JSONValue => h.fail("the draft release JSON is not an object")
     end
 
 class \nodoc\ _TestRepoJSONConverterOwnerNullGravatar is UnitTest

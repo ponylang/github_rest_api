@@ -1978,11 +1978,15 @@ class \nodoc\ _TestReleaseJSONConverterPreservesValues is UnitTest
         let body: (String | None) = if nulls then None else "rbody_" + b end
         let published: (String | None) =
           if nulls then None else "rpa_" + b end
+        let tarball: (String | None) = if nulls then None else "rtar_" + b end
+        let zipball: (String | None) = if nulls then None else "rzip_" + b end
         let obj =
           _TestReleaseJSON(b)
             .update("name", name)
             .update("body", body)
             .update("published_at", published)
+            .update("tarball_url", tarball)
+            .update("zipball_url", zipball)
         try
           let release = ReleaseJSONConverter(JSONNav(obj), creds)?
           h.assert_eq[I64](5, release.id)
@@ -2003,8 +2007,10 @@ class \nodoc\ _TestReleaseJSONConverterPreservesValues is UnitTest
           h.assert_eq[String]("rassets_" + b, release.assets_url)
           h.assert_eq[String]("rupload_" + b, release.upload_url)
           h.assert_eq[String]("rhtml_" + b, release.html_url)
-          h.assert_eq[String]("rtar_" + b, release.tarball_url)
-          h.assert_eq[String]("rzip_" + b, release.zipball_url)
+          _TestAssertOptionalString(
+            h, tarball, release.tarball_url, "tarball_url")
+          _TestAssertOptionalString(
+            h, zipball, release.zipball_url, "zipball_url")
         else
           h.fail("converter raised an error")
         end
