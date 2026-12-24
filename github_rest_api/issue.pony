@@ -7,7 +7,7 @@ type IssueOrError is (Issue | req.RequestError)
 
 primitive StateOpen
   """
-  Filter to open issues or pull requests, or reopen an issue.
+  Select open issues or pull requests. Use this state to reopen either.
   """
   fun query_value(): String val =>
     """
@@ -17,7 +17,7 @@ primitive StateOpen
 
 primitive StateClosed
   """
-  Filter to closed issues or pull requests, or close an issue.
+  Select closed issues or pull requests. Use this state to close either.
   """
   fun query_value(): String val =>
     """

@@ -82,6 +82,10 @@ The comment update and delete examples change real comments. Set `GITHUB_TOKEN` 
 
 | Example | Style | Description |
 |---------|-------|-------------|
+| `create-pull-request` | Functional | Open a pull request with `CreatePullRequest` |
+| `create-pull-request-oo` | OO | Open a pull request with `Repository.create_pull_request` |
+| `update-pull-request` | Functional | Change a pull request title with `UpdatePullRequest` |
+| `update-pull-request-oo` | OO | Change a pull request title with `PullRequest.update` |
 | `get-repository-pull-requests` | Functional | List open pull requests that target main with `GetRepositoryPullRequests` |
 | `get-repository-pull-requests-oo` | OO | List the same pull requests with `Repository.get_pull_requests` |
 | `get-pull-request` | Functional | Fetch a pull request by number |
@@ -90,6 +94,8 @@ The comment update and delete examples change real comments. Set `GITHUB_TOKEN` 
 | `get-pull-request-files-oo` | OO | Same as `get-pull-request-files`, chaining through `PullRequest.get_files()` |
 | `get-pull-request-comments-oo` | OO | Read conversation comments with `PullRequest.get_comments` |
 | `create-pull-request-comment-oo` | OO | Post a conversation comment with `PullRequest.create_comment` |
+
+The pull request creation and update examples write to GitHub. Set `GITHUB_TOKEN` to a personal access token with write access. For `create-pull-request` and `create-pull-request-oo`, pass the owner, repository name, title, source branch, and target branch as positional arguments. For `update-pull-request` and `update-pull-request-oo`, pass the owner, repository name, pull request number, and replacement title.
 
 The functional examples `get-issue-comments` and `create-issue-comment` also work with pull request numbers. The `create-pull-request-comment-oo` example posts a real comment. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, pull request number, and comment text as positional arguments.
 

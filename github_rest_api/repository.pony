@@ -7,8 +7,8 @@ class val Repository
   """
   A GitHub repository. Contains the repository's metadata, feature flags,
   counts, and API/clone URLs. Provides convenience methods for creating
-  issues, labels, and releases, deleting labels, and fetching commits,
-  issues, pull requests, conversation comments, and releases.
+  issues, labels, pull requests, and releases, deleting labels, and fetching
+  commits, issues, pull requests, conversation comments, and releases.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null.
@@ -483,6 +483,38 @@ class val Repository
       Promise[(PaginatedList[Issue] | req.RequestError)]
         .> apply(
           req.InvalidURL(e.message))
+    end
+
+  fun create_pull_request(
+    title: String,
+    head: String,
+    base: String,
+    body: (String | None) = None,
+    draft: (Bool | None) = None,
+    maintainer_can_modify: (Bool | None) = None,
+    head_repo: (String | None) = None)
+    : Promise[PullRequestOrError]
+  =>
+    """
+    Opens a pull request from `head` into `base`. See `CreatePullRequest`
+    for fork and draft options. If you construct a repository yourself,
+    use a trusted `pulls_url`. The request sends your token there if you
+    supply one.
+    """
+    match \exhaustive\ ut.URITemplateParse(pulls_url)
+    | let tpl: ut.URITemplate =>
+      CreatePullRequest.by_url(
+        tpl.expand(ut.URITemplateVariables),
+        title,
+        head,
+        base,
+        _creds,
+        body,
+        draft,
+        maintainer_can_modify,
+        head_repo)
+    | let e: ut.URITemplateParseError =>
+      Promise[PullRequestOrError] .> apply(req.InvalidURL(e.message))
     end
 
   fun get_pull_requests(

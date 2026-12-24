@@ -7,10 +7,10 @@ type PullRequestOrError is (PullRequest | req.RequestError)
 
 class val PullRequest
   """
-  A GitHub pull request. You can list changed files and read or post
-  comments in the conversation. If you construct a pull request yourself,
-  use a trusted `comments_url`. If your credentials include a token, both
-  comment methods send it to that URL.
+  A GitHub pull request. You can update it, list changed files, and
+  read or post comments. If you construct a pull request yourself, use
+  trusted values for `url` and `comments_url`. If your credentials include
+  a token, requests to those URLs include the token.
   """
   let _creds: req.Credentials
   let number: I64
@@ -47,6 +47,29 @@ class val PullRequest
     html_url = html_url'
     comments_url = comments_url'
     files_url = url + "/files"
+
+  fun update(
+    new_title: (String | None) = None,
+    new_body: (String | None) = None,
+    new_state: (StateOpen | StateClosed | None) = None,
+    new_base: (String | None) = None,
+    new_maintainer_can_modify: (Bool | None) = None)
+    : Promise[PullRequestOrError]
+  =>
+    """
+    Updates this pull request on GitHub. On success the promise resolves
+    to a new `PullRequest`. The original object stays unchanged. Use
+    `new_base` to change the target branch. See `UpdatePullRequest` for
+    the state and maintainer options. `None` omits a field.
+    """
+    UpdatePullRequest.by_url(
+      url,
+      _creds,
+      new_title,
+      new_body,
+      new_state,
+      new_base,
+      new_maintainer_can_modify)
 
   fun get_comments()
     : Promise[(PaginatedList[IssueComment] | req.RequestError)]

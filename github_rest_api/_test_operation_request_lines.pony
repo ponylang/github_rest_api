@@ -546,6 +546,25 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val where authenticated = true))
     test(_TestOperationRequestLine[PullRequest](
+      "operation-request-line/create-pull-request",
+      "48324",
+      "POST /repos/a%2Fb/r%20s/pulls HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        CreatePullRequest._apply_at(
+          base_url, "a/b", "r s", "title", "fix", "main", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequest](
+      "operation-request-line/update-pull-request",
+      "48325",
+      "PATCH /repos/a%2Fb/r%20s/pulls/42 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        UpdatePullRequest._apply_at(base_url, "a/b", "r s", 42, creds, "title")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequest](
       "operation-request-line/get-pull-request",
       "48228",
       "GET /repos/o/r/pulls/7 HTTP/1.1",
