@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file. This projec
 
 ### Added
 
+- Look up GitHub users by login, account ID, or token ([PR #262](https://github.com/ponylang/github_rest_api/pull/262))
 
 ### Changed
 
