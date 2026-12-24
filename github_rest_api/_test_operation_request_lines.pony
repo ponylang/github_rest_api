@@ -7,11 +7,12 @@ use ut = "uri/template"
 
 primitive \nodoc\ _OperationRequestLineTests
   """
-  Registers a request-line test for each operation primitive, and a test that
-  `IssueCommentsURL` builds `api.github.com` URLs.
+  Checks the request line for each operation, the default host for issue
+  comments, and the token and response for an authenticated user lookup.
   """
   fun tests(test: PonyTest) =>
     test(_TestIssueCommentsURLDefaultHost)
+    test(_TestAuthenticatedUser)
 
     test(_TestOperationRequestLine[Commit](
       "operation-request-line/get-commit",
@@ -303,6 +304,28 @@ primitive \nodoc\ _OperationRequestLineTests
         CreateRelease._apply_at(base_url, "o", "r", "v1", "n", "b", creds)
       } val))
 
+    test(_TestOperationRequestLine[User](
+      "operation-request-line/get-user",
+      "48266",
+      "GET /users/a%2Fb HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[UserOrError] =>
+        GetUser._apply_at(base_url, "a/b", creds)
+      } val))
+    test(_TestOperationRequestLine[User](
+      "operation-request-line/get-user-by-id",
+      "48267",
+      "GET /user/583231 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[UserOrError] =>
+        GetUserByID._apply_at(base_url, 583231, creds)
+      } val))
+    test(_TestOperationRequestLine[User](
+      "operation-request-line/get-authenticated-user",
+      "48268",
+      "GET /user HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[UserOrError] =>
+        GetAuthenticatedUser._apply_at(base_url, creds)
+      } val))
+
     test(_TestOperationRequestLine[Repository](
       "operation-request-line/get-repository",
       "48231",
@@ -396,6 +419,52 @@ class \nodoc\ iso _TestOperationRequestLine[A: Any val] is UnitTest
             {(result: (A | req.RequestError)) =>
               if _TestCheck418Body[A](h, result, expected_line) then
                 h.complete(true)
+              end
+            })
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestAuthenticatedUser is UnitTest
+  fun name(): String => "user/authenticated-lookup"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let port = "48269"
+    let base_url = _TestURL(_TestHost(), port, "")
+    let creds =
+      req.Credentials(
+        TCPConnectAuth(h.env.root),
+        _TestToken("ghp_user")?,
+        sslctx)
+    let responder: _Responder =
+      {(request: String): String =>
+        if request.contains("\r\nauthorization: Bearer ghp_user\r\n") then
+          let body = _TestUserJSON("self").print()
+          "HTTP/1.1 200 OK\r\nContent-Length: " + body.size().string() +
+            "\r\n\r\n" + consume body
+        else
+          "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n"
+        end
+      } val
+
+    h.long_test(10_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(h, base_url, creds) =>
+          GetAuthenticatedUser._apply_at(base_url, creds).next[None](
+            {(result: UserOrError) =>
+              match \exhaustive\ result
+              | let user: User =>
+                h.assert_eq[String]("login_self", user.login)
+                h.assert_eq[I64](1, user.id)
+                h.complete(true)
+              | let e: req.RequestError =>
+                h.fail(e.message())
+                h.complete(false)
               end
             })
         } val)
