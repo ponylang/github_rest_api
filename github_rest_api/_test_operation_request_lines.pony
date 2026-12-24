@@ -257,6 +257,131 @@ primitive \nodoc\ _OperationRequestLineTests
       } val))
 
     test(_TestOperationRequestLine[IssueComment](
+      "operation-request-line/get-issue-comment",
+      "48288",
+      "GET /repos/a%2Fb/r%20s/issues/comments/83 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueCommentOrError]
+      =>
+        GetIssueComment._apply_at(base_url, "a/b", "r s", 83, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[IssueComment](
+      "operation-request-line/update-issue-comment",
+      "48289",
+      "PATCH /repos/a%2Fb/r%20s/issues/comments/83 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueCommentOrError]
+      =>
+        UpdateIssueComment._apply_at(base_url, "a/b", "r s", 83, "new", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-issue-comment",
+      "48290",
+      "DELETE /repos/a%2Fb/r%20s/issues/comments/83 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        DeleteIssueComment._apply_at(base_url, "a/b", "r s", 83, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueComment]](
+      "operation-request-line/get-repository-issue-comments",
+      "48291",
+      "GET /repos/o/r/issues/comments?sort=created&direction=asc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueComment] | req.RequestError)]
+      =>
+        GetRepositoryIssueComments._apply_at(base_url, "o", "r", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueComment]](
+      "operation-request-line/get-repository-issue-comments/all",
+      "48292",
+      "GET /repos/o/r/issues/comments?sort=updated&direction=desc" +
+        "&since=2024-01-02T00%3A00%3A00%2B03%3A00&per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueComment] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetRepositoryIssueComments._apply_at(
+            base_url,
+            "o",
+            "r",
+            creds,
+            SortByUpdated,
+            SortDescending,
+            "2024-01-02T00:00:00+03:00",
+            size)
+        else
+          Promise[(PaginatedList[IssueComment] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid comment test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueComment]](
+      "operation-request-line/get-repository-issue-comments/since",
+      "48298",
+      "GET /repos/o/r/issues/comments?sort=created&direction=asc" +
+        "&since=2024-01-02T00%3A00%3A00Z HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueComment] | req.RequestError)]
+      =>
+        GetRepositoryIssueComments._apply_at(
+          base_url, "o", "r", creds where since = "2024-01-02T00:00:00Z")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueComment]](
+      "operation-request-line/get-repository-issue-comments/per-page",
+      "48299",
+      "GET /repos/o/r/issues/comments?sort=created&direction=asc" +
+        "&per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueComment] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetRepositoryIssueComments._apply_at(
+            base_url, "o", "r", creds where per_page = size)
+        else
+          Promise[(PaginatedList[IssueComment] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid comment test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueComment]](
+      "operation-request-line/get-repository-issue-comments-oo",
+      "48293",
+      "GET /comments?sort=created&direction=asc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueComment] | req.RequestError)]
+      =>
+        try
+          let repo = _CommentTestRepository(base_url, creds)?
+          repo.get_issue_comments()
+        else
+          Promise[(PaginatedList[IssueComment] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid comment test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueComment]](
+      "operation-request-line/get-repository-issue-comments-oo/all",
+      "48294",
+      "GET /comments?sort=updated&direction=desc" +
+        "&since=2024-01-02T00%3A00%3A00%2B03%3A00&per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueComment] | req.RequestError)]
+      =>
+        try
+          let repo = _CommentTestRepository(base_url, creds)?
+          let size = MakePerPage(9) as PerPage
+          repo.get_issue_comments(
+            SortByUpdated,
+            SortDescending,
+            "2024-01-02T00:00:00+03:00",
+            size)
+        else
+          Promise[(PaginatedList[IssueComment] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid comment test fixture"))
+        end
+      } val where authenticated = true))
+
+    test(_TestOperationRequestLine[IssueComment](
       "operation-request-line/create-issue-comment",
       "48224",
       "POST /repos/o/r/issues/7/comments HTTP/1.1",
