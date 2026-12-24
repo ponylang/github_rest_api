@@ -146,6 +146,7 @@ actor \nodoc\ Main is TestList
     test(_TestPerPageInvalidValues)
     test(_TestRepositoryGetIssuesSendsQuery)
     test(_TestRepositoryGetIssuesDefaultQuery)
+    _ReleaseLookupTests.tests(test)
     _OperationRequestLineTests.tests(test)
     _OperationRequestBodyTests.tests(test)
     _TestPaginatedCommentsFilesTests.tests(test)
