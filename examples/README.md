@@ -4,6 +4,17 @@ Examples come in two styles: **functional** (calling operation primitives direct
 
 Each example has its own `Makefile`. Build with `make ssl=3.0.x` (or the SSL version matching your system), which puts the binary in `build/release/`. Add `config=debug` for a debug build in `build/debug/`. The examples share their build rules in `example.mk`.
 
+## Users
+
+| Example | Style | Description |
+|---------|-------|-------------|
+| `get-user` | Functional | Look up octocat by login with `GetUser` |
+| `get-user-oo` | OO | Look up octocat by login with `GitHub.get_user` |
+| `get-user-by-id` | Functional | Look up octocat by account ID with `GetUserByID` |
+| `get-user-by-id-oo` | OO | Look up octocat by account ID with `GitHub.get_user_by_id` |
+| `get-authenticated-user` | Functional | Identify the account for the personal access token in `GITHUB_TOKEN` with `GetAuthenticatedUser` |
+| `get-authenticated-user-oo` | OO | Identify the account for the personal access token in `GITHUB_TOKEN` with `GitHub.get_authenticated_user` |
+
 ## Gists
 
 | Example | Style | Description |

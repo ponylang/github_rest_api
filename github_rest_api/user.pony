@@ -1,5 +1,12 @@
 use "json"
+use "promises"
 use req = "request"
+use ut = "uri/template"
+
+type UserOrError is (User | req.RequestError)
+  """
+  A user lookup returns a `User` on success or a `RequestError` on failure.
+  """
 
 class val User
   """
@@ -67,6 +74,86 @@ class val User
     received_events_url = received_events_url'
     user_type = user_type'
     site_admin = site_admin'
+
+primitive GetUser
+  """
+  Looks up a GitHub account by login.
+  """
+  fun apply(username: String, creds: req.Credentials): Promise[UserOrError] =>
+    """
+    Returns the account fields in `User`. Additional profile fields such as
+    the bio and email address are unavailable.
+    """
+    _apply_at("https://api.github.com", username, creds)
+
+  fun _apply_at(
+    base_url: String,
+    username: String,
+    creds: req.Credentials)
+    : Promise[UserOrError]
+  =>
+    match \exhaustive\ ut.URITemplateParse(base_url + "/users{/username}")
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables
+        .> set("username", username)
+      GetUser.by_url(tpl.expand(vars), creds)
+    | let e: ut.URITemplateParseError =>
+      Promise[UserOrError] .> apply(req.InvalidURL(e.message))
+    end
+
+  fun by_url(url: String, creds: req.Credentials): Promise[UserOrError] =>
+    """
+    Fetches a user from a trusted API URL. The request includes the token
+    in `creds` if present.
+    """
+    let p = Promise[UserOrError]
+    let r = req.ResultReceiver[User](p, UserJSONConverter)
+    req.JSONRequester.get(creds, url, r)
+    p
+
+primitive GetUserByID
+  """
+  Looks up a GitHub account by numeric ID.
+  """
+  fun apply(account_id: I64, creds: req.Credentials): Promise[UserOrError] =>
+    """
+    Returns the account fields in `User`. Additional profile fields such as
+    the bio and email address are unavailable.
+    """
+    _apply_at("https://api.github.com", account_id, creds)
+
+  fun _apply_at(
+    base_url: String,
+    account_id: I64,
+    creds: req.Credentials)
+    : Promise[UserOrError]
+  =>
+    match \exhaustive\ ut.URITemplateParse(base_url + "/user{/account_id}")
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables
+        .> set("account_id", account_id.string())
+      GetUser.by_url(tpl.expand(vars), creds)
+    | let e: ut.URITemplateParseError =>
+      Promise[UserOrError] .> apply(req.InvalidURL(e.message))
+    end
+
+primitive GetAuthenticatedUser
+  """
+  Fetches the account for a user token, such as a personal access token.
+  """
+  fun apply(creds: req.Credentials): Promise[UserOrError] =>
+    """
+    Returns the account fields in `User`. Additional profile fields such as
+    the bio and email address are unavailable.
+    """
+    _apply_at("https://api.github.com", creds)
+
+  fun _apply_at(
+    base_url: String,
+    creds: req.Credentials)
+    : Promise[UserOrError]
+  =>
+    GetUser.by_url(base_url + "/user", creds)
 
 primitive UserJSONConverter is req.JSONConverter[User]
   """

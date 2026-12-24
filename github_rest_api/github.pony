@@ -15,6 +15,24 @@ class val GitHub
   new val create(creds: req.Credentials) =>
     _creds = creds
 
+  fun get_user(username: String): Promise[UserOrError] =>
+    """
+    Looks up a GitHub account by login.
+    """
+    GetUser(username, _creds)
+
+  fun get_user_by_id(account_id: I64): Promise[UserOrError] =>
+    """
+    Looks up a GitHub account by numeric ID.
+    """
+    GetUserByID(account_id, _creds)
+
+  fun get_authenticated_user(): Promise[UserOrError] =>
+    """
+    Fetches the account for a user token, such as a personal access token.
+    """
+    GetAuthenticatedUser(_creds)
+
   fun get_repo(owner: String, repo: String)
     : Promise[RepositoryOrError]
   =>
