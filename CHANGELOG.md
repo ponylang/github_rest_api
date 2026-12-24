@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file. This projec
 - Look up GitHub users by login, account ID, or token ([PR #262](https://github.com/ponylang/github_rest_api/pull/262))
 - List followers and followed accounts ([PR #263](https://github.com/ponylang/github_rest_api/pull/263))
 - Find releases by tag or ID, get the latest release, and list releases ([PR #264](https://github.com/ponylang/github_rest_api/pull/264))
+- Find, edit, and delete issue and pull request comments ([PR #265](https://github.com/ponylang/github_rest_api/pull/265))
 
 ### Changed
 
