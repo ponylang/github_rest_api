@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file. This projec
 - List followers and followed accounts ([PR #263](https://github.com/ponylang/github_rest_api/pull/263))
 - Find releases by tag or ID, get the latest release, and list releases ([PR #264](https://github.com/ponylang/github_rest_api/pull/264))
 - Find, edit, and delete issue and pull request comments ([PR #265](https://github.com/ponylang/github_rest_api/pull/265))
+- Find pull requests by branch and join their conversations ([PR #266](https://github.com/ponylang/github_rest_api/pull/266))
 
 ### Changed
 
