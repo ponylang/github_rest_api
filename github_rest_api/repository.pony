@@ -6,9 +6,9 @@ use ut = "uri/template"
 class val Repository
   """
   A GitHub repository. Contains the repository's metadata, feature flags,
-  counts, and API/clone URLs. Provides convenience methods for creating labels
-  and releases, deleting labels, and fetching commits, issues, pull requests,
-  conversation comments, and releases.
+  counts, and API/clone URLs. Provides convenience methods for creating
+  issues, labels, and releases, deleting labels, and fetching commits,
+  issues, pull requests, conversation comments, and releases.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null.
@@ -390,6 +390,35 @@ class val Repository
       direction,
       since,
       per_page)
+
+  fun create_issue(
+    title: String,
+    body: (String | None) = None,
+    labels: (Array[String] val | None) = None,
+    assignees: (Array[String] val | None) = None,
+    issue_type: (String | None) = None,
+    milestone: (I64 | None) = None)
+    : Promise[IssueOrError]
+  =>
+    """
+    Creates an issue in this repository. See `CreateIssue` for the optional
+    fields and permissions. Use a trusted `issues_url` when constructing a
+    repository. The request sends your token there if you supplied one.
+    """
+    match \exhaustive\ ut.URITemplateParse(issues_url)
+    | let tpl: ut.URITemplate =>
+      CreateIssue.by_url(
+        tpl.expand(ut.URITemplateVariables),
+        title,
+        _creds,
+        body,
+        labels,
+        assignees,
+        issue_type,
+        milestone)
+    | let e: ut.URITemplateParseError =>
+      Promise[IssueOrError] .> apply(req.InvalidURL(e.message))
+    end
 
   fun get_issue(number: I64): Promise[IssueOrError] =>
     """

@@ -52,6 +52,10 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 
 | Example | Style | Description |
 |---------|-------|-------------|
+| `create-issue` | Functional | Create an issue with `CreateIssue` |
+| `create-issue-oo` | OO | Create an issue with `Repository.create_issue` |
+| `update-issue` | Functional | Change an issue title with `UpdateIssue` |
+| `update-issue-oo` | OO | Change an issue title with `Issue.update` |
 | `get-issue` | Functional | Fetch an issue by number |
 | `get-issue-oo` | OO | Same as `get-issue`, chaining through `Repository.get_issue()` |
 | `get-issues` | Functional | List issues in a repository with sort, direction, and filter options |
@@ -70,7 +74,9 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `delete-issue-comment` | Functional | Permanently delete a comment with `DeleteIssueComment` |
 | `delete-issue-comment-oo` | OO | Permanently delete a comment with `IssueComment.delete` |
 
-The update and delete examples change real comments. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, and comment ID as positional arguments. For updates, pass the replacement text as the fourth argument. Use the comment ID from the end of the comment’s API URL. In the links that the list examples print, the comment ID follows `#issuecomment-`.
+Both pairs of issue write examples change real GitHub data. Set `GITHUB_TOKEN` to a personal access token with write access. For `create-issue` and `create-issue-oo`, pass the owner, repository name, title, and body as positional arguments. For `update-issue` and `update-issue-oo`, pass the owner, repository name, issue number, and replacement title. A pull request number changes that pull request’s title.
+
+The comment update and delete examples change real comments. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, and comment ID as positional arguments. For updates, pass the replacement text as the fourth argument. Use the comment ID from the end of the comment’s API URL. In the links that the list examples print, the comment ID follows `#issuecomment-`.
 
 ## Pull Requests
 

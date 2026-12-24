@@ -148,6 +148,7 @@ actor \nodoc\ Main is TestList
     test(_TestRepositoryGetIssuesDefaultQuery)
     _IssueCommentOperationTests.tests(test)
     _PullListTests.tests(test)
+    _IssueWriteTests.tests(test)
     _ReleaseLookupTests.tests(test)
     _OperationRequestLineTests.tests(test)
     _OperationRequestBodyTests.tests(test)
