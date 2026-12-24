@@ -417,6 +417,120 @@ primitive \nodoc\ _OperationRequestLineTests
         DeleteLabel._apply_at(base_url, "o", "r", "bug", creds)
       } val))
 
+    test(_TestOperationRequestLine[PaginatedList[PullRequest]](
+      "operation-request-line/get-repository-pull-requests",
+      "48300",
+      "GET /repos/a%2Fb/r%20s/pulls?state=open&sort=created" +
+        "&direction=desc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+      =>
+        GetRepositoryPullRequests._apply_at(base_url, "a/b", "r s", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequest]](
+      "operation-request-line/get-repository-pull-requests/head",
+      "48301",
+      "GET /repos/a%2Fb/r%20s/pulls?state=closed&sort=updated" +
+        "&direction=desc&head=user%3Aa%2Fb HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+      =>
+        GetRepositoryPullRequests._apply_at(
+          base_url, "a/b", "r s", creds where
+          state = StateClosed, head = "user:a/b", sort = SortByUpdated)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequest]](
+      "operation-request-line/get-repository-pull-requests/base",
+      "48302",
+      "GET /repos/a%2Fb/r%20s/pulls?state=all&sort=popularity" +
+        "&direction=asc&base=x%26y HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+      =>
+        GetRepositoryPullRequests._apply_at(
+          base_url, "a/b", "r s", creds where
+          state = StateAll,
+          base = "x&y",
+          sort = SortByPopularity,
+          direction = SortAscending)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequest]](
+      "operation-request-line/get-repository-pull-requests/per-page",
+      "48303",
+      "GET /repos/a%2Fb/r%20s/pulls?state=open&sort=long-running" +
+        "&direction=desc&per_page=8 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(8) as PerPage
+          GetRepositoryPullRequests._apply_at(
+            base_url, "a/b", "r s", creds where
+            sort = SortByLongRunning, per_page = size)
+        else
+          Promise[(PaginatedList[PullRequest] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid pull request test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequest]](
+      "operation-request-line/get-repository-pull-requests/all",
+      "48304",
+      "GET /repos/a%2Fb/r%20s/pulls?state=closed&sort=updated" +
+        "&direction=asc&head=u%3Ax&base=y&per_page=8 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(8) as PerPage
+          GetRepositoryPullRequests._apply_at(
+            base_url,
+            "a/b",
+            "r s",
+            creds,
+            StateClosed,
+            "u:x",
+            "y",
+            SortByUpdated,
+            SortAscending,
+            size)
+        else
+          Promise[(PaginatedList[PullRequest] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid pull request test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequest]](
+      "operation-request-line/get-repository-pull-requests-oo",
+      "48305",
+      "GET /custom?state=open&sort=created&direction=desc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+      =>
+        try
+          let repo = _PullListRepository(base_url, creds)?
+          repo.get_pull_requests()
+        else
+          Promise[(PaginatedList[PullRequest] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid pull request test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequest]](
+      "operation-request-line/get-repository-pull-requests-oo/all",
+      "48306",
+      "GET /custom?state=all&sort=popularity" +
+        "&direction=asc&head=u%3Ax&base=y&per_page=8 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+      =>
+        try
+          let repo = _PullListRepository(base_url, creds)?
+          let size = MakePerPage(8) as PerPage
+          repo.get_pull_requests(
+            StateAll, "u:x", "y", SortByPopularity, SortAscending, size)
+        else
+          Promise[(PaginatedList[PullRequest] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid pull request test fixture"))
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PullRequest](
       "operation-request-line/get-pull-request",
       "48228",

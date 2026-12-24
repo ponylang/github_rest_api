@@ -298,7 +298,8 @@ primitive _IssueCommentURL
 
 primitive CreateIssueComment
   """
-  Creates a new comment on an issue.
+  Posts a conversation comment on an issue or pull request. Inline code
+  review comments use a separate API.
   """
   fun apply(
     owner: String,
@@ -345,7 +346,8 @@ primitive CreateIssueComment
 
 primitive GetIssueComments
   """
-  Fetches the comments on an issue as a paginated list.
+  Lists conversation comments on an issue or pull request as a paginated
+  list. Inline code review comments use a separate API.
   """
   fun apply(
     owner: String,
@@ -392,8 +394,8 @@ primitive GetIssueComments
 
 primitive IssueCommentsURL
   """
-  Builds the URL for an issue's comments endpoint from owner, repo,
-  and issue number.
+  Builds the conversation comments URL from the owner, repository name,
+  and issue or pull request number.
   """
   fun apply(
     owner: String,

@@ -50,7 +50,7 @@ class \nodoc\ _TestManageIssueComment is UnitTest
         elseif request.at("GET /comments/83 HTTP/1.1\r\n") then
           _CommentResponse(base_url + "/original", "initial")
         elseif request.at("PATCH /original HTTP/1.1\r\n") and
-          _IsCommentEdit(request)
+          _IsCommentBody(request, "edited")
         then
           _CommentResponse(base_url + "/updated", "edited")
         elseif request.at("DELETE /updated HTTP/1.1\r\n") then
@@ -81,12 +81,12 @@ class \nodoc\ _TestManageIssueComment is UnitTest
         } val)
     h.dispose_when_done(listener)
 
-primitive \nodoc\ _IsCommentEdit
-  fun apply(request: String): Bool =>
+primitive \nodoc\ _IsCommentBody
+  fun apply(request: String, expected: String): Bool =>
     try
       let body: String val = request.substring(request.find("\r\n\r\n")? + 4)
       let obj = JSONParser.parse(body) as JSONObject
-      JSONNav(obj)("body").as_string()? == "edited"
+      JSONNav(obj)("body").as_string()? == expected
     else
       false
     end
