@@ -13,6 +13,8 @@ class val Release
   `name`, `body`, `published_at`, `tarball_url`, and `zipball_url` are `None`
   when their value is null. `body` is also `None` when the response omits it.
   A draft release has null `published_at`, `tarball_url`, and `zipball_url`.
+  A null asset uploader causes `ConversionFailed` for the release or the
+  page that contains it.
   """
   let _creds: req.Credentials
   let id: I64
@@ -74,6 +76,168 @@ class val Release
     html_url = html_url'
     tarball_url = tarball_url'
     zipball_url = zipball_url'
+
+primitive GetLatestRelease
+  """
+  Fetches the latest published release, excluding prereleases.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    creds: req.Credentials)
+    : Promise[ReleaseOrError]
+  =>
+    """
+    Fetches the latest published release, excluding prereleases.
+    """
+    _apply_at("https://api.github.com", owner, repo, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    creds: req.Credentials)
+    : Promise[ReleaseOrError]
+  =>
+    _ReleaseQuery.one(
+      _ReleaseQuery.template(base_url) + "/latest",
+      _ReleaseQuery.variables(owner, repo),
+      creds)
+
+primitive GetReleaseByTag
+  """
+  Fetches the published release for a tag.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    tag_name: String,
+    creds: req.Credentials)
+    : Promise[ReleaseOrError]
+  =>
+    """
+    Fetches the published release for a tag.
+    """
+    _apply_at("https://api.github.com", owner, repo, tag_name, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    tag_name: String,
+    creds: req.Credentials)
+    : Promise[ReleaseOrError]
+  =>
+    _ReleaseQuery.one(
+      _ReleaseQuery.template(base_url) + "/tags{/tag}",
+      _ReleaseQuery.variables(owner, repo) .> set("tag", tag_name),
+      creds)
+
+primitive GetRelease
+  """
+  Fetches a release by its numeric ID.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    release_id: I64,
+    creds: req.Credentials)
+    : Promise[ReleaseOrError]
+  =>
+    """
+    Fetches a release by its numeric ID.
+    """
+    _apply_at("https://api.github.com", owner, repo, release_id, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    release_id: I64,
+    creds: req.Credentials)
+    : Promise[ReleaseOrError]
+  =>
+    _ReleaseQuery.one(
+      _ReleaseQuery.template(base_url),
+      _ReleaseQuery.variables(owner, repo) .> set("id", release_id.string()),
+      creds)
+
+primitive GetRepositoryReleases
+  """
+  Lists releases, including drafts visible to the caller.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Release] | req.RequestError)]
+  =>
+    """
+    Lists releases, including drafts visible to the caller.
+    Use `MakePerPage` to set the page size and `next_page()` to continue.
+    """
+    _apply_at("https://api.github.com", owner, repo, creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Release] | req.RequestError)]
+  =>
+    _ReleaseQuery.list(
+      _ReleaseQuery.template(base_url),
+      _ReleaseQuery.variables(owner, repo),
+      creds,
+      per_page)
+
+primitive _ReleaseQuery
+  fun template(base_url: String): String =>
+    base_url + "/repos{/owner}{/repo}/releases{/id}"
+
+  fun variables(owner: String, repo: String): ut.URITemplateVariables =>
+    ut.URITemplateVariables .> set("owner", owner) .> set("repo", repo)
+
+  fun one(
+    template': String,
+    vars: ut.URITemplateVariables,
+    creds: req.Credentials)
+    : Promise[ReleaseOrError]
+  =>
+    let p = Promise[ReleaseOrError]
+    match \exhaustive\ ut.URITemplateParse(template')
+    | let tpl: ut.URITemplate =>
+      let r = req.ResultReceiver[Release](p, ReleaseJSONConverter)
+      req.JSONRequester.get(creds, tpl.expand(vars), r)
+    | let e: ut.URITemplateParseError => p(req.InvalidURL(e.message))
+    end
+    p
+
+  fun list(
+    template': String,
+    vars: ut.URITemplateVariables,
+    creds: req.Credentials,
+    per_page: (PerPage | None))
+    : Promise[(PaginatedList[Release] | req.RequestError)]
+  =>
+    let p = Promise[(PaginatedList[Release] | req.RequestError)]
+    match \exhaustive\ ut.URITemplateParse(template')
+    | let tpl: ut.URITemplate =>
+      let url: String val = tpl.expand(vars)
+      let target =
+        match \exhaustive\ per_page
+        | let size: PerPage =>
+          url + req.QueryParams([("per_page", size().string())])
+        | None => url
+        end
+      let converter = PaginatedListJSONConverter[Release](ReleaseJSONConverter)
+      let r = PaginatedResultReceiver[Release](p, converter)
+      req.LinkedJSONRequester(creds, target, r)
+    | let e: ut.URITemplateParseError => p(req.InvalidURL(e.message))
+    end
+    p
 
 primitive CreateRelease
   """

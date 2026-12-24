@@ -92,5 +92,13 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 
 | Example | Style | Description |
 |---------|-------|-------------|
+| `get-latest-release` | Functional | Fetch the latest release with `GetLatestRelease` |
+| `get-latest-release-oo` | OO | Fetch the latest release with `Repository.get_latest_release` |
+| `get-release-by-tag` | Functional | Fetch the release for tag `0.16.0` with `GetReleaseByTag` |
+| `get-release-by-tag-oo` | OO | Fetch the release for tag `0.16.0` with `Repository.get_release_by_tag` |
+| `get-release` | Functional | Fetch release `477082707` by ID with `GetRelease` |
+| `get-release-oo` | OO | Fetch release `477082707` by ID with `Repository.get_release` |
+| `get-repository-releases` | Functional | List the first page of releases with `GetRepositoryReleases` |
+| `get-repository-releases-oo` | OO | List the first page of releases with `Repository.get_releases` |
 | `create-release` | Functional | Create a release on a repository |
 | `create-release-oo` | OO | Same as `create-release`, chaining through `Repository.create_release()` |

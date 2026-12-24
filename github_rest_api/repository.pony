@@ -7,8 +7,8 @@ class val Repository
   """
   A GitHub repository. Contains the repository's metadata, feature flags,
   counts, and API/clone URLs. Provides convenience methods for creating labels
-  and releases, deleting labels, and fetching commits, issues, and pull
-  requests.
+  and releases, deleting labels, and fetching commits, issues, pull requests,
+  and releases.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null.
@@ -259,6 +259,39 @@ class val Repository
       Promise[LabelOrError] .> apply(
         req.InvalidURL(e.message))
     end
+
+  fun get_latest_release(): Promise[ReleaseOrError] =>
+    """
+    Fetches the latest published release, excluding prereleases.
+    """
+    _ReleaseQuery.one(releases_url + "/latest", ut.URITemplateVariables, _creds)
+
+  fun get_release_by_tag(tag_name: String): Promise[ReleaseOrError] =>
+    """
+    Fetches the published release for a tag.
+    """
+    _ReleaseQuery.one(
+      releases_url + "/tags{/tag}",
+      ut.URITemplateVariables .> set("tag", tag_name),
+      _creds)
+
+  fun get_release(release_id: I64): Promise[ReleaseOrError] =>
+    """
+    Fetches a release by its numeric ID.
+    """
+    _ReleaseQuery.one(
+      releases_url,
+      ut.URITemplateVariables .> set("id", release_id.string()),
+      _creds)
+
+  fun get_releases(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Release] | req.RequestError)]
+  =>
+    """
+    Lists releases, including drafts visible to the caller.
+    Use `MakePerPage` to set the page size and `next_page()` to continue.
+    """
+    _ReleaseQuery.list(releases_url, ut.URITemplateVariables, _creds, per_page)
 
   fun create_release(
     tag_name: String,

@@ -312,6 +312,108 @@ primitive \nodoc\ _OperationRequestLineTests
       } val))
 
     test(_TestOperationRequestLine[Release](
+      "operation-request-line/get-latest-release",
+      "48277",
+      "GET /repos/a%2Fb/x%20y/releases/latest HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        GetLatestRelease._apply_at(base_url, "a/b", "x y", creds)
+      } val))
+    test(_TestOperationRequestLine[Release](
+      "operation-request-line/get-latest-release-oo",
+      "48278",
+      "GET /mock/releases/latest HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        try
+          let repo = _ReleaseTestRepository(base_url, creds)?
+          repo.get_latest_release()
+        else
+          Promise[ReleaseOrError]
+            .> apply(req.InvalidURL("Invalid release test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[Release](
+      "operation-request-line/get-release-by-tag",
+      "48279",
+      "GET /repos/a%2Fb/x%20y/releases/tags/v1%2Fx%20%231 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        GetReleaseByTag._apply_at(base_url, "a/b", "x y", "v1/x #1", creds)
+      } val))
+    test(_TestOperationRequestLine[Release](
+      "operation-request-line/get-release-by-tag-oo",
+      "48280",
+      "GET /mock/releases/tags/v1%2Fx%20%231 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        try
+          let repo = _ReleaseTestRepository(base_url, creds)?
+          repo.get_release_by_tag("v1/x #1")
+        else
+          Promise[ReleaseOrError]
+            .> apply(req.InvalidURL("Invalid release test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[Release](
+      "operation-request-line/get-release",
+      "48281",
+      "GET /repos/a%2Fb/x%20y/releases/123 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        GetRelease._apply_at(base_url, "a/b", "x y", 123, creds)
+      } val))
+    test(_TestOperationRequestLine[Release](
+      "operation-request-line/get-release-oo",
+      "48282",
+      "GET /mock/releases/123 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        try
+          let repo = _ReleaseTestRepository(base_url, creds)?
+          repo.get_release(123)
+        else
+          Promise[ReleaseOrError]
+            .> apply(req.InvalidURL("Invalid release test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[Release]](
+      "operation-request-line/get-repository-releases",
+      "48283",
+      "GET /repos/a%2Fb/x%20y/releases?per_page=17 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Release] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(17) as PerPage
+          GetRepositoryReleases._apply_at(base_url, "a/b", "x y", creds, size)
+        else
+          Promise[(PaginatedList[Release] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid release test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[Release]](
+      "operation-request-line/get-repository-releases-oo",
+      "48284",
+      "GET /mock/releases?per_page=17 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Release] | req.RequestError)]
+      =>
+        try
+          let repo = _ReleaseTestRepository(base_url, creds)?
+          let size = MakePerPage(17) as PerPage
+          repo.get_releases(size)
+        else
+          Promise[(PaginatedList[Release] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid release test fixture"))
+        end
+      } val))
+
+    test(_TestOperationRequestLine[PaginatedList[Release]](
+      "operation-request-line/get-repository-releases/default-size",
+      "48287",
+      "GET /repos/o/r/releases HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Release] | req.RequestError)]
+      =>
+        GetRepositoryReleases._apply_at(base_url, "o", "r", creds)
+      } val))
+
+    test(_TestOperationRequestLine[Release](
       "operation-request-line/create-release",
       "48230",
       "POST /repos/o/r/releases HTTP/1.1",
