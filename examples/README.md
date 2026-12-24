@@ -76,10 +76,16 @@ The update and delete examples change real comments. Set `GITHUB_TOKEN` to a per
 
 | Example | Style | Description |
 |---------|-------|-------------|
+| `get-repository-pull-requests` | Functional | List open pull requests that target main with `GetRepositoryPullRequests` |
+| `get-repository-pull-requests-oo` | OO | List the same pull requests with `Repository.get_pull_requests` |
 | `get-pull-request` | Functional | Fetch a pull request by number |
 | `get-pull-request-oo` | OO | Same as `get-pull-request`, chaining through `Repository.get_pull_request()` |
 | `get-pull-request-files` | Functional | List files changed in a pull request with pagination |
 | `get-pull-request-files-oo` | OO | Same as `get-pull-request-files`, chaining through `PullRequest.get_files()` |
+| `get-pull-request-comments-oo` | OO | Read conversation comments with `PullRequest.get_comments` |
+| `create-pull-request-comment-oo` | OO | Post a conversation comment with `PullRequest.create_comment` |
+
+The functional examples `get-issue-comments` and `create-issue-comment` also work with pull request numbers. The `create-pull-request-comment-oo` example posts a real comment. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, pull request number, and comment text as positional arguments.
 
 ## Commits
 

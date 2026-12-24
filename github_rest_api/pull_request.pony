@@ -7,8 +7,10 @@ type PullRequestOrError is (PullRequest | req.RequestError)
 
 class val PullRequest
   """
-  A GitHub pull request. Provides a convenience method to fetch the files
-  changed in this pull request.
+  A GitHub pull request. You can list changed files and read or post
+  comments in the conversation. If you construct a pull request yourself,
+  use a trusted `comments_url`. If your credentials include a token, both
+  comment methods send it to that URL.
   """
   let _creds: req.Credentials
   let number: I64
@@ -45,6 +47,21 @@ class val PullRequest
     html_url = html_url'
     comments_url = comments_url'
     files_url = url + "/files"
+
+  fun get_comments()
+    : Promise[(PaginatedList[IssueComment] | req.RequestError)]
+  =>
+    """
+    Lists conversation comments on this pull request. Inline code review
+    comments use a separate API.
+    """
+    GetIssueComments.by_url(comments_url, _creds)
+
+  fun create_comment(comment: String): Promise[IssueCommentOrError] =>
+    """
+    Posts a comment in the pull request conversation.
+    """
+    CreateIssueComment.by_url(comments_url, comment, _creds)
 
   fun get_files()
     : Promise[(PaginatedList[PullRequestFile] | req.RequestError)]
@@ -100,6 +117,139 @@ primitive GetPullRequest
     let r = req.ResultReceiver[PullRequest](p, PullRequestJSONConverter)
 
     req.JSONRequester.get(creds, url, r)
+    p
+
+primitive SortByPopularity
+  """
+  Sort pull requests by the number of comments.
+  """
+  fun query_value(): String val =>
+    """
+    Returns the query parameter value for this sort option.
+    """
+    "popularity"
+
+primitive SortByLongRunning
+  """
+  Request GitHub's long-running pull requests in creation order.
+  With `StateAll`, GitHub can include pull requests that closed within
+  minutes. To enforce an age or activity cutoff, get the creation and
+  update dates from another source. `PullRequest` omits those dates.
+  """
+  fun query_value(): String val =>
+    """
+    Returns the query parameter value for this sort option.
+    """
+    "long-running"
+
+type PullRequestSort is
+  (SortByCreated | SortByUpdated | SortByPopularity | SortByLongRunning)
+  """
+  Controls how GitHub orders a repository's pull requests.
+  """
+
+primitive _PullRequestListQueryParams
+  fun apply(
+    state: IssueState,
+    head: String,
+    base: String,
+    sort: PullRequestSort,
+    direction: SortDirection,
+    per_page: (PerPage | None))
+    : String val
+  =>
+    let params =
+      recover val
+        let p = Array[(String, String)]
+        p.push(("state", state.query_value()))
+        p.push(("sort", sort.query_value()))
+        p.push(("direction", direction.query_value()))
+        if head.size() > 0 then p.push(("head", head)) end
+        if base.size() > 0 then p.push(("base", base)) end
+        match per_page
+        | let n: PerPage => p.push(("per_page", n().string()))
+        end
+        p
+      end
+    req.QueryParams(params)
+
+primitive GetRepositoryPullRequests
+  """
+  Lists pull requests in a repository as a paginated list.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    creds: req.Credentials,
+    state: IssueState = StateOpen,
+    head: String = "",
+    base: String = "",
+    sort: PullRequestSort = SortByCreated,
+    direction: SortDirection = SortDescending,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+  =>
+    """
+    Lists open pull requests by default, newest first. Use `StateClosed`
+    or `StateAll` to change the state filter. Set `head` to `owner:branch`
+    and `base` to the target branch name. An empty string omits that filter.
+
+    Every sort defaults to descending order. Pass `SortAscending` to reverse
+    it. Use `MakePerPage` to set the page size and `next_page()` to fetch
+    the next page. A null `base.user` causes `ConversionFailed` for the page.
+    """
+    _apply_at(
+      "https://api.github.com",
+      owner,
+      repo,
+      creds,
+      state,
+      head,
+      base,
+      sort,
+      direction,
+      per_page)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    creds: req.Credentials,
+    state: IssueState = StateOpen,
+    head: String = "",
+    base: String = "",
+    sort: PullRequestSort = SortByCreated,
+    direction: SortDirection = SortDescending,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+  =>
+    match \exhaustive\ ut.URITemplateParse(
+      base_url + "/repos{/owner}{/repo}/pulls")
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables
+        .> set("owner", owner)
+        .> set("repo", repo)
+      let params =
+        _PullRequestListQueryParams(
+          state, head, base, sort, direction, per_page)
+      GetRepositoryPullRequests.by_url(tpl.expand(vars) + params, creds)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[PullRequest] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
+
+  fun by_url(url: String, creds: req.Credentials)
+    : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+  =>
+    """
+    Fetches pull requests from a trusted API URL. If your credentials
+    include a token, the request sends it to that URL.
+    """
+    let converter =
+      PaginatedListJSONConverter[PullRequest](PullRequestJSONConverter)
+    let p = Promise[(PaginatedList[PullRequest] | req.RequestError)]
+    let r = PaginatedResultReceiver[PullRequest](p, converter)
+    req.LinkedJSONRequester(creds, url, r)
     p
 
 primitive PullRequestJSONConverter is

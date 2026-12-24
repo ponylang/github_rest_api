@@ -7,42 +7,42 @@ type IssueOrError is (Issue | req.RequestError)
 
 primitive StateOpen
   """
-  Filter to open issues.
+  Filter to open issues or pull requests.
   """
   fun query_value(): String val =>
     """
-    Returns the query parameter value for this issue state.
+    Returns the query parameter value for this state.
     """
     "open"
 
 primitive StateClosed
   """
-  Filter to closed issues.
+  Filter to closed issues or pull requests.
   """
   fun query_value(): String val =>
     """
-    Returns the query parameter value for this issue state.
+    Returns the query parameter value for this state.
     """
     "closed"
 
 primitive StateAll
   """
-  Include both open and closed issues.
+  Include both open and closed issues or pull requests.
   """
   fun query_value(): String val =>
     """
-    Returns the query parameter value for this issue state.
+    Returns the query parameter value for this state.
     """
     "all"
 
 type IssueState is (StateOpen | StateClosed | StateAll)
   """
-  Controls which issue states are returned when listing repository issues.
+  Filters issues or pull requests by state.
   """
 
 primitive SortByCreated
   """
-  Sort issues or comments by creation time.
+  Sort issues, pull requests, or comments by creation time.
   """
   fun query_value(): String val =>
     """
@@ -52,7 +52,7 @@ primitive SortByCreated
 
 primitive SortByUpdated
   """
-  Sort issues or comments by last update time.
+  Sort issues, pull requests, or comments by last update time.
   """
   fun query_value(): String val =>
     """
@@ -99,7 +99,7 @@ primitive SortDescending
 
 type SortDirection is (SortAscending | SortDescending)
   """
-  Controls the ordering direction when listing issues or comments.
+  Sets the sort direction for issues, pull requests, or comments.
   """
 
 class val Issue

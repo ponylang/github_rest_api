@@ -456,6 +456,36 @@ class val Repository
           req.InvalidURL(e.message))
     end
 
+  fun get_pull_requests(
+    state: IssueState = StateOpen,
+    head: String = "",
+    base: String = "",
+    sort: PullRequestSort = SortByCreated,
+    direction: SortDirection = SortDescending,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+  =>
+    """
+    Lists open pull requests by default, newest first. Use `StateClosed`
+    or `StateAll` to change the state filter. Set `head` to `owner:branch`
+    and `base` to the target branch name. An empty string omits that filter.
+
+    Every sort defaults to descending order. Pass `SortAscending` to reverse
+    it. Use `MakePerPage` to set the page size and `next_page()` to fetch
+    the next page. A null `base.user` causes `ConversionFailed` for the page.
+    """
+    match \exhaustive\ ut.URITemplateParse(pulls_url)
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables
+      let params =
+        _PullRequestListQueryParams(
+          state, head, base, sort, direction, per_page)
+      GetRepositoryPullRequests.by_url(tpl.expand(vars) + params, _creds)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[PullRequest] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
+
   fun get_pull_request(number: I64)
     : Promise[PullRequestOrError]
   =>
