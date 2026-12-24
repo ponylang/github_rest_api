@@ -79,6 +79,129 @@ primitive \nodoc\ _OperationRequestBodyTests
       =>
         UpdateGistComment._apply_at(base_url, "g", 5, "edited", creds)
       } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/create-issue",
+      "48311",
+      "{\"title\":\"a \\\"title\\\"\"," +
+        "\"body\":\"a\\nb\"," +
+        "\"labels\":[\"a,b\",\"c\"]," +
+        "\"assignees\":[\"x\",\"y\"]," +
+        "\"type\":\"Task\"," +
+        "\"milestone\":3}",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        CreateIssue._apply_at(
+          base_url, "o", "r", "a \"title\"", creds where
+          body = "a\nb",
+          labels = ["a,b"; "c"],
+          assignees = ["x"; "y"],
+          issue_type = "Task",
+          milestone = 3)
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/create-issue/title",
+      "48312",
+      "{\"title\":\"only\"}",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        CreateIssue._apply_at(base_url, "o", "r", "only", creds)
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/update-issue",
+      "48313",
+      "{\"title\":\"a \\\"title\\\"\"," +
+        "\"body\":\"a\\nb\"," +
+        "\"labels\":[\"a,b\",\"c\"]," +
+        "\"assignees\":[\"x\",\"y\"]," +
+        "\"type\":\"Task\"," +
+        "\"milestone\":3," +
+        "\"state\":\"closed\"}",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        UpdateIssue._apply_at(
+          base_url, "o", "r", 42, creds where
+          title = "a \"title\"",
+          body = "a\nb",
+          labels = ["a,b"; "c"],
+          assignees = ["x"; "y"],
+          issue_type = "Task",
+          milestone = 3,
+          state = StateClosed)
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/update-issue/empty",
+      "48314",
+      "{}",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        UpdateIssue._apply_at(base_url, "o", "r", 42, creds)
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/update-issue/title",
+      "48315",
+      "{\"title\":\"new\"}",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        UpdateIssue._apply_at(base_url, "o", "r", 42, creds where title = "new")
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/update-issue/body",
+      "48316",
+      "{\"body\":\"\"}",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        UpdateIssue._apply_at(base_url, "o", "r", 42, creds where body = "")
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/update-issue/state",
+      "48317",
+      "{\"state\":\"open\"}",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        UpdateIssue._apply_at(
+          base_url, "o", "r", 42, creds where
+          state = StateOpen)
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/update-issue/labels",
+      "48318",
+      "{\"labels\":[]}",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        UpdateIssue._apply_at(
+          base_url, "o", "r", 42, creds where
+          labels = recover val Array[String] end)
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/update-issue/assignees",
+      "48319",
+      "{\"assignees\":[]}",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        UpdateIssue._apply_at(
+          base_url, "o", "r", 42, creds where
+          assignees = recover val Array[String] end)
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/update-issue/type",
+      "48320",
+      "{\"type\":\"Bug\"}",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        UpdateIssue._apply_at(
+          base_url, "o", "r", 42, creds where
+          issue_type = "Bug")
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/update-issue/milestone",
+      "48321",
+      "{\"milestone\":1}",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        UpdateIssue._apply_at(base_url, "o", "r", 42, creds where milestone = 1)
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/update-issue/close-oo",
+      "48323",
+      """{"state":"closed"}""",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        try
+          let data = _IssueWriteResponse.json(base_url, "open")
+          let issue = IssueJSONConverter(JSONNav(data), creds)?
+          issue.update(where new_state = StateClosed)
+        else
+          Promise[IssueOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
     test(_TestOperationRequestBody[IssueComment](
       "operation-request-body/update-issue-comment",
       "48295",

@@ -212,6 +212,20 @@ primitive \nodoc\ _OperationRequestLineTests
       } val))
 
     test(_TestOperationRequestLine[Issue](
+      "operation-request-line/create-issue",
+      "48309",
+      "POST /repos/a%2Fb/r%20s/issues HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        CreateIssue._apply_at(base_url, "a/b", "r s", "title", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/update-issue",
+      "48310",
+      "PATCH /repos/a%2Fb/r%20s/issues/42 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        UpdateIssue._apply_at(base_url, "a/b", "r s", 42, creds, "title")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
       "operation-request-line/get-issue",
       "48221",
       "GET /repos/o/r/issues/7 HTTP/1.1",

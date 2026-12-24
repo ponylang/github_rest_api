@@ -7,7 +7,7 @@ type IssueOrError is (Issue | req.RequestError)
 
 primitive StateOpen
   """
-  Filter to open issues or pull requests.
+  Filter to open issues or pull requests, or reopen an issue.
   """
   fun query_value(): String val =>
     """
@@ -17,7 +17,7 @@ primitive StateOpen
 
 primitive StateClosed
   """
-  Filter to closed issues or pull requests.
+  Filter to closed issues or pull requests, or close an issue.
   """
   fun query_value(): String val =>
     """
@@ -104,9 +104,10 @@ type SortDirection is (SortAscending | SortDescending)
 
 class val Issue
   """
-  A GitHub issue. Provides convenience methods to create comments
-  and list existing comments on this issue. The `pull_request` field
-  is present when the issue is actually a pull request.
+  A GitHub issue. You can update it and create or list its comments.
+  The `pull_request` field is present when the issue is a pull request.
+  If you construct an issue yourself, use a trusted `url`. If your
+  credentials include a token, `update` sends it to that URL.
   """
   let _creds: req.Credentials
   let number: I64
@@ -153,6 +154,36 @@ class val Issue
     state = state'
     body = body'
     pull_request = pull_request'
+
+  fun update(
+    new_title: (String | None) = None,
+    new_body: (String | None) = None,
+    new_state: (StateOpen | StateClosed | None) = None,
+    new_labels: (Array[String] val | None) = None,
+    new_assignees: (Array[String] val | None) = None,
+    new_issue_type: (String | None) = None,
+    new_milestone: (I64 | None) = None)
+    : Promise[IssueOrError]
+  =>
+    """
+    On success, GitHub updates the issue and the promise resolves to a
+    new `Issue`. The original `Issue` object stays unchanged. This method
+    can also edit a pull request. To skip pull requests, check
+    `issue.pull_request is None` before updating.
+
+    Each supplied array replaces all labels or assignees. An empty array
+    clears that set. See `UpdateIssue` for the other fields and permissions.
+    """
+    UpdateIssue.by_url(
+      url,
+      _creds,
+      new_title,
+      new_body,
+      new_state,
+      new_labels,
+      new_assignees,
+      new_issue_type,
+      new_milestone)
 
   fun create_comment(
     comment: String): Promise[IssueCommentOrError]
