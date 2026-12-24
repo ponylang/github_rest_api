@@ -6,6 +6,8 @@ Each example has its own `Makefile`. Build with `make ssl=3.0.x` (or the SSL ver
 
 ## Users
 
+Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` examples and their followers and following variants.
+
 | Example | Style | Description |
 |---------|-------|-------------|
 | `get-user` | Functional | Look up octocat by login with `GetUser` |
@@ -14,6 +16,14 @@ Each example has its own `Makefile`. Build with `make ssl=3.0.x` (or the SSL ver
 | `get-user-by-id-oo` | OO | Look up octocat by account ID with `GitHub.get_user_by_id` |
 | `get-authenticated-user` | Functional | Identify the account for the personal access token in `GITHUB_TOKEN` with `GetAuthenticatedUser` |
 | `get-authenticated-user-oo` | OO | Identify the account for the personal access token in `GITHUB_TOKEN` with `GitHub.get_authenticated_user` |
+| `get-user-followers` | Functional | List the followers of octocat with `GetUserFollowers` |
+| `get-user-followers-oo` | OO | List the followers of octocat with `User.get_followers` |
+| `get-user-following` | Functional | List the accounts octocat follows with `GetUserFollowing` |
+| `get-user-following-oo` | OO | List the accounts octocat follows with `User.get_following` |
+| `get-authenticated-user-followers` | Functional | List the followers of the authenticated user with `GetAuthenticatedUserFollowers` |
+| `get-authenticated-user-followers-oo` | OO | List the followers of the authenticated user with `GitHub.get_authenticated_user_followers` |
+| `get-authenticated-user-following` | Functional | List the accounts the authenticated user follows with `GetAuthenticatedUserFollowing` |
+| `get-authenticated-user-following-oo` | OO | List the accounts the authenticated user follows with `GitHub.get_authenticated_user_following` |
 
 ## Gists
 

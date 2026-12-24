@@ -1,4 +1,5 @@
 use ct = "constrained_types"
+use "json"
 use "net"
 use "pony_test"
 use "promises"
@@ -8,11 +9,25 @@ use ut = "uri/template"
 primitive \nodoc\ _OperationRequestLineTests
   """
   Checks the request line for each operation, the default host for issue
-  comments, and the token and response for an authenticated user lookup.
+  comments, user authentication, and follower pagination.
   """
   fun tests(test: PonyTest) =>
     test(_TestIssueCommentsURLDefaultHost)
     test(_TestAuthenticatedUser)
+
+    test(_TestFollowsNextPage[User](
+      "user/followers/follows-next-page",
+      "48274",
+      JSONArray.push(_TestUserJSON("first")).print(),
+      JSONArray.push(_TestUserJSON("second")).print(),
+      "login_first",
+      "login_second",
+      {(user: User): String => user.login } val,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[User] | req.RequestError)]
+      =>
+        GetUserFollowers._apply_at(base_url, "octocat", creds)
+      } val))
 
     test(_TestOperationRequestLine[Commit](
       "operation-request-line/get-commit",
@@ -326,6 +341,86 @@ primitive \nodoc\ _OperationRequestLineTests
         GetAuthenticatedUser._apply_at(base_url, creds)
       } val))
 
+    test(_TestOperationRequestLine[PaginatedList[User]](
+      "operation-request-line/get-user-followers",
+      "48270",
+      "GET /users/a%2Fb/followers?per_page=7 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[User] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(7)
+        | let size: PerPage =>
+          GetUserFollowers._apply_at(base_url, "a/b", creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[User] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(7) failed"))
+        end
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[User]](
+      "operation-request-line/get-user-following",
+      "48271",
+      "GET /users/a%2Fb/following HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[User] | req.RequestError)]
+      =>
+        GetUserFollowing._apply_at(base_url, "a/b", creds)
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[User]](
+      "operation-request-line/get-authenticated-user-followers",
+      "48272",
+      "GET /user/followers HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[User] | req.RequestError)]
+      =>
+        GetAuthenticatedUserFollowers._apply_at(base_url, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[User]](
+      "operation-request-line/get-authenticated-user-following",
+      "48273",
+      "GET /user/following?per_page=7 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[User] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(7)
+        | let size: PerPage =>
+          GetAuthenticatedUserFollowing._apply_at(base_url, creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[User] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(7) failed"))
+        end
+      } val where authenticated = true))
+
+    test(_TestOperationRequestLine[PaginatedList[User]](
+      "operation-request-line/get-user-following/per-page",
+      "48275",
+      "GET /users/a%2Fb/following?per_page=19 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[User] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(19)
+        | let size: PerPage =>
+          GetUserFollowing._apply_at(base_url, "a/b", creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[User] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(19) failed"))
+        end
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[User]](
+      "operation-request-line/get-authenticated-user-followers/per-page",
+      "48276",
+      "GET /user/followers?per_page=19 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[User] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(19)
+        | let size: PerPage =>
+          GetAuthenticatedUserFollowers._apply_at(base_url, creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[User] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(19) failed"))
+        end
+      } val where authenticated = true))
+
     test(_TestOperationRequestLine[Repository](
       "operation-request-line/get-repository",
       "48231",
@@ -379,9 +474,11 @@ class \nodoc\ iso _TestOperationRequestLine[A: Any val] is UnitTest
   """
   Calls an operation against `_TestRequestLineResponder` and passes when the
   operation's promise holds the error for the expected request line.
+  Authenticated cases also require the supplied bearer token.
   """
   let _name: String
   let _port: String
+  let _authenticated: Bool
   let _expected_line: String
   let _call: {(String, req.Credentials): Promise[(A | req.RequestError)]} val
 
@@ -389,10 +486,12 @@ class \nodoc\ iso _TestOperationRequestLine[A: Any val] is UnitTest
     name': String,
     port: String,
     expected_line: String,
-    call: {(String, req.Credentials): Promise[(A | req.RequestError)]} val)
+    call: {(String, req.Credentials): Promise[(A | req.RequestError)]} val,
+    authenticated: Bool = false)
   =>
     _name = name'
     _port = port
+    _authenticated = authenticated
     _expected_line = expected_line
     _call = call
 
@@ -401,8 +500,21 @@ class \nodoc\ iso _TestOperationRequestLine[A: Any val] is UnitTest
 
   fun ref apply(h: TestHelper) ? =>
     let sslctx = _TestSSLContext(h)?
-    let creds =
-      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let token = if _authenticated then _TestToken("ghp_user")? end
+    let creds = req.Credentials(TCPConnectAuth(h.env.root), token, sslctx)
+    let echo = _TestRequestLineResponder()
+    let responder: _Responder =
+      if _authenticated then
+        {(request: String)(echo): String =>
+          if request.contains("\r\nauthorization: Bearer ghp_user\r\n") then
+            echo(request)
+          else
+            "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n"
+          end
+        } val
+      else
+        echo
+      end
     let base_url = _TestURL(_TestHost(), _port, "")
     let expected_line = _expected_line
     let call = _call
@@ -413,7 +525,7 @@ class \nodoc\ iso _TestOperationRequestLine[A: Any val] is UnitTest
         h,
         _port,
         sslctx,
-        _TestRequestLineResponder(),
+        responder,
         {()(h, creds, base_url, expected_line, call) =>
           call(base_url, creds).next[None](
             {(result: (A | req.RequestError)) =>
