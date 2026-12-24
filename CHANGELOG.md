@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file. This projec
 - Find, edit, and delete issue and pull request comments ([PR #265](https://github.com/ponylang/github_rest_api/pull/265))
 - Find pull requests by branch and join their conversations ([PR #266](https://github.com/ponylang/github_rest_api/pull/266))
 - Create, edit, close, and reopen issues ([PR #267](https://github.com/ponylang/github_rest_api/pull/267))
+- Open and update pull requests ([PR #268](https://github.com/ponylang/github_rest_api/pull/268))
 
 ### Changed
 
