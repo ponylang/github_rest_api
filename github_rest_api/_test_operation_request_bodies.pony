@@ -80,6 +80,21 @@ primitive \nodoc\ _OperationRequestBodyTests
         UpdateGistComment._apply_at(base_url, "g", 5, "edited", creds)
       } val))
     test(_TestOperationRequestBody[IssueComment](
+      "operation-request-body/update-issue-comment",
+      "48295",
+      """{"body":"say \"hi\"\nagain"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueCommentOrError]
+      =>
+        UpdateIssueComment._apply_at(
+          base_url,
+          "o",
+          "r",
+          83,
+          "say \"hi\"\nagain",
+          creds)
+      } val))
+    test(_TestOperationRequestBody[IssueComment](
       "operation-request-body/create-issue-comment",
       "48252",
       """{"body":"thanks"}""",

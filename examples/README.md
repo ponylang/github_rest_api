@@ -61,6 +61,16 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `create-issue-comment` | Functional | Create a comment on an issue |
 | `create-issue-comment-oo` | OO | Same as `create-issue-comment`, chaining through `Issue.create_comment()` |
 | `search-issues` | Functional | Search issues across repositories with pagination |
+| `get-issue-comment` | Functional | Fetch one conversation comment by ID with `GetIssueComment` |
+| `get-issue-comment-oo` | OO | Fetch one conversation comment by ID with `Repository.get_issue_comment` |
+| `get-repository-issue-comments` | Functional | List recent issue and pull request comments with `GetRepositoryIssueComments` |
+| `get-repository-issue-comments-oo` | OO | List recent issue and pull request comments with `Repository.get_issue_comments` |
+| `update-issue-comment` | Functional | Replace the text of an existing comment with `UpdateIssueComment` |
+| `update-issue-comment-oo` | OO | Replace the text of an existing comment with `IssueComment.update` |
+| `delete-issue-comment` | Functional | Permanently delete a comment with `DeleteIssueComment` |
+| `delete-issue-comment-oo` | OO | Permanently delete a comment with `IssueComment.delete` |
+
+The update and delete examples change real comments. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, and comment ID as positional arguments. For updates, pass the replacement text as the fourth argument. Use the comment ID from the end of the comment’s API URL. In the links that the list examples print, the comment ID follows `#issuecomment-`.
 
 ## Pull Requests
 

@@ -8,7 +8,7 @@ class val Repository
   A GitHub repository. Contains the repository's metadata, feature flags,
   counts, and API/clone URLs. Provides convenience methods for creating labels
   and releases, deleting labels, and fetching commits, issues, pull requests,
-  and releases.
+  conversation comments, and releases.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null.
@@ -355,6 +355,41 @@ class val Repository
       Promise[CommitOrError] .> apply(
         req.InvalidURL(e.message))
     end
+
+  fun get_issue_comment(comment_id: I64): Promise[IssueCommentOrError] =>
+    """
+    Fetches one issue or pull request conversation comment by comment ID.
+    """
+    match \exhaustive\ _IssueCommentURL.expand(issue_comment_url, comment_id)
+    | let u: String => GetIssueComment.by_url(u, _creds)
+    | let e: ut.URITemplateParseError =>
+      Promise[IssueCommentOrError] .> apply(req.InvalidURL(e.message))
+    end
+
+  fun get_issue_comments(
+    sort: (SortByCreated | SortByUpdated) = SortByCreated,
+    direction: SortDirection = SortAscending,
+    since: String = "",
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[IssueComment] | req.RequestError)]
+  =>
+    """
+    Lists conversation comments across issues and pull requests, excluding
+    inline code review comments. The default order is oldest creation time
+    first. Use `SortByUpdated` and `SortDescending` to list the most
+    recently updated comments first.
+
+    Set `since` to an ISO 8601 timestamp to request comments updated after
+    that time. An empty string omits the filter. Use `MakePerPage` to set
+    the page size and `next_page()` to fetch the next page.
+    """
+    GetRepositoryIssueComments._list(
+      _IssueCommentURL.expand(issue_comment_url),
+      _creds,
+      sort,
+      direction,
+      since,
+      per_page)
 
   fun get_issue(number: I64): Promise[IssueOrError] =>
     """

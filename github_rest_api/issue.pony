@@ -42,7 +42,7 @@ type IssueState is (StateOpen | StateClosed | StateAll)
 
 primitive SortByCreated
   """
-  Sort issues by creation time.
+  Sort issues or comments by creation time.
   """
   fun query_value(): String val =>
     """
@@ -52,7 +52,7 @@ primitive SortByCreated
 
 primitive SortByUpdated
   """
-  Sort issues by last update time.
+  Sort issues or comments by last update time.
   """
   fun query_value(): String val =>
     """
@@ -99,7 +99,7 @@ primitive SortDescending
 
 type SortDirection is (SortAscending | SortDescending)
   """
-  Controls the ordering direction when listing repository issues.
+  Controls the ordering direction when listing issues or comments.
   """
 
 class val Issue
