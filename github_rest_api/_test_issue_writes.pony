@@ -7,18 +7,18 @@ use req = "request"
 primitive \nodoc\ _IssueWriteTests
   fun tests(test: PonyTest) =>
     test(_TestIssueWriteWorkflow)
-    test(_TestInvalidIssueWriteTemplate(
-      "create",
+    test(_TestInvalidWriteTemplate[Issue](
+      "issue-write/invalid-template/create",
       {(creds: req.Credentials): Promise[IssueOrError] =>
         CreateIssue._apply_at("https://invalid{", "o", "r", "title", creds)
       } val))
-    test(_TestInvalidIssueWriteTemplate(
-      "update",
+    test(_TestInvalidWriteTemplate[Issue](
+      "issue-write/invalid-template/update",
       {(creds: req.Credentials): Promise[IssueOrError] =>
         UpdateIssue._apply_at("https://invalid{", "o", "r", 42, creds)
       } val))
-    test(_TestInvalidIssueWriteTemplate(
-      "repository",
+    test(_TestInvalidWriteTemplate[Issue](
+      "issue-write/invalid-template/repository",
       {(creds: req.Credentials): Promise[IssueOrError] =>
         try
           _IssueWriteRepository("https://invalid{", creds)?.create_issue("new")
@@ -27,29 +27,30 @@ primitive \nodoc\ _IssueWriteTests
         end
       } val))
 
-class \nodoc\ iso _TestInvalidIssueWriteTemplate is UnitTest
+class \nodoc\ iso _TestInvalidWriteTemplate[A: Any val] is UnitTest
   let _operation: String
-  let _call: {(req.Credentials): Promise[IssueOrError]} val
+  let _call: {(req.Credentials): Promise[(A | req.RequestError)]} val
 
   new iso create(
     operation: String,
-    call: {(req.Credentials): Promise[IssueOrError]} val)
+    call: {(req.Credentials): Promise[(A | req.RequestError)]} val)
   =>
     _operation = operation
     _call = call
 
-  fun name(): String => "issue-write/invalid-template/" + _operation
+  fun name(): String => _operation
 
   fun ref apply(h: TestHelper) =>
     h.long_test(2_000_000_000)
-    _call(_TestDummyCredentials(h)).next[None]({(result: IssueOrError) =>
-      match result
-      | let e: req.InvalidURL =>
-        h.assert_ne[String]("Unable to parse URL", e.message())
-      else h.fail("expected InvalidURL")
-      end
-      h.complete(true)
-    })
+    _call(_TestDummyCredentials(h))
+      .next[None]({(result: (A | req.RequestError)) =>
+        match result
+        | let e: req.InvalidURL =>
+          h.assert_ne[String]("Unable to parse URL", e.message())
+        else h.fail("expected InvalidURL")
+        end
+        h.complete(true)
+      })
 
 primitive \nodoc\ _IssueWriteRepository
   fun apply(base_url: String, creds: req.Credentials): Repository ? =>
@@ -73,7 +74,7 @@ class \nodoc\ _TestIssueWriteWorkflow is UnitTest
         if not request.contains("\r\nauthorization: Bearer ghp_issue\r\n") then
           "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n"
         elseif request.at("POST /collection HTTP/1.1\r\n") and
-          _IssueWriteMatches(
+          _TestWriteBodyMatches(
             request,
             """
             {"title":"new","body":"text","labels":["bug"],
@@ -82,7 +83,7 @@ class \nodoc\ _TestIssueWriteWorkflow is UnitTest
         then
           _IssueWriteResponse(base_url, "201 Created", "open")
         elseif request.at("PATCH /returned HTTP/1.1\r\n") and
-          _IssueWriteMatches(
+          _TestWriteBodyMatches(
             request,
             """
             {"title":"done","body":"fixed","state":"closed","labels":[],
@@ -107,7 +108,7 @@ class \nodoc\ _TestIssueWriteWorkflow is UnitTest
         } val)
     h.dispose_when_done(listener)
 
-primitive \nodoc\ _IssueWriteMatches
+primitive \nodoc\ _TestWriteBodyMatches
   fun apply(request: String, expected: String): Bool =>
     try
       let body: String val = request.substring(request.find("\r\n\r\n")? + 4)

@@ -202,6 +202,187 @@ primitive \nodoc\ _OperationRequestBodyTests
           Promise[IssueOrError] .> apply(req.ConversionFailed)
         end
       } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/create-pull-request",
+      "48326",
+      """{"title":"new","head":"u:fix","base":"main"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        CreatePullRequest._apply_at(
+          base_url, "o", "r", "new", "u:fix", "main", creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/create-pull-request/all",
+      "48327",
+      """
+      {"title":"new",
+       "head":"u:fix",
+       "base":"main",
+       "body":"say \"hi\"\nagain",
+       "draft":false,
+       "maintainer_can_modify":true,
+       "head_repo":"u/fork"}
+      """,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        CreatePullRequest._apply_at(
+          base_url, "o", "r", "new", "u:fix", "main", creds where
+          body = "say \"hi\"\nagain",
+          draft = false,
+          maintainer_can_modify = true,
+          head_repo = "u/fork")
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/create-pull-request/body",
+      "48339",
+      """{"title":"new","head":"u:fix","base":"main","body":"text"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        CreatePullRequest._apply_at(
+          base_url, "o", "r", "new", "u:fix", "main", creds where
+          body = "text")
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/create-pull-request/head_repo",
+      "48340",
+      """{"title":"new","head":"u:fix","base":"main","head_repo":"u/fork"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        CreatePullRequest._apply_at(
+          base_url, "o", "r", "new", "u:fix", "main", creds where
+          head_repo = "u/fork")
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/create-pull-request/draft",
+      "48328",
+      """{"title":"new","head":"u:fix","base":"main","draft":true}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        CreatePullRequest._apply_at(
+          base_url, "o", "r", "new", "u:fix", "main", creds where
+          draft = true)
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/create-pull-request/maintainer",
+      "48329",
+      """
+      {"title":"new",
+       "head":"u:fix",
+       "base":"main",
+       "maintainer_can_modify":false}
+      """,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        CreatePullRequest._apply_at(
+          base_url, "o", "r", "new", "u:fix", "main", creds where
+          maintainer_can_modify = false)
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/update-pull-request",
+      "48330",
+      """
+      {"title":"updated",
+       "body":"text",
+       "state":"closed",
+       "base":"next",
+       "maintainer_can_modify":false}
+      """,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        UpdatePullRequest._apply_at(
+          base_url, "o", "r", 42, creds where
+          title = "updated",
+          body = "text",
+          state = StateClosed,
+          base = "next",
+          maintainer_can_modify = false)
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/update-pull-request/empty",
+      "48331",
+      """{}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        UpdatePullRequest._apply_at(base_url, "o", "r", 42, creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/update-pull-request/title",
+      "48332",
+      """{"title":"new"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        UpdatePullRequest._apply_at(
+          base_url, "o", "r", 42, creds where
+          title = "new")
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/update-pull-request/body",
+      "48333",
+      """{"body":""}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        UpdatePullRequest._apply_at(
+          base_url, "o", "r", 42, creds where
+          body = "")
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/update-pull-request/state",
+      "48334",
+      """{"state":"open"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        UpdatePullRequest._apply_at(
+          base_url, "o", "r", 42, creds where
+          state = StateOpen)
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/update-pull-request/base",
+      "48335",
+      """{"base":"main"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        UpdatePullRequest._apply_at(
+          base_url, "o", "r", 42, creds where
+          base = "main")
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/update-pull-request/maintainer_can_modify",
+      "48336",
+      """{"maintainer_can_modify":true}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        UpdatePullRequest._apply_at(
+          base_url, "o", "r", 42, creds where
+          maintainer_can_modify = true)
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/update-pull-request/close-oo",
+      "48337",
+      """{"state":"closed"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        try
+          let data = _TestPullRequestJSON("x").update("url", base_url + "/42")
+          let pr = PullRequestJSONConverter(JSONNav(data), creds)?
+          pr.update(where new_state = StateClosed)
+        else
+          Promise[PullRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
     test(_TestOperationRequestBody[IssueComment](
       "operation-request-body/update-issue-comment",
       "48295",
