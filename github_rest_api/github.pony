@@ -33,6 +33,22 @@ class val GitHub
     """
     GetAuthenticatedUser(_creds)
 
+  fun get_authenticated_user_followers(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    """
+    Lists the followers of the authenticated user.
+    """
+    GetAuthenticatedUserFollowers(_creds, per_page)
+
+  fun get_authenticated_user_following(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    """
+    Lists the accounts the authenticated user follows.
+    """
+    GetAuthenticatedUserFollowing(_creds, per_page)
+
   fun get_repo(owner: String, repo: String)
     : Promise[RepositoryOrError]
   =>

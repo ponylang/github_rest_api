@@ -75,6 +75,22 @@ class val User
     user_type = user_type'
     site_admin = site_admin'
 
+  fun get_followers(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    """
+    Lists the followers of this user.
+    """
+    GetUserFollowers(login, _creds, per_page)
+
+  fun get_following(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    """
+    Lists the accounts this user follows.
+    """
+    GetUserFollowing(login, _creds, per_page)
+
 primitive GetUser
   """
   Looks up a GitHub account by login.
@@ -154,6 +170,145 @@ primitive GetAuthenticatedUser
     : Promise[UserOrError]
   =>
     GetUser.by_url(base_url + "/user", creds)
+
+primitive GetUserFollowers
+  """
+  Lists the followers of the named user.
+  """
+  fun apply(
+    username: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    """
+    Returns the first page. Set `per_page` with `MakePerPage` to choose
+    the page size. Use `next_page()` to fetch more accounts.
+    """
+    _apply_at("https://api.github.com", username, creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    username: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    _GetPaginatedUsers.for_user(
+      base_url + "/users{/username}/followers",
+      username,
+      creds,
+      per_page)
+
+primitive GetUserFollowing
+  """
+  Lists the accounts the named user follows.
+  """
+  fun apply(
+    username: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    """
+    Returns the first page. Set `per_page` with `MakePerPage` to choose
+    the page size. Use `next_page()` to fetch more accounts.
+    """
+    _apply_at("https://api.github.com", username, creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    username: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    _GetPaginatedUsers.for_user(
+      base_url + "/users{/username}/following",
+      username,
+      creds,
+      per_page)
+
+primitive GetAuthenticatedUserFollowers
+  """
+  Lists the followers of the authenticated user.
+  """
+  fun apply(
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    """
+    Returns the first page. Set `per_page` with `MakePerPage` to choose
+    the page size. Use `next_page()` to fetch more accounts.
+    """
+    _apply_at("https://api.github.com", creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    _GetPaginatedUsers(base_url + "/user/followers", creds, per_page)
+
+primitive GetAuthenticatedUserFollowing
+  """
+  Lists the accounts the authenticated user follows.
+  """
+  fun apply(
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    """
+    Returns the first page. Set `per_page` with `MakePerPage` to choose
+    the page size. Use `next_page()` to fetch more accounts.
+    """
+    _apply_at("https://api.github.com", creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    _GetPaginatedUsers(base_url + "/user/following", creds, per_page)
+
+primitive _GetPaginatedUsers
+  fun for_user(
+    template: String,
+    username: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None))
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    match \exhaustive\ ut.URITemplateParse(template)
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables .> set("username", username)
+      apply(tpl.expand(vars), creds, per_page)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[User] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
+
+  fun apply(
+    url: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None))
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    let target =
+      match \exhaustive\ per_page
+      | let size: PerPage =>
+        url + req.QueryParams([("per_page", size().string())])
+      | None => url
+      end
+    let p = Promise[(PaginatedList[User] | req.RequestError)]
+    let converter = PaginatedListJSONConverter[User](UserJSONConverter)
+    let receiver = PaginatedResultReceiver[User](p, converter)
+    req.LinkedJSONRequester(creds, target, receiver)
+    p
 
 primitive UserJSONConverter is req.JSONConverter[User]
   """
