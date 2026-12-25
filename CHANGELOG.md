@@ -23,6 +23,7 @@ All notable changes to this project will be documented in this file. This projec
 - Check pull request merge status and list commit pull requests ([PR #274](https://github.com/ponylang/github_rest_api/pull/274))
 - List and inspect repository branches and tags ([PR #275](https://github.com/ponylang/github_rest_api/pull/275))
 - Star repositories and list starred repositories ([PR #277](https://github.com/ponylang/github_rest_api/pull/277))
+- Manage repository milestones ([PR #278](https://github.com/ponylang/github_rest_api/pull/278))
 
 ### Changed
 
