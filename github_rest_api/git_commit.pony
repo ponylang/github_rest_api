@@ -4,8 +4,8 @@ use req = "request"
 class val GitCommit
   """
   The git commit data within a GitHub commit, containing author, committer,
-  message, and the git-level URL. This is the nested `commit` object inside the
-  top-level Commit response.
+  message, and the git-level URL. This is the nested `commit` object inside a
+  `Commit` or `CommitSummary` response.
   """
   let _creds: req.Credentials
   let author: GitPerson

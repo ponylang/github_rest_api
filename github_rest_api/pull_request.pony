@@ -111,10 +111,13 @@ class val PullRequest
   =>
     """
     Lists commits on this pull request as a paginated list. GitHub returns at
-    most 250 commits from this endpoint. When `per_page` is `None`, GitHub
-    uses its default page size of 30. Use `MakePerPage` to set a different
-    page size, and call `next_page()` on the returned list to fetch later
-    pages.
+    most 250 commits from this endpoint; for pull requests with more than 250
+    commits, call `Repository.get_commits` with `sha` set to the pull
+    request's head ref. When `per_page` is `None`, GitHub uses its default
+    page size of 30. Use `MakePerPage` to set a different page size, and call
+    `next_page()` on the returned list to fetch later pages. A null
+    `commit.author` or `commit.committer` on any commit on the page causes
+    `ConversionFailed`.
     """
     _GetPaginatedList[CommitSummary](
       url + "/commits", CommitSummaryJSONConverter, _creds, per_page)
@@ -369,18 +372,8 @@ primitive _GetPaginatedPullRequests
     per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[PullRequest] | req.RequestError)]
   =>
-    let target_url =
-      match \exhaustive\ per_page
-      | let n: PerPage =>
-        url + req.QueryParams([("per_page", n().string())])
-      | None => url
-      end
-    let converter =
-      PaginatedListJSONConverter[PullRequest](PullRequestJSONConverter)
-    let p = Promise[(PaginatedList[PullRequest] | req.RequestError)]
-    let r = PaginatedResultReceiver[PullRequest](p, converter)
-    req.LinkedJSONRequester(creds, target_url, r)
-    p
+    _GetPaginatedList[PullRequest](
+      url, PullRequestJSONConverter, creds, per_page)
 
 primitive PullRequestJSONConverter is
   req.JSONConverter[PullRequest]

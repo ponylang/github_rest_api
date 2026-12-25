@@ -124,10 +124,10 @@ primitive \nodoc\ _CommitListTests
             .> apply(req.ConversionFailed)
         end
       } val))
+    test(_TestGetRepositoryCommitsEmptyRepo409)
     test(_TestCommitListQueryParams)
     test(_TestCommitListURLValidBoundaries)
-    test(_TestGetRepositoryCommitsInvalidPathSegments)
-    test(_TestGetPullRequestCommitsInvalidPathSegments)
+    _register_path_segment_tests(test)
     test(_TestInvalidWriteTemplate[PaginatedList[CommitSummary]](
       "commit-lists/invalid-template/get-repository-commits",
       {(creds: req.Credentials)
@@ -155,6 +155,50 @@ primitive \nodoc\ _CommitListTests
             .> apply(req.ConversionFailed)
         end
       } val))
+
+  fun _register_path_segment_tests(test: PonyTest) =>
+    let bad_segments: Array[(String, String)] val =
+      [("empty", ""); ("dot", "."); ("dotdot", "..")]
+    let owner_err = "Owner cannot be empty, \".\", or \"..\""
+    let repo_err = "Repository cannot be empty, \".\", or \"..\""
+    for (desc, bad) in bad_segments.values() do
+      test(_TestInvalidPathSegmentError[PaginatedList[CommitSummary]](
+        "commit-lists/repo-commits-invalid-owner/" + desc,
+        owner_err,
+        {(creds: req.Credentials)(bad)
+          : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+        =>
+          GetRepositoryCommits._apply_at(
+            "https://example.invalid", bad, "r", creds)
+        } val))
+      test(_TestInvalidPathSegmentError[PaginatedList[CommitSummary]](
+        "commit-lists/repo-commits-invalid-repo/" + desc,
+        repo_err,
+        {(creds: req.Credentials)(bad)
+          : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+        =>
+          GetRepositoryCommits._apply_at(
+            "https://example.invalid", "o", bad, creds)
+        } val))
+      test(_TestInvalidPathSegmentError[PaginatedList[CommitSummary]](
+        "commit-lists/pr-commits-invalid-owner/" + desc,
+        owner_err,
+        {(creds: req.Credentials)(bad)
+          : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+        =>
+          GetPullRequestCommits._apply_at(
+            "https://example.invalid", bad, "r", 42, creds)
+        } val))
+      test(_TestInvalidPathSegmentError[PaginatedList[CommitSummary]](
+        "commit-lists/pr-commits-invalid-repo/" + desc,
+        repo_err,
+        {(creds: req.Credentials)(bad)
+          : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+        =>
+          GetPullRequestCommits._apply_at(
+            "https://example.invalid", "o", bad, 42, creds)
+        } val))
+    end
 
 class \nodoc\ _TestCommitSummaryGetCommitAndError is UnitTest
   fun name(): String => "commit-lists/summary-get-commit-and-error"
@@ -220,6 +264,52 @@ class \nodoc\ _TestCommitSummaryGetCommitAndError is UnitTest
         } val)
     h.dispose_when_done(listener)
 
+class \nodoc\ _TestGetRepositoryCommitsEmptyRepo409 is UnitTest
+  fun name(): String => "commit-lists/repo-commits-empty-repo-409"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let port = "48577"
+    let base_url = _TestURL(_TestHost(), port, "")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let body = "{\"message\":\"Git Repository is empty.\"}"
+    let responder: _Responder =
+      {(request: String)(body): String =>
+        if request.at("GET /repos/o/empty/commits HTTP/1.1\r\n") then
+          "HTTP/1.1 409 Conflict\r\nContent-Length: " + body.size().string() +
+            "\r\n\r\n" + body
+        else
+          "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"
+        end
+      } val
+    h.long_test(10_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(h, base_url, creds, body) =>
+          GetRepositoryCommits._apply_at(base_url, "o", "empty", creds)
+            .next[None](
+              {(result: (PaginatedList[CommitSummary] | req.RequestError)) =>
+                match \exhaustive\ result
+                | let s: req.UnexpectedStatus =>
+                  h.assert_eq[U16](409, s.status())
+                  h.assert_eq[String](body, s.response_body())
+                  h.complete(true)
+                | let e: req.RequestError =>
+                  h.fail("Expected UnexpectedStatus 409, got " + e.message())
+                  h.complete(false)
+                | let _: PaginatedList[CommitSummary] =>
+                  h.fail("Expected UnexpectedStatus 409, got PaginatedList")
+                  h.complete(false)
+                end
+              })
+        } val)
+    h.dispose_when_done(listener)
+
 class \nodoc\ _TestCommitListQueryParams is UnitTest
   fun name(): String => "commit-lists/query-params"
 
@@ -241,7 +331,7 @@ class \nodoc\ _TestCommitListQueryParams is UnitTest
       _CommitListQueryParams(where since = "2026-01-01T00:00:00Z"))
     h.assert_eq[String](
       "?until=2026-02-01T00%3A00%3A00Z",
-      _CommitListQueryParams(where until' = "2026-02-01T00:00:00Z"))
+      _CommitListQueryParams(where until_time = "2026-02-01T00:00:00Z"))
     h.assert_eq[String](
       "?per_page=7",
       _CommitListQueryParams(where per_page = size))
@@ -254,111 +344,23 @@ class \nodoc\ _TestCommitListURLValidBoundaries is UnitTest
 
   fun ref apply(h: TestHelper) =>
     let base = "https://api.github.com"
-    let cases: Array[(String, String, String, String)] val =
-      [ (".hidden", "repo.git", ".hidden", "repo.git")
-        ("a..b", "foo.", "a..b", "foo.")
-        ("...", "bar..baz", "...", "bar..baz") ]
-    for (owner, repo, exp_owner, exp_repo) in cases.values() do
+    let cases: Array[(String, String)] val =
+      [ (".hidden", "repo.git")
+        ("a..b", "foo.")
+        ("...", "bar..baz") ]
+    for (owner, repo) in cases.values() do
       let expected_repo: String =
-        base + "/repos/" + exp_owner + "/" + exp_repo + "/commits"
+        base + "/repos/" + owner + "/" + repo + "/commits"
       match \exhaustive\ _CommitListURL.repo_url(base, owner, repo)
       | let u: String => h.assert_eq[String](expected_repo, u)
       | let e: req.InvalidURL =>
         h.fail("Expected valid repo URL, got " + e.message())
       end
       let expected_pr: String =
-        base + "/repos/" + exp_owner + "/" + exp_repo + "/pulls/42/commits"
+        base + "/repos/" + owner + "/" + repo + "/pulls/42/commits"
       match \exhaustive\ _CommitListURL.pull_request_url(base, owner, repo, 42)
       | let u: String => h.assert_eq[String](expected_pr, u)
       | let e: req.InvalidURL =>
         h.fail("Expected valid PR URL, got " + e.message())
       end
     end
-
-class \nodoc\ _TestGetRepositoryCommitsInvalidPathSegments is UnitTest
-  fun name(): String => "commit-lists/get-repository-commits-invalid-segments"
-
-  fun ref apply(h: TestHelper) =>
-    let creds = _TestDummyCredentials(h)
-    let owner_err = "Owner cannot be empty, \".\", or \"..\""
-    let repo_err = "Repository cannot be empty, \".\", or \"..\""
-    let cases: Array[(String, String, String)] val =
-      [ ("", "repo", owner_err)
-        (".", "repo", owner_err)
-        ("..", "repo", owner_err)
-        ("owner", "", repo_err)
-        ("owner", ".", repo_err)
-        ("owner", "..", repo_err) ]
-    h.long_test(10_000_000_000)
-    let promises =
-      Array[Promise[(PaginatedList[CommitSummary] | req.RequestError)]]
-    for (owner, repo, expected) in cases.values() do
-      promises.push(
-        GetRepositoryCommits._apply_at(
-          "https://example.invalid", owner, repo, creds)
-          .next[(PaginatedList[CommitSummary] | req.RequestError)](
-            {(result: (PaginatedList[CommitSummary] | req.RequestError))
-              : (PaginatedList[CommitSummary] | req.RequestError)
-            =>
-              match \exhaustive\ result
-              | let e: req.InvalidURL =>
-                h.assert_eq[String](expected, e.message())
-              | let e: req.RequestError =>
-                h.fail("Expected InvalidURL, got " + e.message())
-              | let _: PaginatedList[CommitSummary] =>
-                h.fail("Expected InvalidURL, got PaginatedList")
-              end
-              result
-            }))
-    end
-    Promises[(PaginatedList[CommitSummary] | req.RequestError)]
-      .join(promises.values())
-      .next[None]({(results: Array[(PaginatedList[CommitSummary]
-        | req.RequestError)] val)
-      =>
-        h.complete(true)
-      })
-
-class \nodoc\ _TestGetPullRequestCommitsInvalidPathSegments is UnitTest
-  fun name(): String => "commit-lists/get-pull-request-commits-invalid-segments"
-
-  fun ref apply(h: TestHelper) =>
-    let creds = _TestDummyCredentials(h)
-    let owner_err = "Owner cannot be empty, \".\", or \"..\""
-    let repo_err = "Repository cannot be empty, \".\", or \"..\""
-    let cases: Array[(String, String, String)] val =
-      [ ("", "repo", owner_err)
-        (".", "repo", owner_err)
-        ("..", "repo", owner_err)
-        ("owner", "", repo_err)
-        ("owner", ".", repo_err)
-        ("owner", "..", repo_err) ]
-    h.long_test(10_000_000_000)
-    let promises =
-      Array[Promise[(PaginatedList[CommitSummary] | req.RequestError)]]
-    for (owner, repo, expected) in cases.values() do
-      promises.push(
-        GetPullRequestCommits._apply_at(
-          "https://example.invalid", owner, repo, 42, creds)
-          .next[(PaginatedList[CommitSummary] | req.RequestError)](
-            {(result: (PaginatedList[CommitSummary] | req.RequestError))
-              : (PaginatedList[CommitSummary] | req.RequestError)
-            =>
-              match \exhaustive\ result
-              | let e: req.InvalidURL =>
-                h.assert_eq[String](expected, e.message())
-              | let e: req.RequestError =>
-                h.fail("Expected InvalidURL, got " + e.message())
-              | let _: PaginatedList[CommitSummary] =>
-                h.fail("Expected InvalidURL, got PaginatedList")
-              end
-              result
-            }))
-    end
-    Promises[(PaginatedList[CommitSummary] | req.RequestError)]
-      .join(promises.values())
-      .next[None]({(results: Array[(PaginatedList[CommitSummary]
-        | req.RequestError)] val)
-      =>
-        h.complete(true)
-      })

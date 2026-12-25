@@ -524,32 +524,42 @@ class val Repository
     author: String = "",
     committer: String = "",
     since: String = "",
-    until': String = "",
+    until_time: String = "",
     per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
   =>
     """
-    Lists commits in this repository as a paginated list. Each filter omits
-    its query parameter when empty:
+    Lists commits in this repository as a paginated list. `get_commits` omits
+    the query parameter for any empty filter. Pass filters with `where` named
+    arguments to avoid mixing up adjacent `String` parameters:
 
     - `sha`: Branch name, tag name, or commit SHA to start listing from
       (defaults to the repository's default branch).
     - `path`: Only return commits containing this file path.
     - `author`: GitHub username or email address of the commit author.
     - `committer`: GitHub username or email address of the committer.
-    - `since`: Only return commits on or after this ISO 8601 timestamp
-      (`YYYY-MM-DDTHH:MM:SSZ`).
-    - `until'`: Only return commits on or before this ISO 8601 timestamp
-      (`YYYY-MM-DDTHH:MM:SSZ`; maps to GitHub's `until` query parameter).
+    - `since`: Only return commits with a committer date on or after this
+      ISO 8601 timestamp (`YYYY-MM-DDTHH:MM:SSZ`).
+    - `until_time`: Only return commits with a committer date on or before
+      this ISO 8601 timestamp (`YYYY-MM-DDTHH:MM:SSZ`; maps to GitHub's
+      `until` query parameter).
 
-    When `per_page` is `None`, GitHub uses its default page size of 30. Use
-    `MakePerPage` to set a different page size, and call `next_page()` on the
-    returned list to fetch later pages.
+    GitHub evaluates `since` and `until_time` against commit committer dates;
+    `CommitSummary` and `GitPerson` omit commit dates. When `per_page` is
+    `None`, GitHub uses its default page size of 30. Use `MakePerPage` to set
+    a different page size, and call `next_page()` on the returned list to
+    fetch later pages.
+
+    For an empty repository, GitHub responds with HTTP 409 Conflict, and
+    `get_commits` resolves the returned promise to `UnexpectedStatus` with
+    `status() == 409`. A null `commit.author` or `commit.committer` on any
+    commit on the page causes `ConversionFailed`.
 
     If you construct a repository or convert JSON yourself, use a trusted
-    `commits_url`; if your credentials include a token, this method sends that
-    token there. A malformed `commits_url` template resolves the returned
-    promise to `InvalidURL` without opening a connection.
+    `commits_url`; if your credentials include a token, `get_commits` sends
+    that token there. When `commits_url` is a malformed URI template,
+    `get_commits` resolves the returned promise to `InvalidURL` without
+    opening a connection.
     """
     match \exhaustive\ ut.URITemplateParse(commits_url)
     | let tpl: ut.URITemplate =>
@@ -561,7 +571,7 @@ class val Repository
         author,
         committer,
         since,
-        until',
+        until_time,
         per_page)
     | let e: ut.URITemplateParseError =>
       Promise[(PaginatedList[CommitSummary] | req.RequestError)]

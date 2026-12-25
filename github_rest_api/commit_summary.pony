@@ -9,7 +9,9 @@ class val CommitSummary
   nested git commit data (author, committer, message, URL), and API/web URLs.
   Commit list endpoints omit changed files; call `get_commit` to fetch the
   full `Commit` with its paginated `files`. You can also list pull requests
-  associated with the commit through `get_pull_requests`.
+  associated with the commit through `get_pull_requests`. A null
+  `commit.author` or `commit.committer` in an API response causes
+  `ConversionFailed`.
 
   If you construct a commit summary or convert JSON yourself, use a trusted
   `url`. If your credentials include a token, `get_commit` sends that token
@@ -66,6 +68,7 @@ class val CommitSummary
 primitive CommitSummaryJSONConverter is req.JSONConverter[CommitSummary]
   """
   Converts a JSON object from a commit list endpoint into a `CommitSummary`.
+  A null `commit.author` or `commit.committer` causes conversion to fail.
 
   Use trusted JSON when supplying credentials with a token. Calling
   `get_commit` on the returned `CommitSummary` sends that token to `url`, and
@@ -96,29 +99,39 @@ primitive GetRepositoryCommits
     author: String = "",
     committer: String = "",
     since: String = "",
-    until': String = "",
+    until_time: String = "",
     per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
   =>
     """
-    Lists commits in `owner`/`repo` as a paginated list. Each filter omits its
-    query parameter when empty:
+    Lists commits in `owner`/`repo` as a paginated list.
+    `GetRepositoryCommits` omits the query parameter for any empty filter.
+    Pass filters with `where` named arguments to avoid mixing up adjacent
+    `String` parameters:
 
     - `sha`: Branch name, tag name, or commit SHA to start listing from
       (defaults to the repository's default branch).
     - `path`: Only return commits containing this file path.
     - `author`: GitHub username or email address of the commit author.
     - `committer`: GitHub username or email address of the committer.
-    - `since`: Only return commits on or after this ISO 8601 timestamp
-      (`YYYY-MM-DDTHH:MM:SSZ`).
-    - `until'`: Only return commits on or before this ISO 8601 timestamp
-      (`YYYY-MM-DDTHH:MM:SSZ`; maps to GitHub's `until` query parameter).
+    - `since`: Only return commits with a committer date on or after this
+      ISO 8601 timestamp (`YYYY-MM-DDTHH:MM:SSZ`).
+    - `until_time`: Only return commits with a committer date on or before
+      this ISO 8601 timestamp (`YYYY-MM-DDTHH:MM:SSZ`; maps to GitHub's
+      `until` query parameter).
 
-    When `per_page` is `None`, GitHub uses its default page size of 30. Use
-    `MakePerPage` to set a different page size, and call `next_page()` on the
-    returned list to fetch later pages. Passing `""`, `"."`, or `".."` for
-    `owner` or `repo` resolves the returned promise to `InvalidURL` without
-    opening a connection.
+    GitHub evaluates `since` and `until_time` against commit committer dates;
+    `CommitSummary` and `GitPerson` omit commit dates. When `per_page` is
+    `None`, GitHub uses its default page size of 30. Use `MakePerPage` to set
+    a different page size, and call `next_page()` on the returned list to
+    fetch later pages.
+
+    For an empty repository, GitHub responds with HTTP 409 Conflict, and
+    `GetRepositoryCommits` resolves the returned promise to `UnexpectedStatus`
+    with `status() == 409`. Passing `""`, `"."`, or `".."` for `owner` or
+    `repo` resolves the returned promise to `InvalidURL` without opening a
+    connection. A null `commit.author` or `commit.committer` on any commit on
+    the page causes `ConversionFailed`.
     """
     _apply_at(
       "https://api.github.com",
@@ -130,7 +143,7 @@ primitive GetRepositoryCommits
       author,
       committer,
       since,
-      until',
+      until_time,
       per_page)
 
   fun _apply_at(
@@ -143,13 +156,14 @@ primitive GetRepositoryCommits
     author: String = "",
     committer: String = "",
     since: String = "",
-    until': String = "",
+    until_time: String = "",
     per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
   =>
     match \exhaustive\ _CommitListURL.repo_url(base_url, owner, repo)
     | let u: String =>
-      _list(u, creds, sha, path, author, committer, since, until', per_page)
+      _list(
+        u, creds, sha, path, author, committer, since, until_time, per_page)
     | let e: req.InvalidURL =>
       Promise[(PaginatedList[CommitSummary] | req.RequestError)] .> apply(e)
     end
@@ -162,13 +176,13 @@ primitive GetRepositoryCommits
     author: String = "",
     committer: String = "",
     since: String = "",
-    until': String = "",
+    until_time: String = "",
     per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
   =>
     let query =
       _CommitListQueryParams(
-        sha, path, author, committer, since, until', per_page)
+        sha, path, author, committer, since, until_time, per_page)
     _GetPaginatedList[CommitSummary](
       url + query, CommitSummaryJSONConverter, creds)
 
@@ -187,12 +201,17 @@ primitive GetPullRequestCommits
   =>
     """
     Lists commits on pull request `number` in `owner`/`repo` as a paginated
-    list. GitHub returns at most 250 commits from this endpoint. When
-    `per_page` is `None`, GitHub uses its default page size of 30. Use
-    `MakePerPage` to set a different page size, and call `next_page()` on the
-    returned list to fetch later pages. Passing `""`, `"."`, or `".."` for
-    `owner` or `repo` resolves the returned promise to `InvalidURL` without
-    opening a connection.
+    list. GitHub returns at most 250 commits from this endpoint; for pull
+    requests with more than 250 commits, call `GetRepositoryCommits` with
+    `sha` set to the pull request's head ref. When `per_page` is `None`,
+    GitHub uses its default page size of 30. Use `MakePerPage` to set a
+    different page size, and call `next_page()` on the returned list to fetch
+    later pages.
+
+    Passing `""`, `"."`, or `".."` for `owner` or `repo` resolves the returned
+    promise to `InvalidURL` without opening a connection. A null
+    `commit.author` or `commit.committer` on any commit on the page causes
+    `ConversionFailed`.
     """
     _apply_at("https://api.github.com", owner, repo, number, creds, per_page)
 
@@ -221,21 +240,7 @@ primitive _CommitListURL
     repo: String)
     : (String | req.InvalidURL)
   =>
-    match _ValidPathSegment.check("Owner", owner)
-    | let e: req.InvalidURL => return e
-    end
-    match _ValidPathSegment.check("Repository", repo)
-    | let e: req.InvalidURL => return e
-    end
-    match \exhaustive\ ut.URITemplateParse(
-      base_url + "/repos{/owner}{/repo}/commits")
-    | let tpl: ut.URITemplate =>
-      let vars = ut.URITemplateVariables
-        .> set("owner", owner)
-        .> set("repo", repo)
-      tpl.expand(vars)
-    | let e: ut.URITemplateParseError => req.InvalidURL(e.message)
-    end
+    _expand(base_url + "/repos{/owner}{/repo}/commits", owner, repo)
 
   fun pull_request_url(
     base_url: String,
@@ -244,19 +249,34 @@ primitive _CommitListURL
     number: I64)
     : (String | req.InvalidURL)
   =>
+    _expand(
+      base_url + "/repos{/owner}{/repo}/pulls{/number}/commits",
+      owner,
+      repo,
+      number)
+
+  fun _expand(
+    template: String,
+    owner: String,
+    repo: String,
+    number: (I64 | None) = None)
+    : (String | req.InvalidURL)
+  =>
     match _ValidPathSegment.check("Owner", owner)
     | let e: req.InvalidURL => return e
     end
     match _ValidPathSegment.check("Repository", repo)
     | let e: req.InvalidURL => return e
     end
-    match \exhaustive\ ut.URITemplateParse(
-      base_url + "/repos{/owner}{/repo}/pulls{/number}/commits")
+    match \exhaustive\ ut.URITemplateParse(template)
     | let tpl: ut.URITemplate =>
       let vars = ut.URITemplateVariables
         .> set("owner", owner)
         .> set("repo", repo)
-        .> set("number", number.string())
+      match \exhaustive\ number
+      | let n: I64 => vars.set("number", n.string())
+      | None => None
+      end
       tpl.expand(vars)
     | let e: ut.URITemplateParseError => req.InvalidURL(e.message)
     end
@@ -268,7 +288,7 @@ primitive _CommitListQueryParams
     author: String = "",
     committer: String = "",
     since: String = "",
-    until': String = "",
+    until_time: String = "",
     per_page: (PerPage | None) = None)
     : String val
   =>
@@ -280,7 +300,7 @@ primitive _CommitListQueryParams
         if author.size() > 0 then p.push(("author", author)) end
         if committer.size() > 0 then p.push(("committer", committer)) end
         if since.size() > 0 then p.push(("since", since)) end
-        if until'.size() > 0 then p.push(("until", until')) end
+        if until_time.size() > 0 then p.push(("until", until_time)) end
         match \exhaustive\ per_page
         | let n: PerPage => p.push(("per_page", n().string()))
         | None => None

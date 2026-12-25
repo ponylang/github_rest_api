@@ -12,7 +12,7 @@ actor Main
         .next[None]({(result: RepositoryOrError) =>
           match \exhaustive\ result
           | let repo: Repository =>
-            repo.get_commits(where per_page = size)
+            repo.get_commits(where sha = "main", per_page = size)
               .next[None](PrintCommitSummaries~apply(env))
           | let e: RequestError =>
             env.err.print(e.message())

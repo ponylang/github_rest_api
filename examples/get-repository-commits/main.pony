@@ -9,7 +9,11 @@ actor Main
     match \exhaustive\ MakePerPage(5)
     | let size: PerPage =>
       GetRepositoryCommits(
-        "ponylang", "github_rest_api", creds where per_page = size)
+        "ponylang",
+        "github_rest_api",
+        creds
+        where sha = "main",
+        per_page = size)
         .next[None](PrintCommitSummaries~apply(env))
     | let _: ct.ValidationFailure =>
       env.err.print("Invalid page size")

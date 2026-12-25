@@ -2562,6 +2562,10 @@ class \nodoc\ _TestCommitSummaryJSONConverterMissingField is UnitTest
     let creds = _TestDummyCredentials(h)
     let bad_commits: Array[(String, JSONValue)] val =
       [ ("missing commit.message", _TestGitCommitJSON("test").remove("message"))
+        ("null commit.author",
+          _TestGitCommitJSON("test").update("author", None))
+        ("null commit.committer",
+          _TestGitCommitJSON("test").update("committer", None))
         ("null commit", None)
         ("string commit", "not-an-object")
         ("int commit", I64(42))
