@@ -8,7 +8,8 @@ class val Repository
   A GitHub repository. Contains the repository's metadata, feature flags,
   counts, and API/clone URLs. Provides convenience methods for creating
   issues, labels, pull requests, and releases, deleting labels, and fetching
-  commits, issues, pull requests, conversation comments, and releases.
+  commits, issues, pull requests, conversation comments, releases, and
+  release assets.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null.
@@ -292,6 +293,28 @@ class val Repository
     Use `MakePerPage` to set the page size and `next_page()` to continue.
     """
     _ReleaseQuery.list(releases_url, ut.URITemplateVariables, _creds, per_page)
+
+  fun get_release_asset(asset_id: I64): Promise[AssetOrError] =>
+    """
+    Fetches metadata for a release asset by its numeric ID. Returns an
+    `Asset` rather than the file bytes. Use `Asset.browser_download_url` for
+    public repositories, or request `Asset.url` with
+    `Accept: application/octet-stream` outside this library for private
+    repositories. GitHub responds with a redirect to a download URL; do not
+    forward the `Authorization` header across that redirect. A null asset
+    uploader causes `ConversionFailed`.
+
+    If you construct a repository or convert JSON yourself, use a trusted
+    `releases_url`. If your credentials include a token, `get_release_asset`
+    sends it there.
+    """
+    match \exhaustive\ ut.URITemplateParse(releases_url + "/assets{/asset_id}")
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables .> set("asset_id", asset_id.string())
+      GetReleaseAsset.by_url(tpl.expand(vars), _creds)
+    | let e: ut.URITemplateParseError =>
+      Promise[AssetOrError] .> apply(req.InvalidURL(e.message))
+    end
 
   fun create_release(
     tag_name: String,
@@ -730,6 +753,9 @@ primitive RepositoryJSONConverter
   """
   Converts a JSON object from the repositories API into a
   Repository.
+
+  Use trusted JSON when supplying credentials with a token. Calling methods
+  on the returned `Repository` sends that token to its parsed API URLs.
   """
   fun apply(
     json: JSONNav,

@@ -134,5 +134,15 @@ The functional examples `get-issue-comments` and `create-issue-comment` also wor
 | `update-release-oo` | OO | Change a release display name with `Release.update` |
 | `delete-release` | Functional | Permanently delete a release with `DeleteRelease` |
 | `delete-release-oo` | OO | Permanently delete a release with `Release.delete` |
+| `get-release-assets` | Functional | List assets attached to `ponylang/ponyc` release `443423506` with `GetReleaseAssets` |
+| `get-release-assets-oo` | OO | List the same release assets with `Release.get_assets` |
+| `get-release-asset` | Functional | Fetch metadata for `ponylang/ponyc` asset `740854251` with `GetReleaseAsset` |
+| `get-release-asset-oo` | OO | Fetch metadata for the same asset with `Repository.get_release_asset` |
+| `update-release-asset` | Functional | Rename a release asset with `UpdateReleaseAsset` |
+| `update-release-asset-oo` | OO | Rename a release asset with `Asset.update` |
+| `delete-release-asset` | Functional | Permanently delete a release asset with `DeleteReleaseAsset` |
+| `delete-release-asset-oo` | OO | Permanently delete a release asset with `Asset.delete` |
 
 The release update and delete examples change real GitHub releases. Set `GITHUB_TOKEN` to a personal access token with write access. For `update-release` and `update-release-oo`, pass the owner, repository name, release ID, and replacement name as positional arguments. For `delete-release` and `delete-release-oo`, pass the owner, repository name, and release ID. Obtain the numeric release ID from `Release.id` or the end of the release's API `url` (the web URL uses the tag name instead). Deleting a release leaves the Git tag in the repository.
+
+The release asset update and delete examples change real GitHub release assets. Set `GITHUB_TOKEN` to a personal access token with write access. For `update-release-asset` and `update-release-asset-oo`, pass the owner, repository name, asset ID, and replacement file name as positional arguments. For `delete-release-asset` and `delete-release-asset-oo`, pass the owner, repository name, and asset ID. Obtain the numeric asset ID from `Asset.id` or the end of `Asset.url`.

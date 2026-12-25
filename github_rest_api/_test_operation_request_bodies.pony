@@ -569,6 +569,69 @@ primitive \nodoc\ _OperationRequestBodyTests
           Promise[ReleaseOrError] .> apply(req.ConversionFailed)
         end
       } val))
+    test(_TestOperationRequestBody[Asset](
+      "operation-request-body/update-release-asset",
+      "48362",
+      """{"name":"app.tar.gz","label":"say \"hi\"\nagain"}""",
+      {(base_url: String, creds: req.Credentials): Promise[AssetOrError] =>
+        UpdateReleaseAsset._apply_at(
+          base_url,
+          "o",
+          "r",
+          456,
+          creds
+          where name = "app.tar.gz",
+          label = "say \"hi\"\nagain")
+      } val))
+    test(_TestOperationRequestBody[Asset](
+      "operation-request-body/update-release-asset/empty",
+      "48363",
+      """{}""",
+      {(base_url: String, creds: req.Credentials): Promise[AssetOrError] =>
+        UpdateReleaseAsset._apply_at(base_url, "o", "r", 456, creds)
+      } val))
+    test(_TestOperationRequestBody[Asset](
+      "operation-request-body/update-release-asset/name",
+      "48364",
+      """{"name":""}""",
+      {(base_url: String, creds: req.Credentials): Promise[AssetOrError] =>
+        UpdateReleaseAsset._apply_at(
+          base_url, "o", "r", 456, creds where name = "")
+      } val))
+    test(_TestOperationRequestBody[Asset](
+      "operation-request-body/update-release-asset/label",
+      "48365",
+      """{"label":""}""",
+      {(base_url: String, creds: req.Credentials): Promise[AssetOrError] =>
+        UpdateReleaseAsset._apply_at(
+          base_url, "o", "r", 456, creds where label = "")
+      } val))
+    test(_TestOperationRequestBody[Asset](
+      "operation-request-body/update-release-asset/name-oo",
+      "48366",
+      """{"name":"app.tar.gz"}""",
+      {(base_url: String, creds: req.Credentials): Promise[AssetOrError] =>
+        try
+          let data = _TestAssetJSON("x").update("url", base_url + "/456")
+          let asset = AssetJSONConverter(JSONNav(data), creds)?
+          asset.update(where new_name = "app.tar.gz")
+        else
+          Promise[AssetOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[Asset](
+      "operation-request-body/update-release-asset/label-oo",
+      "48367",
+      """{"label":"Linux binary"}""",
+      {(base_url: String, creds: req.Credentials): Promise[AssetOrError] =>
+        try
+          let data = _TestAssetJSON("x").update("url", base_url + "/456")
+          let asset = AssetJSONConverter(JSONNav(data), creds)?
+          asset.update(where new_label = "Linux binary")
+        else
+          Promise[AssetOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
 
 class \nodoc\ iso _TestOperationRequestBody[A: Any val] is UnitTest
   """

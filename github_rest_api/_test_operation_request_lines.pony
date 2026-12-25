@@ -709,6 +709,104 @@ primitive \nodoc\ _OperationRequestLineTests
       =>
         DeleteRelease._apply_at(base_url, "a/b", "x y", 123, creds)
       } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Asset]](
+      "operation-request-line/get-release-assets",
+      "48354",
+      "GET /repos/a%2Fb/x%20y/releases/123/assets?per_page=11 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Asset] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(11) as PerPage
+          GetReleaseAssets._apply_at(base_url, "a/b", "x y", 123, creds, size)
+        else
+          Promise[(PaginatedList[Asset] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid release asset test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Asset]](
+      "operation-request-line/get-release-assets/default-size",
+      "48355",
+      "GET /repos/o/r/releases/123/assets HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Asset] | req.RequestError)]
+      =>
+        GetReleaseAssets._apply_at(base_url, "o", "r", 123, creds)
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[Asset]](
+      "operation-request-line/get-release-assets-oo",
+      "48356",
+      "GET /mock/assets?per_page=11 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Asset] | req.RequestError)]
+      =>
+        try
+          let data =
+            _TestReleaseJSON("x")
+              .update("assets_url", base_url + "/mock/assets")
+          let release = ReleaseJSONConverter(JSONNav(data), creds)?
+          let size = MakePerPage(11) as PerPage
+          release.get_assets(size)
+        else
+          Promise[(PaginatedList[Asset] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid release asset test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Asset]](
+      "operation-request-line/get-release-assets-oo/default-size",
+      "48357",
+      "GET /mock/assets HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Asset] | req.RequestError)]
+      =>
+        try
+          let data =
+            _TestReleaseJSON("x")
+              .update("assets_url", base_url + "/mock/assets")
+          let release = ReleaseJSONConverter(JSONNav(data), creds)?
+          release.get_assets()
+        else
+          Promise[(PaginatedList[Asset] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid release asset test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[Asset](
+      "operation-request-line/get-release-asset",
+      "48358",
+      "GET /repos/a%2Fb/x%20y/releases/assets/456 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[AssetOrError] =>
+        GetReleaseAsset._apply_at(base_url, "a/b", "x y", 456, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Asset](
+      "operation-request-line/get-release-asset-oo",
+      "48359",
+      "GET /mock/releases/assets/456 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[AssetOrError] =>
+        try
+          let repo = _ReleaseTestRepository(base_url, creds)?
+          repo.get_release_asset(456)
+        else
+          Promise[AssetOrError]
+            .> apply(req.InvalidURL("Invalid release asset test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[Asset](
+      "operation-request-line/update-release-asset",
+      "48360",
+      "PATCH /repos/a%2Fb/x%20y/releases/assets/456 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[AssetOrError] =>
+        UpdateReleaseAsset._apply_at(
+          base_url, "a/b", "x y", 456, creds where name = "a.tar.gz")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-release-asset",
+      "48361",
+      "DELETE /repos/a%2Fb/x%20y/releases/assets/456 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        DeleteReleaseAsset._apply_at(base_url, "a/b", "x y", 456, creds)
+      } val where authenticated = true))
 
     test(_TestOperationRequestLine[User](
       "operation-request-line/get-user",
