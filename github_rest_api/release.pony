@@ -9,11 +9,13 @@ class val Release
   """
   A GitHub release, containing its tag, target commit, release
   notes body, draft/prerelease status, and associated assets.
-  You can update or delete a release through its methods.
+  You can list its assets, update it, or delete it through its methods.
 
-  If you construct a release or convert JSON yourself, use a trusted `url`.
-  If your credentials include a token, calling `update` or `delete` sends it
-  to `url`.
+  If you construct a release or convert JSON yourself, use trusted values for
+  `url`, `assets_url`, and each item's `url` in `assets`. If your credentials
+  include a token, calling `update` or `delete` sends it to `url`, calling
+  `get_assets` sends it to `assets_url`, and calling `update` or `delete` on
+  an item in `assets` sends it to that asset's `url`.
 
   `name`, `body`, `published_at`, `tarball_url`, and `zipball_url` are `None`
   when their value is null. `body` is also `None` when the response omits it.
@@ -81,6 +83,18 @@ class val Release
     html_url = html_url'
     tarball_url = tarball_url'
     zipball_url = zipball_url'
+
+  fun get_assets(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Asset] | req.RequestError)]
+  =>
+    """
+    Lists the assets attached to this release as a paginated list. Use this
+    method when a release has more assets than the inline `assets` array or
+    when you want to control page size with `MakePerPage`. Use `next_page()`
+    to fetch the next page. A null asset uploader causes `ConversionFailed`
+    for the page.
+    """
+    GetReleaseAssets._list(assets_url, _creds, per_page)
 
   fun update(
     new_tag_name: (String | None) = None,
@@ -542,7 +556,9 @@ primitive ReleaseJSONConverter
   Converts a JSON object from the releases API into a Release.
 
   Use trusted JSON when supplying credentials with a token. Calling `update`
-  or `delete` on the returned `Release` sends that token to the parsed `url`.
+  or `delete` on the returned `Release` sends that token to `url`, calling
+  `get_assets` sends it to `assets_url`, and calling `update` or `delete` on
+  any item in `assets` sends it to that asset's `url`.
   """
   fun apply(
     json: JSONNav,
