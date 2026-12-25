@@ -632,6 +632,91 @@ primitive \nodoc\ _OperationRequestBodyTests
           Promise[AssetOrError] .> apply(req.ConversionFailed)
         end
       } val))
+    test(_TestOperationRequestBody[Label](
+      "operation-request-body/update-label",
+      "48381",
+      """{"new_name":"defect","color":"00ff00","description":"say \"hi\"\n"}""",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        UpdateLabel._apply_at(
+          base_url,
+          "o",
+          "r",
+          "bug",
+          creds
+          where new_name = "defect",
+          color = "00ff00",
+          description = "say \"hi\"\n")
+      } val))
+    test(_TestOperationRequestBody[Label](
+      "operation-request-body/update-label/empty",
+      "48382",
+      """{}""",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        UpdateLabel._apply_at(base_url, "o", "r", "bug", creds)
+      } val))
+    test(_TestOperationRequestBody[Label](
+      "operation-request-body/update-label/new-name",
+      "48383",
+      """{"new_name":""}""",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        UpdateLabel._apply_at(
+          base_url, "o", "r", "bug", creds where new_name = "")
+      } val))
+    test(_TestOperationRequestBody[Label](
+      "operation-request-body/update-label/color",
+      "48384",
+      """{"color":""}""",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        UpdateLabel._apply_at(
+          base_url, "o", "r", "bug", creds where color = "")
+      } val))
+    test(_TestOperationRequestBody[Label](
+      "operation-request-body/update-label/description",
+      "48385",
+      """{"description":""}""",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        UpdateLabel._apply_at(
+          base_url, "o", "r", "bug", creds where description = "")
+      } val))
+    test(_TestOperationRequestBody[Label](
+      "operation-request-body/update-label/name-oo",
+      "48386",
+      """{"new_name":"triage"}""",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        try
+          let data = _TestLabelJSON("x").update("url", base_url + "/bug")
+          let label = LabelJSONConverter(JSONNav(data), creds)?
+          label.update(where new_name = "triage")
+        else
+          Promise[LabelOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[Label](
+      "operation-request-body/update-label/color-oo",
+      "48387",
+      """{"color":"ff0000"}""",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        try
+          let data = _TestLabelJSON("x").update("url", base_url + "/bug")
+          let label = LabelJSONConverter(JSONNav(data), creds)?
+          label.update(where new_color = "ff0000")
+        else
+          Promise[LabelOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[Label](
+      "operation-request-body/update-label/description-oo",
+      "48388",
+      """{"description":"Needs info"}""",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        try
+          let data = _TestLabelJSON("x").update("url", base_url + "/bug")
+          let label = LabelJSONConverter(JSONNav(data), creds)?
+          label.update(where new_description = "Needs info")
+        else
+          Promise[LabelOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
 
 class \nodoc\ iso _TestOperationRequestBody[A: Any val] is UnitTest
   """

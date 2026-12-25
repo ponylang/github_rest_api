@@ -807,6 +807,159 @@ primitive \nodoc\ _OperationRequestLineTests
       =>
         DeleteReleaseAsset._apply_at(base_url, "a/b", "x y", 456, creds)
       } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Label]](
+      "operation-request-line/get-repository-labels/per-page",
+      "48370",
+      "GET /repos/a%2Fb/x%20y/labels?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Label] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(13) as PerPage
+          GetRepositoryLabels._apply_at(base_url, "a/b", "x y", creds, size)
+        else
+          Promise[(PaginatedList[Label] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid label test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Label]](
+      "operation-request-line/get-repository-labels-oo",
+      "48371",
+      "GET /mock/labels?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Label] | req.RequestError)]
+      =>
+        try
+          let repo = _LabelTestRepository(base_url, creds)?
+          let size = MakePerPage(13) as PerPage
+          repo.get_labels(size)
+        else
+          Promise[(PaginatedList[Label] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid label test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Label]](
+      "operation-request-line/get-repository-labels-oo/default-size",
+      "48372",
+      "GET /mock/labels HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Label] | req.RequestError)]
+      =>
+        try
+          let repo = _LabelTestRepository(base_url, creds)?
+          repo.get_labels()
+        else
+          Promise[(PaginatedList[Label] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid label test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[Label](
+      "operation-request-line/get-label",
+      "48373",
+      "GET /repos/a%2Fb/x%20y/labels/bug%20%2F%20p1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        GetLabel._apply_at(base_url, "a/b", "x y", "bug / p1", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Label](
+      "operation-request-line/get-label-oo",
+      "48374",
+      "GET /mock/labels/bug%20%2F%20p1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        try
+          let repo = _LabelTestRepository(base_url, creds)?
+          repo.get_label("bug / p1")
+        else
+          Promise[LabelOrError]
+            .> apply(req.InvalidURL("Invalid label test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-label-oo",
+      "48391",
+      "DELETE /mock/labels/bug%20%2F%20p1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        try
+          let repo = _LabelTestRepository(base_url, creds)?
+          repo.delete_label("bug / p1")
+        else
+          Promise[req.DeletedOrError]
+            .> apply(req.InvalidURL("Invalid label test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Label](
+      "operation-request-line/update-label",
+      "48375",
+      "PATCH /repos/a%2Fb/x%20y/labels/bug%20%2F%20p1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[LabelOrError] =>
+        UpdateLabel._apply_at(
+          base_url, "a/b", "x y", "bug / p1", creds where color = "00ff00")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Label]](
+      "operation-request-line/get-issue-labels",
+      "48376",
+      "GET /repos/a%2Fb/x%20y/issues/7/labels?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Label] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetIssueLabels._apply_at(base_url, "a/b", "x y", 7, creds, size)
+        else
+          Promise[(PaginatedList[Label] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid label test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Label]](
+      "operation-request-line/get-issue-labels/default-size",
+      "48377",
+      "GET /repos/o/r/issues/7/labels HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Label] | req.RequestError)]
+      =>
+        GetIssueLabels._apply_at(base_url, "o", "r", 7, creds)
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[Label]](
+      "operation-request-line/get-issue-labels-oo",
+      "48378",
+      "GET /mock/issue-labels?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Label] | req.RequestError)]
+      =>
+        try
+          let issue = _LabelTestIssue(base_url, creds)?
+          let size = MakePerPage(9) as PerPage
+          issue.get_labels(size)
+        else
+          Promise[(PaginatedList[Label] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid label test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Label]](
+      "operation-request-line/get-issue-labels-oo/default-size",
+      "48379",
+      "GET /mock/issue-labels HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Label] | req.RequestError)]
+      =>
+        try
+          let issue = _LabelTestIssue(base_url, creds)?
+          issue.get_labels()
+        else
+          Promise[(PaginatedList[Label] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid label test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/remove-all-issue-labels",
+      "48380",
+      "DELETE /repos/a%2Fb/x%20y/issues/7/labels HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        RemoveAllIssueLabels._apply_at(base_url, "a/b", "x y", 7, creds)
+      } val where authenticated = true))
 
     test(_TestOperationRequestLine[User](
       "operation-request-line/get-user",

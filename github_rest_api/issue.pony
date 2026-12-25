@@ -104,10 +104,19 @@ type SortDirection is (SortAscending | SortDescending)
 
 class val Issue
   """
-  A GitHub issue. You can update it and create or list its comments.
-  The `pull_request` field is present when the issue is a pull request.
-  If you construct an issue yourself, use a trusted `url`. If your
-  credentials include a token, `update` sends it to that URL.
+  A GitHub issue. You can update it, create or list its comments, and list
+  or remove its labels. The `pull_request` field is present when the issue
+  is a pull request. Each item in `labels` is a repository label: calling
+  `update` or `delete` on it edits or permanently deletes the label across
+  the entire repository, not just on this issue.
+
+  If you construct an issue or convert JSON yourself, use trusted values for
+  `url`, `comments_url`, `labels_url`, and each item's `url` in `labels`. If
+  your credentials include a token, `update` sends it to `url`,
+  `get_comments` or `create_comment` sends it to `comments_url`, and
+  `get_labels` or `remove_all_labels` sends it to `labels_url`. Calling
+  `update` or `delete` on an item in `labels` sends that token to that
+  label's `url`.
   """
   let _creds: req.Credentials
   let number: I64
@@ -201,6 +210,42 @@ class val Issue
     Fetches the comments on this issue as a paginated list.
     """
     GetIssueComments.by_url(comments_url, _creds)
+
+  fun get_labels(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Label] | req.RequestError)]
+  =>
+    """
+    Lists the labels on this issue as a paginated list. Use this method to
+    refresh labels from GitHub or to page with `MakePerPage` (GitHub
+    defaults to 30 when `per_page` is `None`); call `next_page()` to fetch
+    the next page. Each returned `Label` is a repository label: calling
+    `update` or `delete` on it edits or permanently deletes the label across
+    the entire repository, not just on this issue. If you construct an issue
+    or convert JSON yourself, use a trusted `labels_url`. If your credentials
+    include a token, `get_labels` sends it there.
+    """
+    match \exhaustive\ ut.URITemplateParse(labels_url)
+    | let tpl: ut.URITemplate =>
+      _ListLabels(tpl.expand(ut.URITemplateVariables), _creds, per_page)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[Label] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
+
+  fun remove_all_labels(): Promise[req.DeletedOrError] =>
+    """
+    Removes every label from this issue. This method also removes labels from
+    a pull request; check `issue.pull_request is None` first to skip pull
+    requests. If you construct an issue or convert JSON yourself, use a
+    trusted `labels_url`. If your credentials include a token,
+    `remove_all_labels` sends it there.
+    """
+    match \exhaustive\ ut.URITemplateParse(labels_url)
+    | let tpl: ut.URITemplate =>
+      RemoveAllIssueLabels.by_url(tpl.expand(ut.URITemplateVariables), _creds)
+    | let e: ut.URITemplateParseError =>
+      Promise[req.DeletedOrError] .> apply(req.InvalidURL(e.message))
+    end
 
 primitive GetIssue
   """
@@ -394,6 +439,11 @@ primitive GetRepositoryIssues
 primitive IssueJSONConverter is req.JSONConverter[Issue]
   """
   Converts a JSON object from the issues API into an Issue.
+
+  Use trusted JSON when supplying credentials with a token. Calling `update`,
+  `get_comments`, `create_comment`, `get_labels`, or `remove_all_labels` on
+  the returned `Issue`, or `update` or `delete` on any item in `labels`,
+  sends that token to the corresponding parsed URL.
   """
   fun apply(
     json: JSONNav,
