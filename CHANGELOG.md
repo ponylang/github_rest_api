@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file. This projec
 - Update and delete releases ([PR #269](https://github.com/ponylang/github_rest_api/pull/269))
 - List, inspect, update, and delete release assets ([PR #270](https://github.com/ponylang/github_rest_api/pull/270))
 - Inspect, update, and manage repository and issue labels ([PR #271](https://github.com/ponylang/github_rest_api/pull/271))
+- List user repositories, forks, and assignees ([PR #272](https://github.com/ponylang/github_rest_api/pull/272))
 
 ### Changed
 
