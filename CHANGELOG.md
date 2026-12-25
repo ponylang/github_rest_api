@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file. This projec
 - Create, edit, close, and reopen issues ([PR #267](https://github.com/ponylang/github_rest_api/pull/267))
 - Open and update pull requests ([PR #268](https://github.com/ponylang/github_rest_api/pull/268))
 - Update and delete releases ([PR #269](https://github.com/ponylang/github_rest_api/pull/269))
+- List, inspect, update, and delete release assets ([PR #270](https://github.com/ponylang/github_rest_api/pull/270))
 
 ### Changed
 
