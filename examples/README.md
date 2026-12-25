@@ -130,3 +130,9 @@ The functional examples `get-issue-comments` and `create-issue-comment` also wor
 | `get-repository-releases-oo` | OO | List the first page of releases with `Repository.get_releases` |
 | `create-release` | Functional | Create a release on a repository |
 | `create-release-oo` | OO | Same as `create-release`, chaining through `Repository.create_release()` |
+| `update-release` | Functional | Change a release display name with `UpdateRelease` |
+| `update-release-oo` | OO | Change a release display name with `Release.update` |
+| `delete-release` | Functional | Permanently delete a release with `DeleteRelease` |
+| `delete-release-oo` | OO | Permanently delete a release with `Release.delete` |
+
+The release update and delete examples change real GitHub releases. Set `GITHUB_TOKEN` to a personal access token with write access. For `update-release` and `update-release-oo`, pass the owner, repository name, release ID, and replacement name as positional arguments. For `delete-release` and `delete-release-oo`, pass the owner, repository name, and release ID. Obtain the numeric release ID from `Release.id` or the end of the release's API `url` (the web URL uses the tag name instead). Deleting a release leaves the Git tag in the repository.

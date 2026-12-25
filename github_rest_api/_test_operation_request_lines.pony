@@ -692,6 +692,23 @@ primitive \nodoc\ _OperationRequestLineTests
       {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
         CreateRelease._apply_at(base_url, "o", "r", "v1", "n", "b", creds)
       } val))
+    test(_TestOperationRequestLine[Release](
+      "operation-request-line/update-release",
+      "48341",
+      "PATCH /repos/a%2Fb/x%20y/releases/123 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        UpdateRelease._apply_at(
+          base_url, "a/b", "x y", 123, creds where name = "n")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-release",
+      "48342",
+      "DELETE /repos/a%2Fb/x%20y/releases/123 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        DeleteRelease._apply_at(base_url, "a/b", "x y", 123, creds)
+      } val where authenticated = true))
 
     test(_TestOperationRequestLine[User](
       "operation-request-line/get-user",

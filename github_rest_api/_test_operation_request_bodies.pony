@@ -463,6 +463,112 @@ primitive \nodoc\ _OperationRequestBodyTests
         CreateRelease._apply_at(
           base_url, "o", "r", "v1", "n", "b", creds where prerelease = true)
       } val))
+    test(_TestOperationRequestBody[Release](
+      "operation-request-body/update-release",
+      "48343",
+      """
+      {"tag_name":"v2",
+       "name":"Release 2",
+       "body":"say \"hi\"\nagain",
+       "target_commitish":"main",
+       "draft":false,
+       "prerelease":true}
+      """,
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        UpdateRelease._apply_at(
+          base_url,
+          "o",
+          "r",
+          123,
+          creds
+          where tag_name = "v2",
+          name = "Release 2",
+          body = "say \"hi\"\nagain",
+          target_commitish = "main",
+          draft = false,
+          prerelease = true)
+      } val))
+    test(_TestOperationRequestBody[Release](
+      "operation-request-body/update-release/empty",
+      "48344",
+      """{}""",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        UpdateRelease._apply_at(base_url, "o", "r", 123, creds)
+      } val))
+    test(_TestOperationRequestBody[Release](
+      "operation-request-body/update-release/tag-name",
+      "48345",
+      """{"tag_name":"v2"}""",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        UpdateRelease._apply_at(
+          base_url, "o", "r", 123, creds where tag_name = "v2")
+      } val))
+    test(_TestOperationRequestBody[Release](
+      "operation-request-body/update-release/name",
+      "48346",
+      """{"name":"Release 2"}""",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        UpdateRelease._apply_at(
+          base_url, "o", "r", 123, creds where name = "Release 2")
+      } val))
+    test(_TestOperationRequestBody[Release](
+      "operation-request-body/update-release/body",
+      "48347",
+      """{"body":""}""",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        UpdateRelease._apply_at(
+          base_url, "o", "r", 123, creds where body = "")
+      } val))
+    test(_TestOperationRequestBody[Release](
+      "operation-request-body/update-release/target-commitish",
+      "48348",
+      """{"target_commitish":"main"}""",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        UpdateRelease._apply_at(
+          base_url, "o", "r", 123, creds where target_commitish = "main")
+      } val))
+    test(_TestOperationRequestBody[Release](
+      "operation-request-body/update-release/draft",
+      "48349",
+      """{"draft":true}""",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        UpdateRelease._apply_at(
+          base_url, "o", "r", 123, creds where draft = true)
+      } val))
+    test(_TestOperationRequestBody[Release](
+      "operation-request-body/update-release/prerelease",
+      "48350",
+      """{"prerelease":false}""",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        UpdateRelease._apply_at(
+          base_url, "o", "r", 123, creds where prerelease = false)
+      } val))
+    test(_TestOperationRequestBody[Release](
+      "operation-request-body/update-release/publish-oo",
+      "48351",
+      """{"draft":false}""",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        try
+          let data = _TestReleaseJSON("x").update("url", base_url + "/123")
+          let release = ReleaseJSONConverter(JSONNav(data), creds)?
+          release.update(where new_draft = false)
+        else
+          Promise[ReleaseOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[Release](
+      "operation-request-body/update-release/name-oo",
+      "48353",
+      """{"name":"Release 2"}""",
+      {(base_url: String, creds: req.Credentials): Promise[ReleaseOrError] =>
+        try
+          let data = _TestReleaseJSON("x").update("url", base_url + "/123")
+          let release = ReleaseJSONConverter(JSONNav(data), creds)?
+          release.update(where new_name = "Release 2")
+        else
+          Promise[ReleaseOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
 
 class \nodoc\ iso _TestOperationRequestBody[A: Any val] is UnitTest
   """

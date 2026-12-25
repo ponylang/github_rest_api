@@ -151,6 +151,7 @@ actor \nodoc\ Main is TestList
     _IssueWriteTests.tests(test)
     _PullWriteTests.tests(test)
     _ReleaseLookupTests.tests(test)
+    _ReleaseWriteTests.tests(test)
     _OperationRequestLineTests.tests(test)
     _OperationRequestBodyTests.tests(test)
     _TestPaginatedCommentsFilesTests.tests(test)
