@@ -8,7 +8,8 @@ type CommitOrError is (Commit | req.RequestError)
 class val Commit
   """
   A GitHub commit, containing its SHA, changed files, and nested git commit
-  data (author, committer, message).
+  data (author, committer, message). You can also list pull requests associated
+  with the commit through `get_pull_requests`.
 
   GitHub returns a commit's changed files in pages of up to 300 and lists no
   more than 3000 of them, so when the pages hold 3000 files in total, the
@@ -20,6 +21,11 @@ class val Commit
   commit, the Promise resolves to `ConversionFailed`. This happens when the
   commit was fetched by a branch or tag name that moved to another commit
   between pages.
+
+  If you construct a commit or convert JSON yourself, use trusted values for
+  `url` and for `files`'s pagination URLs. If your credentials include a token,
+  `get_pull_requests` sends it to `url + "/pulls"`, and `files.next_page()` or
+  `files.prev_page()` sends it to the pagination URLs from the `Link` header.
   """
   let _creds: req.Credentials
   let sha: String
@@ -44,6 +50,82 @@ class val Commit
     url = url'
     html_url = html_url'
     comments_url = comments_url'
+
+  fun get_pull_requests(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+  =>
+    """
+    Lists pull requests associated with this commit as a paginated list.
+    GitHub returns merged pull requests that introduced the commit; when the
+    commit is not on the default branch, GitHub also includes open pull
+    requests associated with the commit. When `per_page` is `None`, GitHub
+    uses its default page size of 30. Use `MakePerPage` to set a different
+    page size, and call `next_page()` on the returned list to fetch later
+    pages. A null `base.user` causes `ConversionFailed` for the page.
+    """
+    _GetPaginatedPullRequests(url + "/pulls", _creds, per_page)
+
+primitive GetCommitPullRequests
+  """
+  Lists pull requests associated with a commit as a paginated list.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    sha: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+  =>
+    """
+    Lists pull requests associated with `sha`. GitHub returns merged pull
+    requests that introduced the commit; when the commit is not on the default
+    branch, GitHub also includes open pull requests associated with the
+    commit. When `per_page` is `None`, GitHub uses its default page size of
+    30. Use `MakePerPage` to set a different page size, and call `next_page()`
+    on the returned list to fetch later pages. Passing `""`, `"."`, or `".."`
+    for `owner`, `repo`, or `sha` resolves the returned promise to
+    `InvalidURL` without opening a connection. A null `base.user` causes
+    `ConversionFailed` for the page.
+    """
+    _apply_at("https://api.github.com", owner, repo, sha, creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    sha: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+  =>
+    match _ValidPathSegment.check("Owner", owner)
+    | let e: req.InvalidURL =>
+      return Promise[(PaginatedList[PullRequest] | req.RequestError)]
+        .> apply(e)
+    end
+    match _ValidPathSegment.check("Repository", repo)
+    | let e: req.InvalidURL =>
+      return Promise[(PaginatedList[PullRequest] | req.RequestError)]
+        .> apply(e)
+    end
+    match _ValidPathSegment.check("Commit SHA", sha)
+    | let e: req.InvalidURL =>
+      return Promise[(PaginatedList[PullRequest] | req.RequestError)]
+        .> apply(e)
+    end
+    match \exhaustive\ ut.URITemplateParse(
+      base_url + "/repos{/owner}{/repo}/commits{/sha}/pulls")
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables
+        .> set("owner", owner)
+        .> set("repo", repo)
+        .> set("sha", sha)
+      _GetPaginatedPullRequests(tpl.expand(vars), creds, per_page)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[PullRequest] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
 
 primitive GetCommit
   """
@@ -113,6 +195,11 @@ primitive CommitJSONConverter
   """
   Converts a JSON object from the commits API, and the response's `Link`
   header, into a `Commit`.
+
+  Use trusted JSON and a trusted `Link` header when supplying credentials with
+  a token. Calling `get_pull_requests` on the returned `Commit` sends that
+  token to `url + "/pulls"`, and calling `files.next_page()` or
+  `files.prev_page()` sends it to the pagination URLs from the `Link` header.
   """
   fun apply(
     json: JSONNav,

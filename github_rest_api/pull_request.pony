@@ -7,20 +7,22 @@ type PullRequestOrError is (PullRequest | req.RequestError)
 
 class val PullRequest
   """
-  A GitHub pull request. You can update it, list changed files, and read or
-  post comments. To paginate or remove all labels on a pull request, call
-  `GetIssueLabels` or `RemoveAllIssueLabels` with `number`, or fetch the pull
-  request through `GetIssue`. Each item in `labels` is a repository label:
-  calling `update` or `delete` on it edits or permanently deletes the label
-  across the entire repository, not just on this pull request.
+  A GitHub pull request. You can update it, check whether it has been merged,
+  list changed files, and read or post comments. To paginate or remove all
+  labels on a pull request, call `GetIssueLabels` or `RemoveAllIssueLabels`
+  with `number`, or fetch the pull request through `GetIssue`. Each item in
+  `labels` is a repository label: calling `update` or `delete` on it edits or
+  permanently deletes the label across the entire repository, not just on this
+  pull request.
 
   If you construct a pull request or convert JSON yourself, use trusted values
   for `url`, `comments_url`, `base.repo`'s API URLs, and each item's `url` in
   `labels`. If your credentials include a token, `update` sends it to `url`,
-  `get_files` sends it to `files_url` (derived from `url`), and `get_comments`
-  or `create_comment` sends it to `comments_url`. Methods on `base.repo` send
-  that token to that repository's API URLs, and `update` or `delete` on an
-  item in `labels` sends it to that label's `url`.
+  `is_merged` sends it to `url + "/merge"`, `get_files` sends it to `files_url`
+  (derived from `url`), and `get_comments` or `create_comment` sends it to
+  `comments_url`. Methods on `base.repo` send that token to that repository's
+  API URLs, and `update` or `delete` on an item in `labels` sends it to that
+  label's `url`.
   """
   let _creds: req.Credentials
   let number: I64
@@ -103,6 +105,73 @@ class val PullRequest
     Fetches the files changed in this pull request as a paginated list.
     """
     GetPullRequestFiles.by_url(files_url, _creds)
+
+  fun is_merged(): Promise[req.BoolOrError] =>
+    """
+    Queries GitHub to check whether this pull request has been merged. The
+    returned promise resolves to `true` on HTTP 204 and `false` on HTTP 404.
+    GitHub also returns 404 when the pull request or repository does not exist
+    or your credentials lack access, so you cannot tell from `false` whether
+    the pull request is unmerged, missing, or inaccessible.
+    """
+    CheckPullRequestMerged._by_url(url + "/merge", _creds)
+
+primitive CheckPullRequestMerged
+  """
+  Checks whether a pull request has been merged.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    number: I64,
+    creds: req.Credentials)
+    : Promise[req.BoolOrError]
+  =>
+    """
+    Queries GitHub to check whether pull request `number` in `owner`/`repo`
+    has been merged. The returned promise resolves to `true` on HTTP 204 and
+    `false` on HTTP 404. GitHub also returns 404 when the pull request or
+    repository does not exist or your credentials lack access, so you cannot
+    tell from `false` whether the pull request is unmerged, missing, or
+    inaccessible. Passing `""`, `"."`, or `".."` for `owner` or `repo`
+    resolves the returned promise to `InvalidURL` without opening a
+    connection.
+    """
+    _apply_at("https://api.github.com", owner, repo, number, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    creds: req.Credentials)
+    : Promise[req.BoolOrError]
+  =>
+    match _ValidPathSegment.check("Owner", owner)
+    | let e: req.InvalidURL =>
+      return Promise[req.BoolOrError] .> apply(e)
+    end
+    match _ValidPathSegment.check("Repository", repo)
+    | let e: req.InvalidURL =>
+      return Promise[req.BoolOrError] .> apply(e)
+    end
+    match \exhaustive\ ut.URITemplateParse(
+      base_url + "/repos{/owner}{/repo}/pulls{/number}/merge")
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables
+        .> set("owner", owner)
+        .> set("repo", repo)
+        .> set("number", number.string())
+      _by_url(tpl.expand(vars), creds)
+    | let e: ut.URITemplateParseError =>
+      Promise[req.BoolOrError] .> apply(req.InvalidURL(e.message))
+    end
+
+  fun _by_url(url: String, creds: req.Credentials): Promise[req.BoolOrError] =>
+    let p = Promise[req.BoolOrError]
+    let r = req.BoolResultReceiver(p)
+    req.CheckRequester(creds, url, r)
+    p
 
 primitive GetPullRequest
   """
@@ -278,11 +347,26 @@ primitive GetRepositoryPullRequests
     Fetches pull requests from a trusted API URL. If your credentials
     include a token, the request sends it to that URL.
     """
+    _GetPaginatedPullRequests(url, creds)
+
+primitive _GetPaginatedPullRequests
+  fun apply(
+    url: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+  =>
+    let target_url =
+      match \exhaustive\ per_page
+      | let n: PerPage =>
+        url + req.QueryParams([("per_page", n().string())])
+      | None => url
+      end
     let converter =
       PaginatedListJSONConverter[PullRequest](PullRequestJSONConverter)
     let p = Promise[(PaginatedList[PullRequest] | req.RequestError)]
     let r = PaginatedResultReceiver[PullRequest](p, converter)
-    req.LinkedJSONRequester(creds, url, r)
+    req.LinkedJSONRequester(creds, target_url, r)
     p
 
 primitive PullRequestJSONConverter is
@@ -291,10 +375,10 @@ primitive PullRequestJSONConverter is
   Converts a JSON object from the pulls API into a PullRequest.
 
   Use trusted JSON when supplying credentials with a token. Calling methods
-  on the returned `PullRequest` sends that token to `url`, `files_url`
-  (derived from `url`), or `comments_url`; calling methods on `base.repo`
-  sends it to that repository's API URLs; and calling `update` or `delete` on
-  any item in `labels` sends it to that label's `url`.
+  on the returned `PullRequest` sends that token to `url`, `url + "/merge"`,
+  `files_url` (derived from `url`), or `comments_url`; calling methods on
+  `base.repo` sends it to that repository's API URLs; and calling `update` or
+  `delete` on any item in `labels` sends it to that label's `url`.
   """
   fun apply(
     json: JSONNav,
