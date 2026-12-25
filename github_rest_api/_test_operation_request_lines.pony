@@ -1291,6 +1291,94 @@ primitive \nodoc\ _OperationRequestLineTests
             .> apply(req.InvalidURL("Invalid repository test fixture"))
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[Bool](
+      "operation-request-line/check-pull-request-merged",
+      "48433",
+      "GET /repos/a%20b/c%2Fd/pulls/42/merge HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.BoolOrError] =>
+        CheckPullRequestMerged._apply_at(base_url, "a b", "c/d", 42, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Bool](
+      "operation-request-line/check-pull-request-merged-oo",
+      "48434",
+      "GET /repos/octo/repo/pulls/42/merge HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.BoolOrError] =>
+        try
+          let json =
+            _TestPullRequestJSON("x").update(
+              "url", base_url + "/repos/octo/repo/pulls/42")
+          PullRequestJSONConverter(JSONNav(json), creds)?.is_merged()
+        else
+          Promise[req.BoolOrError]
+            .> apply(req.InvalidURL("Invalid pull request test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequest]](
+      "operation-request-line/get-commit-pull-requests",
+      "48435",
+      "GET /repos/a%20b/c%2Fd/commits/dead%2Fbeef/pulls?per_page=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(5)
+        | let size: PerPage =>
+          GetCommitPullRequests._apply_at(
+            base_url, "a b", "c/d", "dead/beef", creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[PullRequest] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid PerPage test value"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequest]](
+      "operation-request-line/get-commit-pull-requests/default-size",
+      "48436",
+      "GET /repos/octo/repo/commits/abc123/pulls HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+      =>
+        GetCommitPullRequests._apply_at(
+          base_url, "octo", "repo", "abc123", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequest]](
+      "operation-request-line/get-commit-pull-requests-oo",
+      "48437",
+      "GET /repos/octo/repo/commits/abc123/pulls?per_page=7 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+      =>
+        try
+          let json =
+            _TestCommitJSON("x").update(
+              "url", base_url + "/repos/octo/repo/commits/abc123")
+          let commit = CommitJSONConverter(JSONNav(json), "", creds)?
+          match \exhaustive\ MakePerPage(7)
+          | let size: PerPage => commit.get_pull_requests(size)
+          | let _: ct.ValidationFailure =>
+            Promise[(PaginatedList[PullRequest] | req.RequestError)]
+              .> apply(req.InvalidURL("Invalid PerPage test value"))
+          end
+        else
+          Promise[(PaginatedList[PullRequest] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid commit test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequest]](
+      "operation-request-line/get-commit-pull-requests-oo/default-size",
+      "48438",
+      "GET /repos/octo/repo/commits/abc123/pulls HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+      =>
+        try
+          let json =
+            _TestCommitJSON("x").update(
+              "url", base_url + "/repos/octo/repo/commits/abc123")
+          CommitJSONConverter(JSONNav(json), "", creds)?.get_pull_requests()
+        else
+          Promise[(PaginatedList[PullRequest] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid commit test fixture"))
+        end
+      } val where authenticated = true))
 
     test(_TestOperationRequestLine[Repository](
       "operation-request-line/get-repository",

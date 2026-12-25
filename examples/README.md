@@ -105,6 +105,8 @@ The comment update and delete examples change real comments. Set `GITHUB_TOKEN` 
 | `get-pull-request-files-oo` | OO | Same as `get-pull-request-files`, chaining through `PullRequest.get_files()` |
 | `get-pull-request-comments-oo` | OO | Read conversation comments with `PullRequest.get_comments` |
 | `create-pull-request-comment-oo` | OO | Post a conversation comment with `PullRequest.create_comment` |
+| `check-pull-request-merged` | Functional | Check whether `ponylang/github_rest_api` pull request #272 has been merged with `CheckPullRequestMerged` |
+| `check-pull-request-merged-oo` | OO | Check whether `ponylang/github_rest_api` pull request #272 has been merged with `PullRequest.is_merged` |
 
 The pull request creation and update examples write to GitHub. Set `GITHUB_TOKEN` to a personal access token with write access. For `create-pull-request` and `create-pull-request-oo`, pass the owner, repository name, title, source branch, and target branch as positional arguments. For `update-pull-request` and `update-pull-request-oo`, pass the owner, repository name, pull request number, and replacement title.
 
@@ -116,6 +118,8 @@ The functional examples `get-issue-comments` and `create-issue-comment` also wor
 |---------|-------|-------------|
 | `get-commit` | Functional | Fetch a commit by SHA and list its changed files with pagination |
 | `get-commit-oo` | OO | Same as `get-commit`, chaining through `Repository.get_commit()` |
+| `get-commit-pull-requests` | Functional | List pull requests associated with a commit on `ponylang/github_rest_api` with `GetCommitPullRequests` |
+| `get-commit-pull-requests-oo` | OO | List the same pull requests with `Commit.get_pull_requests` |
 
 ## Labels
 
