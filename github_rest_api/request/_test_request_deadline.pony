@@ -468,8 +468,8 @@ class \nodoc\ iso _TestCheckRequesterDeadline is UnitTest
         h,
         sslctx,
         {(url: String)(creds, receiver) =>
-          CheckRequester._with_deadline(
-            creds, url, receiver, _TestDeadlineSoon())
+          CheckRequester._redirect(
+            creds, url, receiver, 0, _TestDeadlineSoon())
         } val)
     h.dispose_when_done(listener)
 
@@ -555,6 +555,32 @@ class \nodoc\ iso _TestNoContentRequesterDeadlineAcrossRedirect is UnitTest
         {(url: String)(creds, receiver) =>
           NoContentRequester._redirect(
             creds, url, http_client.DELETE, receiver, 1, _TestDeadlineSoon())
+        } val where redirect_first = true)
+    h.dispose_when_done(listener)
+
+class \nodoc\ iso _TestCheckRequesterDeadlineAcrossRedirect is UnitTest
+  """
+  A redirect hop keeps the time left on the deadline instead of starting a
+  new 60 seconds, so the request still fails after about one second.
+  """
+  fun name(): String =>
+    "request/request-deadline/check-requester-across-redirect"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestServerSSLContext(h)?
+    let creds = Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestDeadlineCheckReceiver(h)
+    h.expect_action("hop request received")
+    h.expect_action("response started")
+    h.expect_action("timed out")
+    h.long_test(10_000_000_000)
+    let listener =
+      _TrickleTLSListener(
+        h,
+        sslctx,
+        {(url: String)(creds, receiver) =>
+          CheckRequester._redirect(
+            creds, url, receiver, 1, _TestDeadlineSoon())
         } val where redirect_first = true)
     h.dispose_when_done(listener)
 

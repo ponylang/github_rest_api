@@ -57,13 +57,29 @@ class val GitHub
     """
     GetRepository(owner, repo, _creds)
 
-  fun get_org_repos(org: String)
+  fun get_org_repos(
+    org: String,
+    per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Repository] | req.RequestError)]
   =>
     """
-    Lists all repositories in a GitHub organization.
+    Lists repositories in a GitHub organization. Use `MakePerPage` to set
+    the page size (GitHub defaults to 30 when `per_page` is `None`). If any
+    repository on the page is empty (with a null `pushed_at`), fetching that
+    page fails with `ConversionFailed`.
     """
-    GetOrganizationRepositories(org, _creds)
+    GetOrganizationRepositories(org, _creds, per_page)
+
+  fun get_authenticated_user_repos(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    """
+    Lists repositories accessible with the authenticated user's token. Use
+    `MakePerPage` to set the page size (GitHub defaults to 30 when
+    `per_page` is `None`). If any repository on the page is empty (with a
+    null `pushed_at`), fetching that page fails with `ConversionFailed`.
+    """
+    GetAuthenticatedUserRepositories(_creds, per_page)
 
   fun get_gist(gist_id: String): Promise[GistOrError] =>
     """

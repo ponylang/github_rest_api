@@ -6,7 +6,7 @@ Each example has its own `Makefile`. Build with `make ssl=3.0.x` (or the SSL ver
 
 ## Users
 
-Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` examples and their followers and following variants.
+Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` examples and their followers, following, and repositories variants.
 
 | Example | Style | Description |
 |---------|-------|-------------|
@@ -24,6 +24,10 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `get-authenticated-user-followers-oo` | OO | List the followers of the authenticated user with `GitHub.get_authenticated_user_followers` |
 | `get-authenticated-user-following` | Functional | List the accounts the authenticated user follows with `GetAuthenticatedUserFollowing` |
 | `get-authenticated-user-following-oo` | OO | List the accounts the authenticated user follows with `GitHub.get_authenticated_user_following` |
+| `get-user-repositories` | Functional | List public repositories for octocat with `GetUserRepositories` |
+| `get-user-repositories-oo` | OO | List public repositories for octocat with `User.get_repos` |
+| `get-authenticated-user-repositories` | Functional | List repositories for the authenticated user with `GetAuthenticatedUserRepositories` |
+| `get-authenticated-user-repositories-oo` | OO | List repositories for the authenticated user with `GitHub.get_authenticated_user_repos` |
 
 ## Gists
 
@@ -48,6 +52,12 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `get-repository-oo` | OO | Same as `get-repository`, using `GitHub.get_repo()` |
 | `get-repository-labels` | Functional | List labels for a repository with pagination |
 | `get-repository-labels-oo` | OO | List the first page of labels for `ponylang/github_rest_api` with `Repository.get_labels` |
+| `get-repository-forks` | Functional | List forks of `ponylang/ponyc` with `GetRepositoryForks` |
+| `get-repository-forks-oo` | OO | List forks of `ponylang/ponyc` with `Repository.get_forks` |
+| `get-repository-assignees` | Functional | List assignees for `ponylang/github_rest_api` with `GetRepositoryAssignees` |
+| `get-repository-assignees-oo` | OO | List assignees for `ponylang/github_rest_api` with `Repository.get_assignees` |
+| `check-repository-assignee` | Functional | Check whether `SeanTAllen` can be assigned to issues in `ponylang/github_rest_api` with `CheckRepositoryAssignee` |
+| `check-repository-assignee-oo` | OO | Check whether `SeanTAllen` can be assigned to issues in `ponylang/github_rest_api` with `Repository.can_assign` |
 
 ## Issues
 

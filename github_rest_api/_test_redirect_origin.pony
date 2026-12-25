@@ -1717,3 +1717,341 @@ class \nodoc\ _TestJSONRequesterPostFollowsMaxRedirects is UnitTest
           req.JSONRequester.post(creds, url, """{"a":1}""", receiver)
         } val)
     h.dispose_when_done(listener)
+
+class \nodoc\ _TestCheckRequesterFollowsSameOriginRedirect is UnitTest
+  fun name(): String =>
+    "request-actors/check-requester/redirect-same-origin"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let port: String = "48420"
+    let url = _TestURL(host, port, "/original")
+    let location = _TestURL(host, port, "/redirected")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneCheckSuccessReceiver(h, true)
+    let responder: _Responder =
+      {(request: String)(location): String =>
+        if request.at("GET /redirected HTTP/1.1\r\n", 0) then
+          "HTTP/1.1 204 No Content\r\n\r\n"
+        else
+          _TestRedirectResponse("301 Moved Permanently", location)
+        end
+      } val
+    h.long_test(5_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.CheckRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestCheckRequesterFollows302And308 is UnitTest
+  fun name(): String =>
+    "request-actors/check-requester/redirect-302-and-308"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48421"
+    let url = _TestURL(_TestHost(), port, "/step1")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneCheckSuccessReceiver(h, false)
+    let responder: _Responder =
+      {(request: String): String =>
+        if request.at("GET /step1 HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("302 Found", "/step2")
+        elseif request.at("GET /step2 HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("308 Permanent Redirect", "/done")
+        elseif request.at("GET /done HTTP/1.1\r\n", 0) then
+          "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+        else
+          "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"
+        end
+      } val
+    h.long_test(5_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.CheckRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestCheckRequesterRefusesCrossOriginRedirect is UnitTest
+  fun name(): String =>
+    "request-actors/check-requester/redirect-cross-origin"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let url = _TestURL(host, "48422", "/start")
+    let location = _TestURL(host, "48423", "/x")
+    let target: String val = "https://" + host + ":48423"
+    let creds =
+      req.Credentials(
+        TCPConnectAuth(h.env.root)
+        where token' = _TestToken("ghp_secret")?, ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneCheckFailureReceiver(
+        h,
+        req.RedirectRefused(
+          307, "Refused redirect to a different origin: " + target))
+    let responder: _Responder =
+      {(request: String)(location): String =>
+        _TestRedirectResponse("307 Temporary Redirect", location)
+      } val
+    h.long_test(5_000_000_000)
+    let other =
+      _MockHTTPListener(
+        h,
+        "48423",
+        sslctx,
+        _TestOtherOriginResponder(h),
+        {()(h, sslctx, responder, creds, url, receiver) =>
+          let first =
+            _MockHTTPListener(
+              h,
+              "48422",
+              sslctx,
+              responder,
+              {()(creds, url, receiver) =>
+                req.CheckRequester(creds, url, receiver)
+              } val)
+          h.dispose_when_done(first)
+        } val)
+    h.dispose_when_done(other)
+
+class \nodoc\ _TestCheckRequesterFollowsMaxRedirects is UnitTest
+  fun name(): String =>
+    "request-actors/check-requester/redirect-max-hops"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48424"
+    let url = _TestURL(_TestHost(), port, "/hop/0")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneCheckSuccessReceiver(h, true)
+    let responder =
+      _TestHopChainResponder(
+        h,
+        "307 Temporary Redirect",
+        5,
+        true
+        where final_status = "204 No Content",
+        final_body = "")
+    h.long_test(5_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.CheckRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestCheckRequesterRefusesTooManyRedirects is UnitTest
+  fun name(): String =>
+    "request-actors/check-requester/redirect-too-many-hops"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48425"
+    let url = _TestURL(_TestHost(), port, "/hop/0")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneCheckFailureReceiver(
+        h, req.RedirectRefused(307, "Too many redirects"))
+    let responder =
+      _TestHopChainResponder(
+        h,
+        "307 Temporary Redirect",
+        5,
+        false
+        where final_status = "204 No Content",
+        final_body = "")
+    h.long_test(5_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.CheckRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestCheckRequesterMissingLocation301 is UnitTest
+  fun name(): String =>
+    "request-actors/check-requester/redirect-missing-location"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48426"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let body = """{"error":"no location"}"""
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneCheckFailureReceiver(h, req.UnexpectedStatus(301, body))
+    let responder: _Responder =
+      {(request: String)(body): String =>
+        "HTTP/1.1 301 Moved Permanently\r\n" +
+          "Content-Length: " + body.size().string() + "\r\n" +
+          "\r\n" +
+          body
+      } val
+    h.long_test(5_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.CheckRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestCheckRequesterInvalidRedirectLocation is UnitTest
+  fun name(): String =>
+    "request-actors/check-requester/redirect-invalid-location"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48427"
+    let url = _TestURL(_TestHost(), port, "/start")
+    let bad_loc = "https://evil.example:99999/y"
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneCheckFailureReceiver(
+        h,
+        req.RedirectRefused(301, "Invalid redirect Location: " + bad_loc))
+    let responder: _Responder =
+      {(request: String)(bad_loc): String =>
+        _TestRedirectResponse("301 Moved Permanently", bad_loc)
+      } val
+    h.long_test(5_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.CheckRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestCheckRequesterRelativeRedirect is UnitTest
+  fun name(): String =>
+    "request-actors/check-requester/redirect-relative"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let port: String = "48428"
+    let url = _TestURL(_TestHost(), port, "/dir/original")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneCheckSuccessReceiver(h, true)
+    let responder: _Responder =
+      {(request: String): String =>
+        if request.at("GET /dir/elsewhere HTTP/1.1\r\n", 0) then
+          "HTTP/1.1 204 No Content\r\n\r\n"
+        elseif request.at("GET /dir/original HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("301 Moved Permanently", "elsewhere")
+        else
+          "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"
+        end
+      } val
+    h.long_test(5_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.CheckRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestCheckRequesterRefusedRedirectIgnoresParseError is UnitTest
+  fun name(): String =>
+    "request-actors/check-requester/redirect-cross-origin-oversized"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let url = _TestURL(host, "48429", "/start")
+    let location = _TestURL(host, "48430", "/x")
+    let target: String val = "https://" + host + ":48430"
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver =
+      _TestOneCheckFailureReceiver(
+        h,
+        req.RedirectRefused(
+          301, "Refused redirect to a different origin: " + target))
+    let responder: _Responder =
+      {(request: String)(location): String =>
+        _TestOversizedRedirectResponse("301 Moved Permanently", location)
+      } val
+    h.long_test(5_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        "48429",
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.CheckRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+class \nodoc\ _TestCheckRequesterFollowedRedirectIgnoresParseError is UnitTest
+  fun name(): String =>
+    "request-actors/check-requester/redirect-same-origin-oversized"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let port: String = "48431"
+    let url = _TestURL(host, port, "/start")
+    let target = _TestURL(host, port, "/x")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneCheckSuccessReceiver(h, true)
+    let responder: _Responder =
+      {(request: String)(target): String =>
+        if request.at("GET /x HTTP/1.1\r\n", 0) then
+          "HTTP/1.1 204 No Content\r\n\r\n"
+        else
+          _TestOversizedRedirectResponse("301 Moved Permanently", target)
+        end
+      } val
+    h.long_test(5_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.CheckRequester(creds, url, receiver)
+        } val)
+    h.dispose_when_done(listener)

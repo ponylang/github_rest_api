@@ -7,12 +7,18 @@ class val Repository
   """
   A GitHub repository. Contains the repository's metadata, feature flags,
   counts, and API/clone URLs. Provides convenience methods for creating
-  issues, labels, pull requests, and releases, deleting labels, and fetching
-  commits, issues, labels, pull requests, conversation comments, releases,
-  and release assets.
+  issues, labels, pull requests, and releases, deleting labels, checking
+  assignees, and fetching commits, forks, assignees, issues, labels, pull
+  requests, conversation comments, releases, and release assets.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
-  `None` when the response omits the field or its value is null.
+  `None` when the response omits the field or its value is null. An empty
+  repository whose JSON has a null `pushed_at` fails conversion with
+  `ConversionFailed`.
+
+  If you construct a repository or convert JSON yourself, use trusted API URL
+  fields. If your credentials include a token, calling methods on the
+  repository sends that token to the corresponding URL field.
   """
   let _creds: req.Credentials
   let id: I64
@@ -267,6 +273,56 @@ class val Repository
     match \exhaustive\ _LabelURL.expand_template(labels_url, label_name)
     | let u: String => GetLabel.by_url(u, _creds)
     | let e: req.InvalidURL => Promise[LabelOrError] .> apply(e)
+    end
+
+  fun get_forks(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    """
+    Lists forks of this repository as a paginated list. Use `MakePerPage` to
+    set the page size (GitHub defaults to 30 when `per_page` is `None`) and
+    `next_page()` to fetch the next page. If any fork on the page is an empty
+    repository (with a null `pushed_at`), fetching that page fails with
+    `ConversionFailed`. If you construct a repository or convert JSON
+    yourself, use a trusted `forks_url`. If your credentials include a token,
+    `get_forks` sends it there.
+    """
+    _GetPaginatedRepositories(forks_url, _creds, per_page)
+
+  fun get_assignees(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    """
+    Lists the users who can be assigned to issues in this repository as a
+    paginated list. Use `MakePerPage` to set the page size (GitHub defaults
+    to 30 when `per_page` is `None`) and `next_page()` to fetch the next
+    page. If you construct a repository or convert JSON yourself, use a
+    trusted `assignees_url`. If your credentials include a token,
+    `get_assignees` sends it there.
+    """
+    match \exhaustive\ ut.URITemplateParse(assignees_url)
+    | let tpl: ut.URITemplate =>
+      _GetPaginatedUsers(
+        tpl.expand(ut.URITemplateVariables), _creds, per_page)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[User] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
+
+  fun can_assign(assignee: String): Promise[req.BoolOrError] =>
+    """
+    Checks whether `assignee` can be assigned to issues in this repository.
+    The returned promise resolves to `true` on HTTP 204 and `false` on HTTP
+    404. GitHub also returns 404 when the repository does not exist or is
+    inaccessible to your credentials. Passing `""`, `"."`, or `".."` for
+    `assignee` fails with `InvalidURL` without sending a request. If you
+    construct a repository or convert JSON yourself, use a trusted
+    `assignees_url`. If your credentials include a token, `can_assign` sends
+    it there.
+    """
+    match \exhaustive\ _AssigneeURL.expand_template(assignees_url, assignee)
+    | let u: String => CheckRepositoryAssignee._by_url(u, _creds)
+    | let e: req.InvalidURL => Promise[req.BoolOrError] .> apply(e)
     end
 
   fun create_label(
@@ -727,59 +783,311 @@ primitive GetRepositoryLabels
 
 primitive GetOrganizationRepositories
   """
-  Lists all repositories in a GitHub organization as a paginated
-  list.
+  Lists repositories in a GitHub organization as a paginated list.
   """
   fun apply(
     org: String,
-    creds: req.Credentials)
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Repository] | req.RequestError)]
   =>
     """
-    Lists repositories for the given organization.
+    Lists repositories for `org`. Use `MakePerPage` to set the page size
+    (GitHub defaults to 30 when `per_page` is `None`) and `next_page()` to
+    fetch the next page. If any repository on the page is empty (with a null
+    `pushed_at`), fetching that page fails with `ConversionFailed`.
     """
-    _apply_at("https://api.github.com", org, creds)
+    _apply_at("https://api.github.com", org, creds, per_page)
 
   fun _apply_at(
     base_url: String,
     org: String,
-    creds: req.Credentials)
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Repository] | req.RequestError)]
   =>
-    match \exhaustive\ ut.URITemplateParse(
-      base_url + "/orgs{/org}/repos")
+    match \exhaustive\ ut.URITemplateParse(base_url + "/orgs{/org}/repos")
     | let tpl: ut.URITemplate =>
-      let vars = ut.URITemplateVariables
-        .> set("org", org)
-      let u: String val = tpl.expand(vars)
-      by_url(u, creds)
+      let vars = ut.URITemplateVariables .> set("org", org)
+      _GetPaginatedRepositories(tpl.expand(vars), creds, per_page)
     | let e: ut.URITemplateParseError =>
-      Promise[
-        (PaginatedList[Repository] | req.RequestError)]
-        .> apply(
-          req.InvalidURL(e.message))
+      Promise[(PaginatedList[Repository] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
     end
 
   fun by_url(
     url: String,
     creds: req.Credentials)
-    : Promise[
-      (PaginatedList[Repository] | req.RequestError)]
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
   =>
     """
-    Lists repositories by direct API URL.
+    Lists repositories from a trusted API URL. If your credentials include a
+    token, `by_url` sends it to that URL.
     """
-    let rc = RepositoryJSONConverter
-    let plc =
-      PaginatedListJSONConverter[Repository](rc)
-    let p =
-      Promise[
-        (PaginatedList[Repository] |
-          req.RequestError)]
-    let r = PaginatedResultReceiver[Repository](p, plc)
+    _GetPaginatedRepositories(url, creds, None)
 
-    req.LinkedJSONRequester(creds, url, r)
+primitive GetUserRepositories
+  """
+  Lists public repositories for a GitHub user as a paginated list.
+  """
+  fun apply(
+    username: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    """
+    Lists public repositories for `username`. Use `MakePerPage` to set the
+    page size (GitHub defaults to 30 when `per_page` is `None`) and
+    `next_page()` to fetch the next page. If any repository on the page is
+    empty (with a null `pushed_at`), fetching that page fails with
+    `ConversionFailed`.
+    """
+    _apply_at("https://api.github.com", username, creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    username: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    match \exhaustive\ ut.URITemplateParse(
+      base_url + "/users{/username}/repos")
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables .> set("username", username)
+      _GetPaginatedRepositories(tpl.expand(vars), creds, per_page)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[Repository] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
+
+primitive GetAuthenticatedUserRepositories
+  """
+  Lists repositories for the authenticated user as a paginated list.
+  """
+  fun apply(
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    """
+    Lists repositories accessible with the authenticated user's token. Use
+    `MakePerPage` to set the page size (GitHub defaults to 30 when
+    `per_page` is `None`) and `next_page()` to fetch the next page. If any
+    repository on the page is empty (with a null `pushed_at`), fetching that
+    page fails with `ConversionFailed`.
+    """
+    _apply_at("https://api.github.com", creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    _GetPaginatedRepositories(base_url + "/user/repos", creds, per_page)
+
+primitive GetRepositoryForks
+  """
+  Lists forks of a GitHub repository as a paginated list.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    """
+    Lists forks of the repository identified by `owner` and `repo`. Use
+    `MakePerPage` to set the page size (GitHub defaults to 30 when
+    `per_page` is `None`) and `next_page()` to fetch the next page. If any
+    fork on the page is an empty repository (with a null `pushed_at`),
+    fetching that page fails with `ConversionFailed`.
+    """
+    _apply_at("https://api.github.com", owner, repo, creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    match \exhaustive\ ut.URITemplateParse(
+      base_url + "/repos{/owner}{/repo}/forks")
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables
+        .> set("owner", owner)
+        .> set("repo", repo)
+      _GetPaginatedRepositories(tpl.expand(vars), creds, per_page)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[Repository] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
+
+primitive GetRepositoryAssignees
+  """
+  Lists users who can be assigned to issues in a repository as a paginated
+  list.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    """
+    Lists available assignees for the repository identified by `owner` and
+    `repo`. Use `MakePerPage` to set the page size (GitHub defaults to 30
+    when `per_page` is `None`) and `next_page()` to fetch the next page.
+    """
+    _apply_at("https://api.github.com", owner, repo, creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[User] | req.RequestError)]
+  =>
+    match \exhaustive\ ut.URITemplateParse(
+      base_url + "/repos{/owner}{/repo}/assignees")
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables
+        .> set("owner", owner)
+        .> set("repo", repo)
+      _GetPaginatedUsers(tpl.expand(vars), creds, per_page)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[User] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
+
+primitive CheckRepositoryAssignee
+  """
+  Checks whether a user can be assigned to issues in a repository.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    assignee: String,
+    creds: req.Credentials)
+    : Promise[req.BoolOrError]
+  =>
+    """
+    Checks whether `assignee` can be assigned to issues in the repository
+    identified by `owner` and `repo`. The returned promise resolves to `true`
+    on HTTP 204 and `false` on HTTP 404. GitHub also returns 404 when the
+    repository does not exist or is inaccessible to your credentials. Passing
+    `""`, `"."`, or `".."` for `owner`, `repo`, or `assignee` fails with
+    `InvalidURL` without sending a request.
+    """
+    _apply_at("https://api.github.com", owner, repo, assignee, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    assignee: String,
+    creds: req.Credentials)
+    : Promise[req.BoolOrError]
+  =>
+    match \exhaustive\ _AssigneeURL(base_url, owner, repo, assignee)
+    | let u: String => _by_url(u, creds)
+    | let e: req.InvalidURL => Promise[req.BoolOrError] .> apply(e)
+    end
+
+  fun _by_url(url: String, creds: req.Credentials): Promise[req.BoolOrError] =>
+    let p = Promise[req.BoolOrError]
+    req.CheckRequester(creds, url, req.BoolResultReceiver(p))
     p
+
+primitive _GetPaginatedRepositories
+  fun apply(
+    url: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None))
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    let target =
+      match \exhaustive\ per_page
+      | let size: PerPage =>
+        url + req.QueryParams([("per_page", size().string())])
+      | None => url
+      end
+    let p = Promise[(PaginatedList[Repository] | req.RequestError)]
+    let converter =
+      PaginatedListJSONConverter[Repository](RepositoryJSONConverter)
+    let receiver = PaginatedResultReceiver[Repository](p, converter)
+    req.LinkedJSONRequester(creds, target, receiver)
+    p
+
+primitive _ValidPathSegment
+  fun check(label: String, value: String): (None | req.InvalidURL) =>
+    if (value == "") or (value == ".") or (value == "..") then
+      req.InvalidURL(label + " cannot be empty, \".\", or \"..\"")
+    end
+
+primitive _AssigneeURL
+  fun apply(
+    base_url: String,
+    owner: String,
+    repo: String,
+    assignee: String)
+    : (String | req.InvalidURL)
+  =>
+    match _ValidPathSegment.check("Owner", owner)
+    | let e: req.InvalidURL => return e
+    end
+    match _ValidPathSegment.check("Repository", repo)
+    | let e: req.InvalidURL => return e
+    end
+    match _ValidPathSegment.check("Assignee", assignee)
+    | let e: req.InvalidURL => return e
+    end
+    match \exhaustive\ ut.URITemplateParse(
+      base_url + "/repos{/owner}{/repo}/assignees{/assignee}")
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables
+        .> set("owner", owner)
+        .> set("repo", repo)
+        .> set("assignee", assignee)
+      tpl.expand(vars)
+    | let e: ut.URITemplateParseError => req.InvalidURL(e.message)
+    end
+
+  fun expand_template(
+    assignees_url: String,
+    assignee: String)
+    : (String | req.InvalidURL)
+  =>
+    match _ValidPathSegment.check("Assignee", assignee)
+    | let e: req.InvalidURL => return e
+    end
+    match \exhaustive\ ut.URITemplateParse(assignees_url)
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables .> set("user", assignee)
+      let expanded: String val = tpl.expand(vars)
+      let unexpanded: String val = tpl.expand(ut.URITemplateVariables)
+      if _strip_fragment(expanded) == _strip_fragment(unexpanded) then
+        return req.InvalidURL(
+          "Repository assignees_url template does not accept a user")
+      end
+      expanded
+    | let e: ut.URITemplateParseError => req.InvalidURL(e.message)
+    end
+
+  fun _strip_fragment(url: String): String =>
+    try
+      let hash = url.find("#")?
+      url.substring(0, hash)
+    else
+      url
+    end
 
 primitive RepositoryJSONConverter
   is req.JSONConverter[Repository]

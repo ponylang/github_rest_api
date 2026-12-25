@@ -91,6 +91,29 @@ class val User
     """
     GetUserFollowing(login, _creds, per_page)
 
+  fun get_repos(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    """
+    Lists public repositories for this user as a paginated list by querying
+    `https://api.github.com` with `login`. Use `MakePerPage` to set the page
+    size (GitHub defaults to 30 when `per_page` is `None`) and `next_page()`
+    to fetch the next page. For private, collaborator, or organization
+    repositories accessible to the authenticated user, call
+    `GitHub.get_authenticated_user_repos()` or
+    `GetAuthenticatedUserRepositories`; for an organization account, call
+    `GitHub.get_org_repos()`. If any repository on the page is empty (with a
+    null `pushed_at`), fetching that page fails with `ConversionFailed`.
+    """
+    _get_repos_at("https://api.github.com", per_page)
+
+  fun _get_repos_at(
+    base_url: String,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    GetUserRepositories._apply_at(base_url, login, _creds, per_page)
+
 primitive GetUser
   """
   Looks up a GitHub account by login.
