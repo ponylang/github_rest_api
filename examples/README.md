@@ -121,6 +121,19 @@ The functional examples `get-issue-comments` and `create-issue-comment` also wor
 | `get-commit-pull-requests` | Functional | List pull requests associated with a commit on `ponylang/github_rest_api` with `GetCommitPullRequests` |
 | `get-commit-pull-requests-oo` | OO | List the same pull requests with `Commit.get_pull_requests` |
 
+## Branches and Tags
+
+| Example | Style | Description |
+|---------|-------|-------------|
+| `get-repository-branches` | Functional | List branches in `ponylang/github_rest_api` with `GetRepositoryBranches` |
+| `get-repository-branches-oo` | OO | List the same branches with `Repository.get_branches` |
+| `get-branch` | Functional | Fetch the `main` branch of `ponylang/github_rest_api` with `GetBranch` |
+| `get-branch-oo` | OO | Fetch the `main` branch with `Repository.get_branch` |
+| `get-branch-commit-oo` | OO | Fetch the tip commit of `main` with `Branch.get_commit` |
+| `get-repository-tags` | Functional | List tags in `ponylang/github_rest_api` with `GetRepositoryTags` |
+| `get-repository-tags-oo` | OO | List the same tags with `Repository.get_tags` |
+| `get-tag-commit-oo` | OO | Fetch the commit for the first listed tag with `Tag.get_commit` |
+
 ## Labels
 
 | Example | Style | Description |

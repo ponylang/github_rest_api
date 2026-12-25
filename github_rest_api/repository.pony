@@ -8,8 +8,8 @@ class val Repository
   A GitHub repository. Contains the repository's metadata, feature flags,
   counts, and API/clone URLs. Provides convenience methods for creating
   issues, labels, pull requests, and releases, deleting labels, checking
-  assignees, and fetching commits, forks, assignees, issues, labels, pull
-  requests, conversation comments, releases, and release assets.
+  assignees, and fetching branches, tags, commits, forks, assignees, issues,
+  labels, pull requests, conversation comments, releases, and release assets.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -324,6 +324,56 @@ class val Repository
     | let u: String => CheckRepositoryAssignee._by_url(u, _creds)
     | let e: req.InvalidURL => Promise[req.BoolOrError] .> apply(e)
     end
+
+  fun get_branches(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Branch] | req.RequestError)]
+  =>
+    """
+    Lists branches in this repository as a paginated list. When `per_page` is
+    `None`, GitHub uses its default page size of 30. Use `MakePerPage` to set
+    a different page size, and call `next_page()` on the returned list to
+    fetch later pages. If you construct a repository or convert JSON yourself,
+    use a trusted `branches_url`. If your credentials include a token,
+    `get_branches` sends it there.
+    """
+    match \exhaustive\ ut.URITemplateParse(branches_url)
+    | let tpl: ut.URITemplate =>
+      _GetPaginatedList[Branch](
+        tpl.expand(ut.URITemplateVariables),
+        BranchJSONConverter,
+        _creds,
+        per_page)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[Branch] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
+
+  fun get_branch(branch: String): Promise[BranchOrError] =>
+    """
+    Fetches branch `branch` in this repository. Branch names containing `/`
+    (such as `"release/1.x"`) are percent-encoded automatically. Passing
+    `""`, `"."`, or `".."` for `branch` resolves the returned promise to
+    `InvalidURL` without opening a connection. If you construct a repository
+    or convert JSON yourself, use a trusted `branches_url`. If your
+    credentials include a token, `get_branch` sends it there.
+    """
+    match \exhaustive\ _BranchURL.expand_template(branches_url, branch)
+    | let u: String => GetBranch._by_url(u, _creds)
+    | let e: req.InvalidURL => Promise[BranchOrError] .> apply(e)
+    end
+
+  fun get_tags(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Tag] | req.RequestError)]
+  =>
+    """
+    Lists tags in this repository as a paginated list. When `per_page` is
+    `None`, GitHub uses its default page size of 30. Use `MakePerPage` to set
+    a different page size, and call `next_page()` on the returned list to
+    fetch later pages. If you construct a repository or convert JSON yourself,
+    use a trusted `tags_url`. If your credentials include a token, `get_tags`
+    sends it there.
+    """
+    _GetPaginatedList[Tag](tags_url, TagJSONConverter, _creds, per_page)
 
   fun create_label(
     label_name: String,
@@ -1013,18 +1063,7 @@ primitive _GetPaginatedRepositories
     per_page: (PerPage | None))
     : Promise[(PaginatedList[Repository] | req.RequestError)]
   =>
-    let target =
-      match \exhaustive\ per_page
-      | let size: PerPage =>
-        url + req.QueryParams([("per_page", size().string())])
-      | None => url
-      end
-    let p = Promise[(PaginatedList[Repository] | req.RequestError)]
-    let converter =
-      PaginatedListJSONConverter[Repository](RepositoryJSONConverter)
-    let receiver = PaginatedResultReceiver[Repository](p, converter)
-    req.LinkedJSONRequester(creds, target, receiver)
-    p
+    _GetPaginatedList[Repository](url, RepositoryJSONConverter, creds, per_page)
 
 primitive _AssigneeURL
   fun apply(
@@ -1054,34 +1093,15 @@ primitive _AssigneeURL
     | let e: ut.URITemplateParseError => req.InvalidURL(e.message)
     end
 
-  fun expand_template(
-    assignees_url: String,
-    assignee: String)
+  fun expand_template(assignees_url: String, assignee: String)
     : (String | req.InvalidURL)
   =>
-    match _ValidPathSegment.check("Assignee", assignee)
-    | let e: req.InvalidURL => return e
-    end
-    match \exhaustive\ ut.URITemplateParse(assignees_url)
-    | let tpl: ut.URITemplate =>
-      let vars = ut.URITemplateVariables .> set("user", assignee)
-      let expanded: String val = tpl.expand(vars)
-      let unexpanded: String val = tpl.expand(ut.URITemplateVariables)
-      if _strip_fragment(expanded) == _strip_fragment(unexpanded) then
-        return req.InvalidURL(
-          "Repository assignees_url template does not accept a user")
-      end
-      expanded
-    | let e: ut.URITemplateParseError => req.InvalidURL(e.message)
-    end
-
-  fun _strip_fragment(url: String): String =>
-    try
-      let hash = url.find("#")?
-      url.substring(0, hash)
-    else
-      url
-    end
+    _ExpandTemplateSegment(
+      assignees_url,
+      "user",
+      "Assignee",
+      assignee,
+      "Repository assignees_url template does not accept a user")
 
 primitive RepositoryJSONConverter
   is req.JSONConverter[Repository]

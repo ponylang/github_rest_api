@@ -142,6 +142,19 @@ primitive \nodoc\ _LabelOperationTests
           Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
         end
       } val))
+    test(_TestInvalidLabelName[Label](
+      "labels/invalid-template/repo-get-label-fragment-var",
+      {(creds: req.Credentials): Promise[LabelOrError] =>
+        try
+          let json =
+            _TestRepositoryJSON("x").update(
+              "labels_url", "https://example.invalid/mock/labels{#name}")
+          RepositoryJSONConverter(JSONNav(json), creds)?.get_label("bug")
+        else
+          Promise[LabelOrError] .> apply(req.ConversionFailed)
+        end
+      } val,
+      "Repository labels_url template does not accept a label name"))
     for bad in [""; "."; ".."].values() do
       let tag' =
         if bad == "" then
@@ -316,10 +329,20 @@ class \nodoc\ _TestValidLabelName is UnitTest
 
   fun ref apply(h: TestHelper) =>
     for ok in ["a"; "p1"; ".a"; "a."; "..."; "v1.0"].values() do
-      h.assert_true(_ValidLabelName(ok), "expected valid: " + ok)
+      match \exhaustive\ _ValidPathSegment.check("Label name", ok)
+      | None => None
+      | let e: req.InvalidURL =>
+        h.fail("expected valid " + ok + ", got: " + e.message())
+      end
     end
     for bad in [""; "."; ".."].values() do
-      h.assert_false(_ValidLabelName(bad), "expected invalid: " + bad)
+      match \exhaustive\ _ValidPathSegment.check("Label name", bad)
+      | let e: req.InvalidURL =>
+        h.assert_eq[String](
+          "Label name cannot be empty, \".\", or \"..\"", e.message())
+      | None =>
+        h.fail("expected invalid: " + bad)
+      end
     end
 
 class \nodoc\ iso _TestInvalidLabelName[A: Any val] is UnitTest

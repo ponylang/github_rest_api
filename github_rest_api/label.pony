@@ -413,10 +413,6 @@ primitive _ListLabels
       end
     GetRepositoryLabels.by_url(target, creds)
 
-primitive _ValidLabelName
-  fun apply(name: String): Bool =>
-    (name != "") and (name != ".") and (name != "..")
-
 primitive _LabelURL
   fun apply(
     base_url: String,
@@ -425,8 +421,8 @@ primitive _LabelURL
     name: String)
     : (String | req.InvalidURL)
   =>
-    if not _ValidLabelName(name) then
-      return req.InvalidURL("Label name cannot be empty, \".\", or \"..\"")
+    match _ValidPathSegment.check("Label name", name)
+    | let e: req.InvalidURL => return e
     end
     match \exhaustive\ ut.URITemplateParse(
       base_url + "/repos{/owner}{/repo}/labels{/name}")
@@ -439,26 +435,15 @@ primitive _LabelURL
     | let e: ut.URITemplateParseError => req.InvalidURL(e.message)
     end
 
-  fun expand_template(
-    labels_url: String,
-    name: String)
+  fun expand_template(labels_url: String, name: String)
     : (String | req.InvalidURL)
   =>
-    if not _ValidLabelName(name) then
-      return req.InvalidURL("Label name cannot be empty, \".\", or \"..\"")
-    end
-    match \exhaustive\ ut.URITemplateParse(labels_url)
-    | let tpl: ut.URITemplate =>
-      let vars = ut.URITemplateVariables .> set("name", name)
-      let expanded: String val = tpl.expand(vars)
-      let unexpanded: String val = tpl.expand(ut.URITemplateVariables)
-      if expanded == unexpanded then
-        return req.InvalidURL(
-          "Repository labels_url template does not accept a label name")
-      end
-      expanded
-    | let e: ut.URITemplateParseError => req.InvalidURL(e.message)
-    end
+    _ExpandTemplateSegment(
+      labels_url,
+      "name",
+      "Label name",
+      name,
+      "Repository labels_url template does not accept a label name")
 
 primitive _IssueLabelsURL
   fun apply(

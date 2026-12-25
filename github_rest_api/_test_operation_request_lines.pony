@@ -1379,6 +1379,178 @@ primitive \nodoc\ _OperationRequestLineTests
             .> apply(req.InvalidURL("Invalid commit test fixture"))
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Branch]](
+      "operation-request-line/get-repository-branches",
+      "48451",
+      "GET /repos/a%20b/c%2Fd/branches?per_page=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Branch] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(5)
+        | let size: PerPage =>
+          GetRepositoryBranches._apply_at(base_url, "a b", "c/d", creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[Branch] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid PerPage test value"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Branch]](
+      "operation-request-line/get-repository-branches/default-size",
+      "48452",
+      "GET /repos/octo/repo/branches HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Branch] | req.RequestError)]
+      =>
+        GetRepositoryBranches._apply_at(base_url, "octo", "repo", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Branch]](
+      "operation-request-line/get-repository-branches-oo",
+      "48453",
+      "GET /mock/branches?per_page=7 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Branch] | req.RequestError)]
+      =>
+        try
+          let json =
+            _TestRepositoryJSON("x").update(
+              "branches_url", base_url + "/mock/branches{/branch}")
+          let repo = RepositoryJSONConverter(JSONNav(json), creds)?
+          match \exhaustive\ MakePerPage(7)
+          | let size: PerPage => repo.get_branches(size)
+          | let _: ct.ValidationFailure =>
+            Promise[(PaginatedList[Branch] | req.RequestError)]
+              .> apply(req.InvalidURL("Invalid PerPage test value"))
+          end
+        else
+          Promise[(PaginatedList[Branch] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Branch]](
+      "operation-request-line/get-repository-branches-oo/default-size",
+      "48454",
+      "GET /mock/branches HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Branch] | req.RequestError)]
+      =>
+        try
+          let json =
+            _TestRepositoryJSON("x").update(
+              "branches_url", base_url + "/mock/branches{/branch}")
+          RepositoryJSONConverter(JSONNav(json), creds)?.get_branches()
+        else
+          Promise[(PaginatedList[Branch] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Branch](
+      "operation-request-line/get-branch",
+      "48455",
+      "GET /repos/a%20b/c%2Fd/branches/release%2F1.x HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[BranchOrError] =>
+        GetBranch._apply_at(base_url, "a b", "c/d", "release/1.x", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Branch](
+      "operation-request-line/get-branch-oo",
+      "48456",
+      "GET /mock/branches/release%2F1.x HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[BranchOrError] =>
+        try
+          let json =
+            _TestRepositoryJSON("x").update(
+              "branches_url", base_url + "/mock/branches{/branch}")
+          RepositoryJSONConverter(JSONNav(json), creds)?
+            .get_branch("release/1.x")
+        else
+          Promise[BranchOrError]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Commit](
+      "operation-request-line/branch-get-commit-oo",
+      "48457",
+      "GET /mock/commits/abc123 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[CommitOrError] =>
+        Branch(
+          creds, "main", "abc123", base_url + "/mock/commits/abc123", true)
+          .get_commit()
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Tag]](
+      "operation-request-line/get-repository-tags",
+      "48458",
+      "GET /repos/a%20b/c%2Fd/tags?per_page=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Tag] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(5)
+        | let size: PerPage =>
+          GetRepositoryTags._apply_at(base_url, "a b", "c/d", creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[Tag] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid PerPage test value"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Tag]](
+      "operation-request-line/get-repository-tags/default-size",
+      "48459",
+      "GET /repos/octo/repo/tags HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Tag] | req.RequestError)]
+      =>
+        GetRepositoryTags._apply_at(base_url, "octo", "repo", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Tag]](
+      "operation-request-line/get-repository-tags-oo",
+      "48460",
+      "GET /mock/tags?per_page=7 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Tag] | req.RequestError)]
+      =>
+        try
+          let json =
+            _TestRepositoryJSON("x").update("tags_url", base_url + "/mock/tags")
+          let repo = RepositoryJSONConverter(JSONNav(json), creds)?
+          match \exhaustive\ MakePerPage(7)
+          | let size: PerPage => repo.get_tags(size)
+          | let _: ct.ValidationFailure =>
+            Promise[(PaginatedList[Tag] | req.RequestError)]
+              .> apply(req.InvalidURL("Invalid PerPage test value"))
+          end
+        else
+          Promise[(PaginatedList[Tag] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Tag]](
+      "operation-request-line/get-repository-tags-oo/default-size",
+      "48461",
+      "GET /mock/tags HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Tag] | req.RequestError)]
+      =>
+        try
+          let json =
+            _TestRepositoryJSON("x").update("tags_url", base_url + "/mock/tags")
+          RepositoryJSONConverter(JSONNav(json), creds)?.get_tags()
+        else
+          Promise[(PaginatedList[Tag] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Commit](
+      "operation-request-line/tag-get-commit-oo",
+      "48462",
+      "GET /mock/commits/def456 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[CommitOrError] =>
+        Tag(
+          creds,
+          "0.16.0",
+          "def456",
+          base_url + "/mock/commits/def456",
+          "https://example.invalid/zip",
+          "https://example.invalid/tar")
+          .get_commit()
+      } val where authenticated = true))
 
     test(_TestOperationRequestLine[Repository](
       "operation-request-line/get-repository",
