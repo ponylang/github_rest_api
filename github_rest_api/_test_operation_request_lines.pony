@@ -1931,6 +1931,185 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val))
 
+    test(_TestOperationRequestLine[PaginatedList[CommitSummary]](
+      "operation-request-line/get-repository-commits",
+      "48560",
+      "GET /repos/a%2Fb/x%20y/commits" +
+        "?sha=feat%2Fv1&path=src%2Fa%20b.pony" +
+        "&author=a%2Bb%40ex.com&committer=c%2Fd" +
+        "&since=2026-01-01T00%3A00%3A00Z" +
+        "&until=2026-02-01T00%3A00%3A00Z&per_page=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(5)
+        | let size: PerPage =>
+          GetRepositoryCommits._apply_at(
+            base_url,
+            "a/b",
+            "x y",
+            creds,
+            "feat/v1",
+            "src/a b.pony",
+            "a+b@ex.com",
+            "c/d",
+            "2026-01-01T00:00:00Z",
+            "2026-02-01T00:00:00Z",
+            size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(5) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CommitSummary]](
+      "operation-request-line/get-repository-commits/default-params",
+      "48561",
+      "GET /repos/o/r/commits HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+      =>
+        GetRepositoryCommits._apply_at(base_url, "o", "r", creds)
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[CommitSummary]](
+      "operation-request-line/get-repository-commits-oo",
+      "48562",
+      "GET /mock/commits" +
+        "?sha=feat%2Fv1&path=src%2Fa%20b.pony" +
+        "&author=a%2Bb%40ex.com&committer=c%2Fd" +
+        "&since=2026-01-01T00%3A00%3A00Z" +
+        "&until=2026-02-01T00%3A00%3A00Z&per_page=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+      =>
+        try
+          let repo = _CommitListTestFixture.repo(base_url, creds)?
+          let size = MakePerPage(5) as PerPage
+          repo.get_commits(
+            "feat/v1",
+            "src/a b.pony",
+            "a+b@ex.com",
+            "c/d",
+            "2026-01-01T00:00:00Z",
+            "2026-02-01T00:00:00Z",
+            size)
+        else
+          Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CommitSummary]](
+      "operation-request-line/get-repository-commits-oo/default-params",
+      "48563",
+      "GET /mock/commits HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+      =>
+        try
+          _CommitListTestFixture.repo(base_url, creds)?.get_commits()
+        else
+          Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[CommitSummary]](
+      "operation-request-line/get-pull-request-commits",
+      "48564",
+      "GET /repos/a%2Fb/x%20y/pulls/42/commits?per_page=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(5)
+        | let size: PerPage =>
+          GetPullRequestCommits._apply_at(
+            base_url, "a/b", "x y", 42, creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(5) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CommitSummary]](
+      "operation-request-line/get-pull-request-commits/default-size",
+      "48565",
+      "GET /repos/o/r/pulls/42/commits HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+      =>
+        GetPullRequestCommits._apply_at(base_url, "o", "r", 42, creds)
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[CommitSummary]](
+      "operation-request-line/get-pull-request-commits-oo",
+      "48566",
+      "GET /mock/pulls/42/commits?per_page=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+      =>
+        try
+          let pr = _CommitListTestFixture.pr(base_url, creds)?
+          let size = MakePerPage(5) as PerPage
+          pr.get_commits(size)
+        else
+          Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid pull request test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CommitSummary]](
+      "operation-request-line/get-pull-request-commits-oo/default-size",
+      "48567",
+      "GET /mock/pulls/42/commits HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+      =>
+        try
+          _CommitListTestFixture.pr(base_url, creds)?.get_commits()
+        else
+          Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid pull request test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[Commit](
+      "operation-request-line/commit-summary-get-commit-oo",
+      "48568",
+      "GET /mock/commits/abc123 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[CommitOrError] =>
+        try
+          _CommitListTestFixture.summary(base_url, creds)?.get_commit()
+        else
+          Promise[CommitOrError]
+            .> apply(req.InvalidURL("Invalid commit summary test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequest]](
+      "operation-request-line/commit-summary-get-pull-requests-oo",
+      "48569",
+      "GET /mock/commits/abc123/pulls?per_page=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+      =>
+        try
+          let cs = _CommitListTestFixture.summary(base_url, creds)?
+          let size = MakePerPage(5) as PerPage
+          cs.get_pull_requests(size)
+        else
+          Promise[(PaginatedList[PullRequest] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid commit summary test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequest]](
+      "operation-request-line/" +
+        "commit-summary-get-pull-requests-oo/default-size",
+      "48570",
+      "GET /mock/commits/abc123/pulls HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequest] | req.RequestError)]
+      =>
+        try
+          _CommitListTestFixture.summary(base_url, creds)?.get_pull_requests()
+        else
+          Promise[(PaginatedList[PullRequest] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid commit summary test fixture"))
+        end
+      } val))
+
     test(_TestOperationRequestLine[Repository](
       "operation-request-line/get-repository",
       "48231",
