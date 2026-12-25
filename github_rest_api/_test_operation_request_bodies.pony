@@ -717,6 +717,187 @@ primitive \nodoc\ _OperationRequestBodyTests
           Promise[LabelOrError] .> apply(req.ConversionFailed)
         end
       } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/create-milestone/required-only",
+      "48526",
+      """{"title":"v1.0"}""",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        CreateMilestone._apply_at(base_url, "o", "r", "v1.0", creds)
+      } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/create-milestone/all-fields",
+      "48527",
+      """
+      {"title":"v1.0","state":"closed","description":"First release",
+       "due_on":"2026-12-31T23:59:59Z"}
+      """,
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        CreateMilestone._apply_at(
+          base_url,
+          "o",
+          "r",
+          "v1.0",
+          creds
+          where state = StateClosed,
+          description = "First release",
+          due_on = "2026-12-31T23:59:59Z")
+      } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/create-milestone/empty-description",
+      "48528",
+      """{"title":"v1.0","description":""}""",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        CreateMilestone._apply_at(
+          base_url, "o", "r", "v1.0", creds where description = "")
+      } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/create-milestone/escaping",
+      "48529",
+      """{"title":"say \"v1\"","description":"line1\nline2"}""",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        CreateMilestone._apply_at(
+          base_url,
+          "o",
+          "r",
+          "say \"v1\"",
+          creds
+          where description = "line1\nline2")
+      } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/create-milestone-oo",
+      "48530",
+      """
+      {"title":"v2.0","state":"open","description":"OO desc",
+       "due_on":"2027-01-15T00:00:00Z"}
+      """,
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        try
+          _MilestoneTestRepository(base_url, creds)?.create_milestone(
+            "v2.0"
+            where state = StateOpen,
+            milestone_description = "OO desc",
+            due_on = "2027-01-15T00:00:00Z")
+        else
+          Promise[MilestoneOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/update-milestone/empty",
+      "48531",
+      """{}""",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        UpdateMilestone._apply_at(base_url, "o", "r", 42, creds)
+      } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/update-milestone/title",
+      "48532",
+      """{"title":"v2.1"}""",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        UpdateMilestone._apply_at(
+          base_url, "o", "r", 42, creds where title = "v2.1")
+      } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/update-milestone/state-open",
+      "48533",
+      """{"state":"open"}""",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        UpdateMilestone._apply_at(
+          base_url, "o", "r", 42, creds where state = StateOpen)
+      } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/update-milestone/empty-description",
+      "48534",
+      """{"description":""}""",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        UpdateMilestone._apply_at(
+          base_url, "o", "r", 42, creds where description = "")
+      } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/update-milestone/due-on",
+      "48535",
+      """{"due_on":"2027-06-01T12:00:00Z"}""",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        UpdateMilestone._apply_at(
+          base_url,
+          "o",
+          "r",
+          42,
+          creds
+          where due_on = "2027-06-01T12:00:00Z")
+      } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/update-milestone/all-fields",
+      "48536",
+      """
+      {"title":"v3.0","state":"closed","description":"Done",
+       "due_on":"2027-12-31T23:59:59Z"}
+      """,
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        UpdateMilestone._apply_at(
+          base_url,
+          "o",
+          "r",
+          42,
+          creds
+          where title = "v3.0",
+          state = StateClosed,
+          description = "Done",
+          due_on = "2027-12-31T23:59:59Z")
+      } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/update-milestone-oo",
+      "48537",
+      """
+      {"title":"oo-title","state":"closed","description":"oo-desc",
+       "due_on":"2028-02-02T02:02:02Z"}
+      """,
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        try
+          _MilestoneTestFixture(base_url, creds)?.update(
+            where new_title = "oo-title",
+            new_state = StateClosed,
+            new_description = "oo-desc",
+            new_due_on = "2028-02-02T02:02:02Z")
+        else
+          Promise[MilestoneOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/create-milestone-oo/required-only",
+      "48546",
+      """{"title":"v2.0"}""",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        try
+          _MilestoneTestRepository(base_url, creds)?.create_milestone("v2.0")
+        else
+          Promise[MilestoneOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[Milestone](
+      "operation-request-body/update-milestone-oo/empty",
+      "48547",
+      """{}""",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        try
+          _MilestoneTestFixture(base_url, creds)?.update()
+        else
+          Promise[MilestoneOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
 
 class \nodoc\ iso _TestOperationRequestBody[A: Any val] is UnitTest
   """

@@ -1724,6 +1724,213 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val))
 
+    test(_TestOperationRequestLine[PaginatedList[Milestone]](
+      "operation-request-line/get-repository-milestones",
+      "48510",
+      "GET /repos/a%2Fb/x%20y/milestones" +
+        "?state=closed&sort=completeness&direction=desc&per_page=7 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Milestone] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(7)
+        | let size: PerPage =>
+          GetRepositoryMilestones._apply_at(
+            base_url,
+            "a/b",
+            "x y",
+            creds,
+            StateClosed,
+            SortByCompleteness,
+            SortDescending,
+            size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[Milestone] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(7) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Milestone]](
+      "operation-request-line/get-repository-milestones/default-params",
+      "48511",
+      "GET /repos/o/r/milestones?state=open&sort=due_on&direction=asc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Milestone] | req.RequestError)]
+      =>
+        GetRepositoryMilestones._apply_at(base_url, "o", "r", creds)
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[Milestone]](
+      "operation-request-line/get-repository-milestones-oo",
+      "48512",
+      "GET /mock/milestones" +
+        "?state=all&sort=completeness&direction=desc&per_page=7 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Milestone] | req.RequestError)]
+      =>
+        try
+          let repo = _MilestoneTestRepository(base_url, creds)?
+          let size = MakePerPage(7) as PerPage
+          repo.get_milestones(
+            StateAll, SortByCompleteness, SortDescending, size)
+        else
+          Promise[(PaginatedList[Milestone] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Milestone]](
+      "operation-request-line/get-repository-milestones-oo/default-params",
+      "48513",
+      "GET /mock/milestones?state=open&sort=due_on&direction=asc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Milestone] | req.RequestError)]
+      =>
+        try
+          let repo = _MilestoneTestRepository(base_url, creds)?
+          repo.get_milestones()
+        else
+          Promise[(PaginatedList[Milestone] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[Milestone](
+      "operation-request-line/get-milestone",
+      "48514",
+      "GET /repos/a%2Fb/x%20y/milestones/42 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        GetMilestone._apply_at(base_url, "a/b", "x y", 42, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Milestone](
+      "operation-request-line/get-milestone-oo",
+      "48515",
+      "GET /mock/milestones/42 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        try
+          _MilestoneTestRepository(base_url, creds)?.get_milestone(42)
+        else
+          Promise[MilestoneOrError]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Milestone](
+      "operation-request-line/create-milestone",
+      "48516",
+      "POST /repos/a%2Fb/x%20y/milestones HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        CreateMilestone._apply_at(base_url, "a/b", "x y", "v1.0", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Milestone](
+      "operation-request-line/create-milestone-oo",
+      "48517",
+      "POST /mock/milestones HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        try
+          _MilestoneTestRepository(base_url, creds)?.create_milestone("v1.0")
+        else
+          Promise[MilestoneOrError]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Milestone](
+      "operation-request-line/update-milestone",
+      "48518",
+      "PATCH /repos/a%2Fb/x%20y/milestones/42 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        UpdateMilestone._apply_at(
+          base_url, "a/b", "x y", 42, creds where title = "v2.0")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Milestone](
+      "operation-request-line/update-milestone-oo",
+      "48519",
+      "PATCH /mock/milestones/42 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[MilestoneOrError]
+      =>
+        try
+          _MilestoneTestFixture(base_url, creds)?
+            .update(where new_title = "v2.0")
+        else
+          Promise[MilestoneOrError]
+            .> apply(req.InvalidURL("Invalid milestone test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-milestone",
+      "48520",
+      "DELETE /repos/a%2Fb/x%20y/milestones/42 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.DeletedOrError]
+      =>
+        DeleteMilestone._apply_at(base_url, "a/b", "x y", 42, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-milestone-oo",
+      "48521",
+      "DELETE /mock/milestones/42 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.DeletedOrError]
+      =>
+        try
+          _MilestoneTestFixture(base_url, creds)?.delete()
+        else
+          Promise[req.DeletedOrError]
+            .> apply(req.InvalidURL("Invalid milestone test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Label]](
+      "operation-request-line/get-milestone-labels",
+      "48522",
+      "GET /repos/a%2Fb/x%20y/milestones/42/labels?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Label] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(13)
+        | let size: PerPage =>
+          GetMilestoneLabels._apply_at(base_url, "a/b", "x y", 42, creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[Label] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(13) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Label]](
+      "operation-request-line/get-milestone-labels/default-size",
+      "48523",
+      "GET /repos/o/r/milestones/42/labels HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Label] | req.RequestError)]
+      =>
+        GetMilestoneLabels._apply_at(base_url, "o", "r", 42, creds)
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[Label]](
+      "operation-request-line/get-milestone-labels-oo",
+      "48524",
+      "GET /mock/milestones/42/labels?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Label] | req.RequestError)]
+      =>
+        try
+          let ms = _MilestoneTestFixture(base_url, creds)?
+          let size = MakePerPage(13) as PerPage
+          ms.get_labels(size)
+        else
+          Promise[(PaginatedList[Label] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid milestone test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Label]](
+      "operation-request-line/get-milestone-labels-oo/default-size",
+      "48525",
+      "GET /mock/milestones/42/labels HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Label] | req.RequestError)]
+      =>
+        try
+          _MilestoneTestFixture(base_url, creds)?.get_labels()
+        else
+          Promise[(PaginatedList[Label] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid milestone test fixture"))
+        end
+      } val))
+
     test(_TestOperationRequestLine[Repository](
       "operation-request-line/get-repository",
       "48231",

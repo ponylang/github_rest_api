@@ -41,7 +41,7 @@ primitive \nodoc\ _TestAssertOptionalString
   `None`.
   """
   fun apply(
-    h: PropertyHelper,
+    h: (TestHelper | PropertyHelper),
     expected: (String | None),
     actual: (String | None),
     what: String)
@@ -2348,3 +2348,149 @@ class \nodoc\ _TestTagJSONConverterMissingField is UnitTest
         h.fail("converter should have raised for " + desc)
       end
     end
+
+primitive \nodoc\ _TestMilestoneJSON
+  """
+  Builds a valid milestone JSON object whose string field values end in `b`.
+  """
+  fun apply(b: String val): JSONObject =>
+    JSONObject
+      .update("id", I64(101))
+      .update("node_id", "mnid_" + b)
+      .update("number", I64(7))
+      .update("title", "mtitle_" + b)
+      .update("description", "mdesc_" + b)
+      .update("state", "mstate_" + b)
+      .update("creator", _TestUserJSON(b))
+      .update("open_issues", I64(4))
+      .update("closed_issues", I64(9))
+      .update("url", "murl_" + b)
+      .update("html_url", "mhtml_" + b)
+      .update("labels_url", "mlabels_" + b)
+      .update("created_at", "mca_" + b)
+      .update("updated_at", "mua_" + b)
+      .update("closed_at", "mcl_" + b)
+      .update("due_on", "mdue_" + b)
+
+class \nodoc\ _TestMilestoneJSONConverterPreservesValues is UnitTest
+  fun name(): String => "milestone-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    h.for_all[String](
+      recover val Generators.ascii_printable(1, 20) end)(
+      {(base, h)(creds) =>
+        let b: String val = base.clone()
+        let obj = _TestMilestoneJSON(b)
+        try
+          let m = MilestoneJSONConverter(JSONNav(obj), creds)?
+          h.assert_eq[I64](101, m.id)
+          h.assert_eq[String]("mnid_" + b, m.node_id)
+          h.assert_eq[I64](7, m.number)
+          h.assert_eq[String]("mtitle_" + b, m.title)
+          _TestAssertOptionalString(
+            h, "mdesc_" + b, m.description, "description")
+          h.assert_eq[String]("mstate_" + b, m.state)
+          h.assert_eq[String]("login_" + b, m.creator.login)
+          h.assert_eq[I64](4, m.open_issues)
+          h.assert_eq[I64](9, m.closed_issues)
+          h.assert_eq[String]("murl_" + b, m.url)
+          h.assert_eq[String]("mhtml_" + b, m.html_url)
+          h.assert_eq[String]("mlabels_" + b, m.labels_url)
+          h.assert_eq[String]("mca_" + b, m.created_at)
+          h.assert_eq[String]("mua_" + b, m.updated_at)
+          _TestAssertOptionalString(h, "mcl_" + b, m.closed_at, "closed_at")
+          _TestAssertOptionalString(h, "mdue_" + b, m.due_on, "due_on")
+        else
+          h.fail("converter raised an error")
+        end
+      })?
+
+class \nodoc\ _TestMilestoneJSONConverterMissingField is UnitTest
+  fun name(): String => "milestone-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let base = _TestMilestoneJSON("test")
+    let required: Array[String] val =
+      [ "id"; "node_id"; "number"; "title"; "state"; "creator"
+        "open_issues"; "closed_issues"; "url"; "html_url"; "labels_url"
+        "created_at"; "updated_at" ]
+    _TestRequiredFields(h, MilestoneJSONConverter, base, required)
+
+class \nodoc\ _TestMilestoneJSONConverterNullAndAbsentOptionalFields
+  is UnitTest
+  fun name(): String =>
+    "milestone-json-converter/null-and-absent-optional-fields"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    let optional_fields: Array[String] val =
+      ["description"; "closed_at"; "due_on"]
+
+    // Clear one optional field at a time so swapping two fields fails the test.
+    let modes: Array[(String, {(String): JSONObject} val)] val =
+      [ ( "null",
+          {(field: String): JSONObject =>
+            _TestMilestoneJSON("i").update(field, None)
+          } val)
+        ( "absent",
+          {(field: String): JSONObject =>
+            _TestMilestoneJSON("i").remove(field)
+          } val) ]
+    for (desc, make_obj) in modes.values() do
+      let m_desc =
+        MilestoneJSONConverter(JSONNav(make_obj("description")), creds)?
+      _TestAssertOptionalString(h, None, m_desc.description, desc + " desc")
+      _TestAssertOptionalString(
+        h, "mcl_i", m_desc.closed_at, desc + " desc keeps closed_at")
+      _TestAssertOptionalString(
+        h, "mdue_i", m_desc.due_on, desc + " desc keeps due_on")
+
+      let m_closed =
+        MilestoneJSONConverter(JSONNav(make_obj("closed_at")), creds)?
+      _TestAssertOptionalString(
+        h, "mdesc_i", m_closed.description, desc + " closed keeps desc")
+      _TestAssertOptionalString(
+        h, None, m_closed.closed_at, desc + " closed_at")
+      _TestAssertOptionalString(
+        h, "mdue_i", m_closed.due_on, desc + " closed keeps due_on")
+
+      let m_due = MilestoneJSONConverter(JSONNav(make_obj("due_on")), creds)?
+      _TestAssertOptionalString(
+        h, "mdesc_i", m_due.description, desc + " due keeps desc")
+      _TestAssertOptionalString(
+        h, "mcl_i", m_due.closed_at, desc + " due keeps closed_at")
+      _TestAssertOptionalString(h, None, m_due.due_on, desc + " due_on")
+    end
+
+    let emptied =
+      _TestMilestoneJSON("e")
+        .update("description", "")
+        .update("closed_at", "")
+        .update("due_on", "")
+    let me = MilestoneJSONConverter(JSONNav(emptied), creds)?
+    _TestAssertOptionalString(h, "", me.description, "empty description")
+    _TestAssertOptionalString(h, "", me.closed_at, "empty closed_at")
+    _TestAssertOptionalString(h, "", me.due_on, "empty due_on")
+
+    for field in optional_fields.values() do
+      let bad_values: Array[(String, JSONValue)] val =
+        [ ("int", I64(5))
+          ("bool", true)
+          ("array", JSONArray)
+          ("object", JSONObject) ]
+      for (desc, bad) in bad_values.values() do
+        try
+          let obj = _TestMilestoneJSON("bad").update(field, bad)
+          MilestoneJSONConverter(JSONNav(obj), creds)?
+          h.fail("expected error for " + field + " = " + desc)
+        end
+      end
+    end
+
+class \nodoc\ _TestMilestoneJSONConverterNullCreator is UnitTest
+  fun name(): String => "milestone-json-converter/null-creator"
+
+  fun ref apply(h: TestHelper) =>
+    _TestRejectsMalformed(
+      h, MilestoneJSONConverter, _TestMilestoneJSON("nc"), [("creator", None)])

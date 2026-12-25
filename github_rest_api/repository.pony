@@ -7,10 +7,11 @@ class val Repository
   """
   A GitHub repository. Contains the repository's metadata, feature flags,
   counts, and API/clone URLs. Provides convenience methods for creating
-  issues, labels, pull requests, and releases; deleting labels; starring,
-  unstarring, and checking star status; checking assignees; and fetching
-  branches, tags, commits, forks, assignees, issues, labels, pull requests,
-  conversation comments, releases, and release assets.
+  issues, labels, milestones, pull requests, and releases; deleting labels;
+  starring, unstarring, and checking star status; checking assignees; and
+  fetching branches, tags, commits, forks, assignees, issues, labels,
+  milestones, pull requests, conversation comments, releases, and release
+  assets.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -764,6 +765,91 @@ class val Repository
 
   fun _is_starred_at(base_url: String): Promise[req.BoolOrError] =>
     CheckRepositoryStar._apply_at(base_url, owner.login, name, _creds)
+
+  fun get_milestones(
+    state: IssueState = StateOpen,
+    sort: MilestoneSort = SortByDueOn,
+    direction: SortDirection = SortAscending,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Milestone] | req.RequestError)]
+  =>
+    """
+    Lists open milestones in this repository by default, sorted by due date in
+    ascending order. Use `StateClosed` or `StateAll` to change the state
+    filter, `SortByCompleteness` to sort by completion percentage, and
+    `SortDescending` to reverse the sort order. Use `MakePerPage` to set the
+    page size (GitHub defaults to 30 when `per_page` is `None`) and
+    `next_page()` to fetch the next page. A null `creator` on any milestone on
+    the page causes `ConversionFailed`.
+
+    If you construct a repository or convert JSON yourself, use a trusted
+    `milestones_url`; if your credentials include a token, this method sends
+    that token there. A malformed `milestones_url` template resolves the
+    returned promise to `InvalidURL` without opening a connection.
+    """
+    match \exhaustive\ ut.URITemplateParse(milestones_url)
+    | let tpl: ut.URITemplate =>
+      GetRepositoryMilestones._list(
+        tpl.expand(ut.URITemplateVariables),
+        _creds,
+        state,
+        sort,
+        direction,
+        per_page)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[Milestone] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
+
+  fun get_milestone(number: I64): Promise[MilestoneOrError] =>
+    """
+    Fetches milestone `number` in this repository. A null `creator` in the
+    response causes `ConversionFailed`.
+
+    If you construct a repository or convert JSON yourself, use a trusted
+    `milestones_url`; if your credentials include a token, this method sends
+    that token there. A malformed `milestones_url` template or one that does
+    not accept a milestone number resolves the returned promise to
+    `InvalidURL` without opening a connection.
+    """
+    match \exhaustive\ _MilestoneURL.expand_template(milestones_url, number)
+    | let u: String => GetMilestone._by_url(u, _creds)
+    | let e: req.InvalidURL => Promise[MilestoneOrError] .> apply(e)
+    end
+
+  fun create_milestone(
+    title: String,
+    state: (StateOpen | StateClosed | None) = None,
+    milestone_description: (String | None) = None,
+    due_on: (String | None) = None)
+    : Promise[MilestoneOrError]
+  =>
+    """
+    Creates a milestone with `title` in this repository. Passing `None` omits
+    optional fields (GitHub defaults `state` to `"open"`). Pass `due_on` as an
+    ISO 8601 timestamp (`YYYY-MM-DDTHH:MM:SSZ`).
+
+    If the returned promise resolves to `ConversionFailed`, check GitHub
+    before retrying because GitHub may have accepted the write. A null
+    `creator` in the response causes `ConversionFailed`.
+
+    If you construct a repository or convert JSON yourself, use a trusted
+    `milestones_url`; if your credentials include a token, this method sends
+    that token there. A malformed `milestones_url` template resolves the
+    returned promise to `InvalidURL` without opening a connection.
+    """
+    match \exhaustive\ ut.URITemplateParse(milestones_url)
+    | let tpl: ut.URITemplate =>
+      CreateMilestone._by_url(
+        tpl.expand(ut.URITemplateVariables),
+        title,
+        _creds,
+        state,
+        milestone_description,
+        due_on)
+    | let e: ut.URITemplateParseError =>
+      Promise[MilestoneOrError] .> apply(req.InvalidURL(e.message))
+    end
 
 primitive GetRepository
   """

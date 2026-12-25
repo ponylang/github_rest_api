@@ -199,3 +199,22 @@ Passing a pull request number to `remove-all-issue-labels` or `remove-all-issue-
 The release update and delete examples change real GitHub releases. Set `GITHUB_TOKEN` to a personal access token with write access. For `update-release` and `update-release-oo`, pass the owner, repository name, release ID, and replacement name as positional arguments. For `delete-release` and `delete-release-oo`, pass the owner, repository name, and release ID. Obtain the numeric release ID from `Release.id` or the end of the release's API `url` (the web URL uses the tag name instead). Deleting a release leaves the Git tag in the repository.
 
 The release asset update and delete examples change real GitHub release assets. Set `GITHUB_TOKEN` to a personal access token with write access. For `update-release-asset` and `update-release-asset-oo`, pass the owner, repository name, asset ID, and replacement file name as positional arguments. For `delete-release-asset` and `delete-release-asset-oo`, pass the owner, repository name, and asset ID. Obtain the numeric asset ID from `Asset.id` or the end of `Asset.url`.
+
+## Milestones
+
+| Example | Style | Description |
+|---------|-------|-------------|
+| `get-repository-milestones` | Functional | List open and closed milestones for `ponylang/ponyc` with `GetRepositoryMilestones` |
+| `get-repository-milestones-oo` | OO | List the same milestones with `Repository.get_milestones` |
+| `get-milestone` | Functional | Fetch `ponylang/ponyc` milestone #1 with `GetMilestone` |
+| `get-milestone-oo` | OO | Fetch `ponylang/ponyc` milestone #1 with `Repository.get_milestone` |
+| `get-milestone-labels` | Functional | List labels for every issue in `ponylang/ponyc` milestone #1 with `GetMilestoneLabels` |
+| `get-milestone-labels-oo` | OO | List the same labels with `Milestone.get_labels` |
+| `create-milestone` | Functional | Create a milestone with `CreateMilestone` |
+| `create-milestone-oo` | OO | Create a milestone with `Repository.create_milestone` |
+| `update-milestone` | Functional | Change a milestone title with `UpdateMilestone` |
+| `update-milestone-oo` | OO | Change a milestone title with `Milestone.update` |
+| `delete-milestone` | Functional | Permanently delete a milestone with `DeleteMilestone` |
+| `delete-milestone-oo` | OO | Permanently delete a milestone with `Milestone.delete` |
+
+The milestone create, update, and delete examples change real GitHub milestones. Set `GITHUB_TOKEN` to a personal access token with write access. Pass `OWNER REPO TITLE` to `create-milestone` and `create-milestone-oo`, `OWNER REPO NUMBER TITLE` to `update-milestone` and `update-milestone-oo`, and `OWNER REPO NUMBER` to `delete-milestone` and `delete-milestone-oo`.
