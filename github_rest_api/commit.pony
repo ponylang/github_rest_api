@@ -13,9 +13,9 @@ class val Commit
 
   GitHub returns a commit's changed files in pages of up to 300 and lists no
   more than 3000 of them, so when the pages hold 3000 files in total, the
-  commit can have more that GitHub does not list. `files` holds one page;
-  from `GetCommit.apply` and `Repository.get_commit` it is the first. Call
-  `next_page()` on each page until it returns `None` to get the rest.
+  commit can have more that GitHub does not list. `files` holds one page; on
+  an initial fetch it is the first. Call `next_page()` on each page until it
+  returns `None` to get the rest.
 
   When the response to `next_page()` or `prev_page()` holds a different
   commit, the Promise resolves to `ConversionFailed`. This happens when the

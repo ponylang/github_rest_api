@@ -115,6 +115,8 @@ The comment update and delete examples change real comments. Set `GITHUB_TOKEN` 
 | `get-pull-request-oo` | OO | Same as `get-pull-request`, chaining through `Repository.get_pull_request()` |
 | `get-pull-request-files` | Functional | List files changed in a pull request with pagination |
 | `get-pull-request-files-oo` | OO | Same as `get-pull-request-files`, chaining through `PullRequest.get_files()` |
+| `get-pull-request-commits` | Functional | List commits on `ponylang/github_rest_api` pull request #274 with `GetPullRequestCommits` |
+| `get-pull-request-commits-oo` | OO | List the same commits with `PullRequest.get_commits` |
 | `get-pull-request-comments-oo` | OO | Read conversation comments with `PullRequest.get_comments` |
 | `create-pull-request-comment-oo` | OO | Post a conversation comment with `PullRequest.create_comment` |
 | `check-pull-request-merged` | Functional | Check whether `ponylang/github_rest_api` pull request #272 has been merged with `CheckPullRequestMerged` |
@@ -130,6 +132,10 @@ The functional examples `get-issue-comments` and `create-issue-comment` also wor
 |---------|-------|-------------|
 | `get-commit` | Functional | Fetch a commit by SHA and list its changed files with pagination |
 | `get-commit-oo` | OO | Same as `get-commit`, chaining through `Repository.get_commit()` |
+| `get-repository-commits` | Functional | List recent commits in `ponylang/github_rest_api` with `GetRepositoryCommits` |
+| `get-repository-commits-oo` | OO | List the same commits with `Repository.get_commits` |
+| `get-commit-summary-commit-oo` | OO | Fetch the full `Commit` and changed file count for a listed commit with `CommitSummary.get_commit` |
+| `get-commit-summary-pull-requests-oo` | OO | List pull requests associated with a listed commit with `CommitSummary.get_pull_requests` |
 | `get-commit-pull-requests` | Functional | List pull requests associated with a commit on `ponylang/github_rest_api` with `GetCommitPullRequests` |
 | `get-commit-pull-requests-oo` | OO | List the same pull requests with `Commit.get_pull_requests` |
 

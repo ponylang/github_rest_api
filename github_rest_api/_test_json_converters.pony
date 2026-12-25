@@ -2494,3 +2494,85 @@ class \nodoc\ _TestMilestoneJSONConverterNullCreator is UnitTest
   fun ref apply(h: TestHelper) =>
     _TestRejectsMalformed(
       h, MilestoneJSONConverter, _TestMilestoneJSON("nc"), [("creator", None)])
+
+primitive \nodoc\ _TestCommitSummaryJSON
+  """
+  Builds a valid CommitSummary JSON object (without `files`) whose string
+  field values end in `b`.
+  """
+  fun apply(b: String val): JSONObject =>
+    JSONObject
+      .update("sha", "cssha_" + b)
+      .update("commit", _TestGitCommitJSON(b))
+      .update("url", "csurl_" + b)
+      .update("html_url", "cshtml_" + b)
+      .update("comments_url", "cscurl_" + b)
+
+class \nodoc\ _TestCommitSummaryJSONConverterPreservesValues is UnitTest
+  fun name(): String => "commit-summary-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    h.for_all[String](
+      recover val Generators.ascii_printable(1, 20) end)(
+      {(base, h)(creds) =>
+        let b: String val = base.clone()
+        let author =
+          JSONObject
+            .update("name", "aname_" + b)
+            .update("email", "aemail_" + b)
+        let committer =
+          JSONObject
+            .update("name", "cname_" + b)
+            .update("email", "cemail_" + b)
+        let git_commit =
+          JSONObject
+            .update("author", author)
+            .update("committer", committer)
+            .update("message", "message_" + b)
+            .update("url", "gcurl_" + b)
+        let obj =
+          _TestCommitSummaryJSON(b)
+            .update("commit", git_commit)
+        try
+          let cs = CommitSummaryJSONConverter(JSONNav(obj), creds)?
+          h.assert_eq[String]("cssha_" + b, cs.sha)
+          h.assert_eq[String]("aname_" + b, cs.git_commit.author.name)
+          h.assert_eq[String]("aemail_" + b, cs.git_commit.author.email)
+          h.assert_eq[String]("cname_" + b, cs.git_commit.committer.name)
+          h.assert_eq[String]("cemail_" + b, cs.git_commit.committer.email)
+          h.assert_eq[String]("message_" + b, cs.git_commit.message)
+          h.assert_eq[String]("gcurl_" + b, cs.git_commit.url)
+          h.assert_eq[String]("csurl_" + b, cs.url)
+          h.assert_eq[String]("cshtml_" + b, cs.html_url)
+          h.assert_eq[String]("cscurl_" + b, cs.comments_url)
+        else
+          h.fail("converter raised an error")
+        end
+      })?
+
+class \nodoc\ _TestCommitSummaryJSONConverterMissingField is UnitTest
+  fun name(): String => "commit-summary-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let base = _TestCommitSummaryJSON("test")
+    let required: Array[String] val =
+      ["sha"; "commit"; "url"; "html_url"; "comments_url"]
+    _TestRequiredFields(h, CommitSummaryJSONConverter, base, required)
+    let creds = _TestDummyCredentials(h)
+    let bad_commits: Array[(String, JSONValue)] val =
+      [ ("missing commit.message", _TestGitCommitJSON("test").remove("message"))
+        ("null commit.author",
+          _TestGitCommitJSON("test").update("author", None))
+        ("null commit.committer",
+          _TestGitCommitJSON("test").update("committer", None))
+        ("null commit", None)
+        ("string commit", "not-an-object")
+        ("int commit", I64(42))
+        ("array commit", JSONArray) ]
+    for (desc, bad) in bad_commits.values() do
+      try
+        CommitSummaryJSONConverter(JSONNav(base.update("commit", bad)), creds)?
+        h.fail("converter should have raised for " + desc)
+      end
+    end

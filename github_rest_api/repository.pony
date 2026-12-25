@@ -518,6 +518,66 @@ class val Repository
         req.InvalidURL(e.message))
     end
 
+  fun get_commits(
+    sha: String = "",
+    path: String = "",
+    author: String = "",
+    committer: String = "",
+    since: String = "",
+    until_time: String = "",
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+  =>
+    """
+    Lists commits in this repository as a paginated list. `get_commits` omits
+    the query parameter for any empty filter. Pass filters with `where` named
+    arguments to avoid mixing up adjacent `String` parameters:
+
+    - `sha`: Branch name, tag name, or commit SHA to start listing from
+      (defaults to the repository's default branch).
+    - `path`: Only return commits containing this file path.
+    - `author`: GitHub username or email address of the commit author.
+    - `committer`: GitHub username or email address of the committer.
+    - `since`: Only return commits with a committer date on or after this
+      ISO 8601 timestamp (`YYYY-MM-DDTHH:MM:SSZ`).
+    - `until_time`: Only return commits with a committer date on or before
+      this ISO 8601 timestamp (`YYYY-MM-DDTHH:MM:SSZ`; maps to GitHub's
+      `until` query parameter).
+
+    GitHub evaluates `since` and `until_time` against commit committer dates;
+    `CommitSummary` and `GitPerson` omit commit dates. When `per_page` is
+    `None`, GitHub uses its default page size of 30. Use `MakePerPage` to set
+    a different page size, and call `next_page()` on the returned list to
+    fetch later pages.
+
+    For an empty repository, GitHub responds with HTTP 409 Conflict, and
+    `get_commits` resolves the returned promise to `UnexpectedStatus` with
+    `status() == 409`. A null `commit.author` or `commit.committer` on any
+    commit on the page causes `ConversionFailed`.
+
+    If you construct a repository or convert JSON yourself, use a trusted
+    `commits_url`; if your credentials include a token, `get_commits` sends
+    that token there. When `commits_url` is a malformed URI template,
+    `get_commits` resolves the returned promise to `InvalidURL` without
+    opening a connection.
+    """
+    match \exhaustive\ ut.URITemplateParse(commits_url)
+    | let tpl: ut.URITemplate =>
+      GetRepositoryCommits._list(
+        tpl.expand(ut.URITemplateVariables),
+        _creds,
+        sha,
+        path,
+        author,
+        committer,
+        since,
+        until_time,
+        per_page)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[CommitSummary] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
+
   fun get_issue_comment(comment_id: I64): Promise[IssueCommentOrError] =>
     """
     Fetches one issue or pull request conversation comment by comment ID.
