@@ -449,6 +449,42 @@ class \nodoc\ _TestNoContentRequesterRedirectThenPrematureClose is UnitTest
         where close_after_response = true)
     h.dispose_when_done(listener)
 
+class \nodoc\ _TestCheckRequesterRedirectThenPrematureClose is UnitTest
+  fun name(): String =>
+    "request-actors/check-requester/redirect-then-premature-close"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let host = _TestHost()
+    let port: String = "48432"
+    let url = _TestURL(host, port, "/start")
+    let target = _TestURL(host, port, "/closed")
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let receiver = _TestOneCheckFailureReceiver(h, req.ConnectionClosedEarly)
+    let responder: _Responder =
+      {(request: String)(target): String =>
+        if request.at("GET /start HTTP/1.1\r\n", 0) then
+          _TestRedirectResponse("307 Temporary Redirect", target)
+        elseif request.at("GET /closed HTTP/1.1\r\n", 0) then
+          ""
+        else
+          "HTTP/1.1 500 Unexpected\r\nContent-Length: 0\r\n\r\n"
+        end
+      } val
+    h.long_test(5_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        port,
+        sslctx,
+        responder,
+        {()(creds, url, receiver) =>
+          req.CheckRequester(creds, url, receiver)
+        } val
+        where close_after_response = true)
+    h.dispose_when_done(listener)
+
 class \nodoc\ _TestJSONRequesterCloseDelimitedSuccess is UnitTest
   fun name(): String => "request-actors/json-requester/close-delimited-success"
 

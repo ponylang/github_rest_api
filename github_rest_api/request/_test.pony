@@ -65,6 +65,7 @@ actor \nodoc\ Main is TestList
     test(_TestJSONRequesterDeadlineAcrossRedirect)
     test(_TestLinkedRequesterDeadlineAcrossRedirect)
     test(_TestNoContentRequesterDeadlineAcrossRedirect)
+    test(_TestCheckRequesterDeadlineAcrossRedirect)
     test(_TestRequestDeadlineDuringHandshake)
     test(_TestRequestDeadlineAlreadyPassed)
     test(_TestClosedFailure)

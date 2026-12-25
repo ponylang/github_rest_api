@@ -27,19 +27,24 @@ actor CheckRequester is
   Issues an HTTP GET request and interprets the status code as a boolean: 204
   means true, 404 means false, and any other status is treated as a failure.
   Used for GitHub API endpoints that answer yes/no questions via status codes
-  (e.g., checking whether a gist is starred). It does not follow redirects,
-  so a 3xx response is a failure too.
+  (e.g., checking whether a gist is starred or a user can be assigned).
+  Follows up to 5 same-origin 301, 302, 307, or 308 redirects, resolving
+  relative `Location` values against the request URL. If a redirect crosses
+  origins, has an invalid `Location`, or exceeds the 5-redirect limit, the
+  requester stops and reports a `RedirectRefused` failure.
   """
   var _http: http_client.HTTPClientConnection =
     http_client.HTTPClientConnection.none()
   var _collector: http_client.ResponseCollector = http_client.ResponseCollector
   let _creds: Credentials
   let _receiver: CheckResultReceiver
+  let _remaining_redirects: USize
   var _request_path: String = ""
   let _deadline: U64
   let _timers: Timers = Timers
   var _done: Bool = false
   var _sent: Bool = false
+  var _origin: http_client.Origin = http_client.Origin(true, "", "443")
   var _status: U16 = 0
 
   new create(creds: Credentials,
@@ -51,17 +56,20 @@ actor CheckRequester is
     """
     _creds = creds
     _receiver = receiver
+    _remaining_redirects = _MaxRedirects()
     _deadline = _RequestDeadline.from_now()
     _connect(url)
 
-  new _with_deadline(
+  new _redirect(
     creds: Credentials,
     url: String,
     receiver: CheckResultReceiver,
+    remaining_redirects: USize,
     deadline: U64)
   =>
     _creds = creds
     _receiver = receiver
+    _remaining_redirects = remaining_redirects
     _deadline = deadline
     _connect(url)
 
@@ -75,6 +83,7 @@ actor CheckRequester is
     | let conn: _OpenedConnection =>
       _http = conn.http
       _request_path = conn.request_path
+      _origin = conn.origin
       _start_deadline()
     | let err: _InvalidRequestURL =>
       _finish()
@@ -133,10 +142,31 @@ actor CheckRequester is
 
   fun ref on_response(response: http_client.Response val) =>
     """
-    Records the response status. This requester does not follow redirects.
+    On a 301, 302, 307, or 308 response with a `Location` header, resolves
+    `Location` against the request URL and follows a valid same-origin
+    redirect within the hop limit, or reports a `RedirectRefused` failure to
+    the receiver.
     """
     if _done then return end
     _status = response.status
+
+    if _ShouldFollowRedirect(http_client.GET, _status) then
+      match response.headers.get("location")
+      | let loc: String =>
+        _finish()
+        _http.close()
+        match \exhaustive\ _ResolveRedirect(
+          _origin, _request_path, loc, _remaining_redirects)
+        | let next: _FollowRedirect =>
+          CheckRequester._redirect(
+            _creds, next.url, _receiver, next.remaining, _deadline)
+        | let refused: _RedirectDenied =>
+          _receiver.failure(RedirectRefused(_status, refused.message))
+        end
+        return
+      end
+    end
+
     _collector = http_client.ResponseCollector
     _collector.set_response(response)
 

@@ -1063,6 +1063,235 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val where authenticated = true))
 
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-organization-repositories/per-page",
+      "48400",
+      "GET /orgs/a%2Fb/repos?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(13)
+        | let size: PerPage =>
+          GetOrganizationRepositories._apply_at(base_url, "a/b", creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(13) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-user-repositories",
+      "48401",
+      "GET /users/a%2Fb/repos?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(13)
+        | let size: PerPage =>
+          GetUserRepositories._apply_at(base_url, "a/b", creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(13) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-user-repositories/default-size",
+      "48402",
+      "GET /users/octocat/repos HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        GetUserRepositories._apply_at(base_url, "octocat", creds)
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-user-repositories-oo",
+      "48403",
+      "GET /users/a%2Fb/repos?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        try
+          let data = _TestUserJSON("x").update("login", "a/b")
+          let user = UserJSONConverter(JSONNav(data), creds)?
+          let size = MakePerPage(13) as PerPage
+          user._get_repos_at(base_url, size)
+        else
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid user test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-user-repositories-oo/default-size",
+      "48419",
+      "GET /users/a%2Fb/repos HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        try
+          let data = _TestUserJSON("x").update("login", "a/b")
+          let user = UserJSONConverter(JSONNav(data), creds)?
+          user._get_repos_at(base_url)
+        else
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid user test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-authenticated-user-repositories",
+      "48404",
+      "GET /user/repos?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(13)
+        | let size: PerPage =>
+          GetAuthenticatedUserRepositories._apply_at(base_url, creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(13) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-authenticated-user-repositories/default-size",
+      "48405",
+      "GET /user/repos HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        GetAuthenticatedUserRepositories._apply_at(base_url, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-repository-forks",
+      "48406",
+      "GET /repos/a%2Fb/x%20y/forks?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(13)
+        | let size: PerPage =>
+          GetRepositoryForks._apply_at(base_url, "a/b", "x y", creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(13) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-repository-forks/default-size",
+      "48407",
+      "GET /repos/o/r/forks HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        GetRepositoryForks._apply_at(base_url, "o", "r", creds)
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-repository-forks-oo",
+      "48408",
+      "GET /mock/forks?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        try
+          let repo = _RepoListTestRepository(base_url, creds)?
+          let size = MakePerPage(13) as PerPage
+          repo.get_forks(size)
+        else
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-repository-forks-oo/default-size",
+      "48409",
+      "GET /mock/forks HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        try
+          let repo = _RepoListTestRepository(base_url, creds)?
+          repo.get_forks()
+        else
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[User]](
+      "operation-request-line/get-repository-assignees",
+      "48410",
+      "GET /repos/a%2Fb/x%20y/assignees?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[User] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(13)
+        | let size: PerPage =>
+          GetRepositoryAssignees._apply_at(
+            base_url, "a/b", "x y", creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[User] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(13) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[User]](
+      "operation-request-line/get-repository-assignees/default-size",
+      "48411",
+      "GET /repos/o/r/assignees HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[User] | req.RequestError)]
+      =>
+        GetRepositoryAssignees._apply_at(base_url, "o", "r", creds)
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[User]](
+      "operation-request-line/get-repository-assignees-oo",
+      "48412",
+      "GET /mock/assignees?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[User] | req.RequestError)]
+      =>
+        try
+          let repo = _RepoListTestRepository(base_url, creds)?
+          let size = MakePerPage(13) as PerPage
+          repo.get_assignees(size)
+        else
+          Promise[(PaginatedList[User] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[User]](
+      "operation-request-line/get-repository-assignees-oo/default-size",
+      "48413",
+      "GET /mock/assignees HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[User] | req.RequestError)]
+      =>
+        try
+          let repo = _RepoListTestRepository(base_url, creds)?
+          repo.get_assignees()
+        else
+          Promise[(PaginatedList[User] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[Bool](
+      "operation-request-line/check-repository-assignee",
+      "48414",
+      "GET /repos/a%2Fb/x%20y/assignees/u%20s HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.BoolOrError] =>
+        CheckRepositoryAssignee._apply_at(
+          base_url, "a/b", "x y", "u s", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Bool](
+      "operation-request-line/check-repository-assignee-oo",
+      "48415",
+      "GET /mock/assignees/a%2Fb HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.BoolOrError] =>
+        try
+          let repo = _RepoListTestRepository(base_url, creds)?
+          repo.can_assign("a/b")
+        else
+          Promise[req.BoolOrError]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+
     test(_TestOperationRequestLine[Repository](
       "operation-request-line/get-repository",
       "48231",
