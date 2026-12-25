@@ -1552,6 +1552,178 @@ primitive \nodoc\ _OperationRequestLineTests
           .get_commit()
       } val where authenticated = true))
 
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/star-repository",
+      "48480",
+      "PUT /user/starred/a%2Fb/x%20y HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.DeletedOrError]
+      =>
+        StarRepository._apply_at(base_url, "a/b", "x y", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/star-repository-oo",
+      "48481",
+      "PUT /user/starred/a%2Fb/x%20y HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.DeletedOrError]
+      =>
+        try
+          _StarringTestRepository("a/b", "x y", creds)?._star_at(base_url)
+        else
+          Promise[req.DeletedOrError]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/unstar-repository",
+      "48482",
+      "DELETE /user/starred/a%2Fb/x%20y HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.DeletedOrError]
+      =>
+        UnstarRepository._apply_at(base_url, "a/b", "x y", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/unstar-repository-oo",
+      "48483",
+      "DELETE /user/starred/a%2Fb/x%20y HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.DeletedOrError]
+      =>
+        try
+          _StarringTestRepository("a/b", "x y", creds)?._unstar_at(base_url)
+        else
+          Promise[req.DeletedOrError]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Bool](
+      "operation-request-line/check-repository-star",
+      "48484",
+      "GET /user/starred/a%2Fb/x%20y HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.BoolOrError] =>
+        CheckRepositoryStar._apply_at(base_url, "a/b", "x y", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Bool](
+      "operation-request-line/check-repository-star-oo",
+      "48485",
+      "GET /user/starred/a%2Fb/x%20y HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.BoolOrError] =>
+        try
+          _StarringTestRepository("a/b", "x y", creds)?
+            ._is_starred_at(base_url)
+        else
+          Promise[req.BoolOrError]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-authenticated-user-starred-repositories",
+      "48486",
+      "GET /user/starred?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(13)
+        | let size: PerPage =>
+          GetAuthenticatedUserStarredRepositories._apply_at(
+            base_url, creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(13) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/" +
+        "get-authenticated-user-starred-repositories/default-size",
+      "48487",
+      "GET /user/starred HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        GetAuthenticatedUserStarredRepositories._apply_at(base_url, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-authenticated-user-starred-repositories-oo",
+      "48488",
+      "GET /user/starred?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(13)
+        | let size: PerPage =>
+          GitHub(creds)
+            ._get_authenticated_user_starred_repos_at(base_url, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(13) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/" +
+        "get-authenticated-user-starred-repositories-oo/default-size",
+      "48489",
+      "GET /user/starred HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        GitHub(creds)._get_authenticated_user_starred_repos_at(base_url)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-user-starred-repositories",
+      "48490",
+      "GET /users/a%2Fb/starred?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(13)
+        | let size: PerPage =>
+          GetUserStarredRepositories._apply_at(base_url, "a/b", creds, size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(13) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-user-starred-repositories/default-size",
+      "48491",
+      "GET /users/octocat/starred HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        GetUserStarredRepositories._apply_at(base_url, "octocat", creds)
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-user-starred-repositories-oo",
+      "48492",
+      "GET /users/a%2Fb/starred?per_page=13 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        try
+          let data = _TestUserJSON("x").update("login", "a/b")
+          let user = UserJSONConverter(JSONNav(data), creds)?
+          let size = MakePerPage(13) as PerPage
+          user._get_starred_repos_at(base_url, size)
+        else
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid user test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/get-user-starred-repositories-oo/default-size",
+      "48493",
+      "GET /users/a%2Fb/starred HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        try
+          let data = _TestUserJSON("x").update("login", "a/b")
+          let user = UserJSONConverter(JSONNav(data), creds)?
+          user._get_starred_repos_at(base_url)
+        else
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid user test fixture"))
+        end
+      } val))
+
     test(_TestOperationRequestLine[Repository](
       "operation-request-line/get-repository",
       "48231",

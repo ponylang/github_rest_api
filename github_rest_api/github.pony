@@ -81,6 +81,27 @@ class val GitHub
     """
     GetAuthenticatedUserRepositories(_creds, per_page)
 
+  fun get_authenticated_user_starred_repos(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    """
+    Lists repositories starred by the authenticated user. Use `MakePerPage` to
+    set the page size (GitHub defaults to 30 when `per_page` is `None`) and
+    `next_page()` to fetch the next page. If any repository on the page is
+    empty (with a null `pushed_at`), fetching that page fails with
+    `ConversionFailed`.
+    """
+    _get_authenticated_user_starred_repos_at(
+      "https://api.github.com", per_page)
+
+  fun _get_authenticated_user_starred_repos_at(
+    base_url: String,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    GetAuthenticatedUserStarredRepositories._apply_at(
+      base_url, _creds, per_page)
+
   fun get_gist(gist_id: String): Promise[GistOrError] =>
     """
     Fetches a single gist by its ID.

@@ -6,7 +6,7 @@ Each example has its own `Makefile`. Build with `make ssl=3.0.x` (or the SSL ver
 
 ## Users
 
-Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` examples and their followers, following, and repositories variants.
+Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` examples and their followers, following, repositories, and starred repositories variants.
 
 | Example | Style | Description |
 |---------|-------|-------------|
@@ -28,6 +28,10 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `get-user-repositories-oo` | OO | List public repositories for octocat with `User.get_repos` |
 | `get-authenticated-user-repositories` | Functional | List repositories for the authenticated user with `GetAuthenticatedUserRepositories` |
 | `get-authenticated-user-repositories-oo` | OO | List repositories for the authenticated user with `GitHub.get_authenticated_user_repos` |
+| `get-user-starred-repositories` | Functional | List repositories starred by octocat with `GetUserStarredRepositories` |
+| `get-user-starred-repositories-oo` | OO | List repositories starred by octocat with `User.get_starred_repos` |
+| `get-authenticated-user-starred-repositories` | Functional | List repositories starred by the authenticated user with `GetAuthenticatedUserStarredRepositories` |
+| `get-authenticated-user-starred-repositories-oo` | OO | List repositories starred by the authenticated user with `GitHub.get_authenticated_user_starred_repos` |
 
 ## Gists
 
@@ -58,6 +62,14 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `get-repository-assignees-oo` | OO | List assignees for `ponylang/github_rest_api` with `Repository.get_assignees` |
 | `check-repository-assignee` | Functional | Check whether `SeanTAllen` can be assigned to issues in `ponylang/github_rest_api` with `CheckRepositoryAssignee` |
 | `check-repository-assignee-oo` | OO | Check whether `SeanTAllen` can be assigned to issues in `ponylang/github_rest_api` with `Repository.can_assign` |
+| `star-repository` | Functional | Star a repository for the authenticated user with `StarRepository` |
+| `star-repository-oo` | OO | Star a repository for the authenticated user with `Repository.star` |
+| `unstar-repository` | Functional | Unstar a repository for the authenticated user with `UnstarRepository` |
+| `unstar-repository-oo` | OO | Unstar a repository for the authenticated user with `Repository.unstar` |
+| `check-repository-star` | Functional | Check whether a repository is starred by the authenticated user with `CheckRepositoryStar` |
+| `check-repository-star-oo` | OO | Check whether a repository is starred by the authenticated user with `Repository.is_starred` |
+
+The repository starring examples (`star-repository`, `unstar-repository`, `check-repository-star`, and their `-oo` variants) require `GITHUB_TOKEN` set to a personal access token and take the owner and repository name as positional arguments. `star-repository`, `star-repository-oo`, `unstar-repository`, and `unstar-repository-oo` change real GitHub star state.
 
 ## Issues
 

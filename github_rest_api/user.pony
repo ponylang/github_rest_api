@@ -114,6 +114,30 @@ class val User
   =>
     GetUserRepositories._apply_at(base_url, login, _creds, per_page)
 
+  fun get_starred_repos(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    """
+    Lists repositories starred by this user as a paginated list by querying
+    `https://api.github.com` with `login`. Use `MakePerPage` to set the page
+    size (GitHub defaults to 30 when `per_page` is `None`) and `next_page()`
+    to fetch the next page. The returned promise resolves to `InvalidURL`
+    without sending a request if `login` is `""`, `"."`, or `".."`. For the
+    authenticated user's starred repositories, call
+    `GitHub.get_authenticated_user_starred_repos()` or
+    `GetAuthenticatedUserStarredRepositories`. If any repository on the page
+    is empty (with a null `pushed_at`), fetching that page fails with
+    `ConversionFailed`.
+    """
+    _get_starred_repos_at("https://api.github.com", per_page)
+
+  fun _get_starred_repos_at(
+    base_url: String,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Repository] | req.RequestError)]
+  =>
+    GetUserStarredRepositories._apply_at(base_url, login, _creds, per_page)
+
 primitive GetUser
   """
   Looks up a GitHub account by login.

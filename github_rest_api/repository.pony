@@ -7,9 +7,10 @@ class val Repository
   """
   A GitHub repository. Contains the repository's metadata, feature flags,
   counts, and API/clone URLs. Provides convenience methods for creating
-  issues, labels, pull requests, and releases, deleting labels, checking
-  assignees, and fetching branches, tags, commits, forks, assignees, issues,
-  labels, pull requests, conversation comments, releases, and release assets.
+  issues, labels, pull requests, and releases; deleting labels; starring,
+  unstarring, and checking star status; checking assignees; and fetching
+  branches, tags, commits, forks, assignees, issues, labels, pull requests,
+  conversation comments, releases, and release assets.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -17,8 +18,10 @@ class val Repository
   `ConversionFailed`.
 
   If you construct a repository or convert JSON yourself, use trusted API URL
-  fields. If your credentials include a token, calling methods on the
-  repository sends that token to the corresponding URL field.
+  fields. If your credentials include a token, calling URL-backed methods on
+  the repository sends that token to the corresponding URL field; `star()`,
+  `unstar()`, and `is_starred()` always send requests to
+  `https://api.github.com`.
   """
   let _creds: req.Credentials
   let id: I64
@@ -723,6 +726,45 @@ class val Repository
         req.InvalidURL(e.message))
     end
 
+  fun star(): Promise[req.DeletedOrError] =>
+    """
+    Stars this repository on `https://api.github.com` for the authenticated
+    user using `owner.login` and `name`. The returned promise resolves to
+    `Deleted` on HTTP 204, or to `InvalidURL` without sending a request if
+    `owner.login` or `name` is `""`, `"."`, or `".."`.
+    """
+    _star_at("https://api.github.com")
+
+  fun _star_at(base_url: String): Promise[req.DeletedOrError] =>
+    StarRepository._apply_at(base_url, owner.login, name, _creds)
+
+  fun unstar(): Promise[req.DeletedOrError] =>
+    """
+    Unstars this repository on `https://api.github.com` for the authenticated
+    user using `owner.login` and `name`. The returned promise resolves to
+    `Deleted` on HTTP 204, or to `InvalidURL` without sending a request if
+    `owner.login` or `name` is `""`, `"."`, or `".."`.
+    """
+    _unstar_at("https://api.github.com")
+
+  fun _unstar_at(base_url: String): Promise[req.DeletedOrError] =>
+    UnstarRepository._apply_at(base_url, owner.login, name, _creds)
+
+  fun is_starred(): Promise[req.BoolOrError] =>
+    """
+    Checks whether this repository is starred by the authenticated user by
+    querying `https://api.github.com` with `owner.login` and `name`. The
+    returned promise resolves to `true` on HTTP 204 and `false` on HTTP 404.
+    GitHub also returns 404 when the repository does not exist or is
+    inaccessible to your credentials. The returned promise resolves to
+    `InvalidURL` without sending a request if `owner.login` or `name` is `""`,
+    `"."`, or `".."`.
+    """
+    _is_starred_at("https://api.github.com")
+
+  fun _is_starred_at(base_url: String): Promise[req.BoolOrError] =>
+    CheckRepositoryStar._apply_at(base_url, owner.login, name, _creds)
+
 primitive GetRepository
   """
   Fetches a single repository by owner and name.
@@ -1109,8 +1151,9 @@ primitive RepositoryJSONConverter
   Converts a JSON object from the repositories API into a
   Repository.
 
-  Use trusted JSON when supplying credentials with a token. Calling methods
-  on the returned `Repository` sends that token to its parsed API URLs.
+  Use trusted JSON when supplying credentials with a token. Calling
+  URL-backed methods on the returned `Repository` sends that token to its
+  parsed API URLs.
   """
   fun apply(
     json: JSONNav,
