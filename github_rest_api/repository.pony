@@ -8,8 +8,8 @@ class val Repository
   A GitHub repository. Contains the repository's metadata, feature flags,
   counts, and API/clone URLs. Provides convenience methods for creating
   issues, labels, pull requests, and releases, deleting labels, and fetching
-  commits, issues, pull requests, conversation comments, releases, and
-  release assets.
+  commits, issues, labels, pull requests, conversation comments, releases,
+  and release assets.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null.
@@ -238,6 +238,37 @@ class val Repository
     ssh_url = ssh_url'
     svn_url = svn_url'
 
+  fun get_labels(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Label] | req.RequestError)]
+  =>
+    """
+    Lists labels in this repository as a paginated list. Use `MakePerPage` to
+    set the page size (GitHub defaults to 30 when `per_page` is `None`) and
+    `next_page()` to fetch the next page. If you construct a repository or
+    convert JSON yourself, use a trusted `labels_url`. If your credentials
+    include a token, `get_labels` sends it there.
+    """
+    match \exhaustive\ ut.URITemplateParse(labels_url)
+    | let tpl: ut.URITemplate =>
+      _ListLabels(tpl.expand(ut.URITemplateVariables), _creds, per_page)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[Label] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
+
+  fun get_label(label_name: String): Promise[LabelOrError] =>
+    """
+    Fetches a single label from this repository by name. Passing `""`, `"."`,
+    or `".."` for `label_name` fails with `InvalidURL` without sending a
+    request. If you construct a repository or convert JSON yourself, use a
+    trusted `labels_url`. If your credentials include a token, `get_label`
+    sends it there.
+    """
+    match \exhaustive\ _LabelURL.expand_template(labels_url, label_name)
+    | let u: String => GetLabel.by_url(u, _creds)
+    | let e: req.InvalidURL => Promise[LabelOrError] .> apply(e)
+    end
+
   fun create_label(
     label_name: String,
     color: (String | None) = None,
@@ -349,17 +380,15 @@ class val Repository
     : Promise[req.DeletedOrError]
   =>
     """
-    Deletes a label from this repository.
+    Deletes a label from this repository. Passing `""`, `"."`, or `".."` for
+    `label_name` fails with `InvalidURL` without sending a request. If you
+    construct a repository or convert JSON yourself, use a trusted
+    `labels_url`. If your credentials include a token, `delete_label` sends
+    it there.
     """
-    match \exhaustive\ ut.URITemplateParse(labels_url)
-    | let tpl: ut.URITemplate =>
-      let vars = ut.URITemplateVariables
-        .> set("name", label_name)
-      let u: String val = tpl.expand(vars)
-      DeleteLabel.by_url(u, label_name, _creds)
-    | let e: ut.URITemplateParseError =>
-      Promise[req.DeletedOrError] .> apply(
-        req.InvalidURL(e.message))
+    match \exhaustive\ _LabelURL.expand_template(labels_url, label_name)
+    | let u: String => DeleteLabel.by_url(u, label_name, _creds)
+    | let e: req.InvalidURL => Promise[req.DeletedOrError] .> apply(e)
     end
 
   fun get_commit(sha: String): Promise[CommitOrError] =>
@@ -644,19 +673,23 @@ primitive GetRepositoryLabels
   fun apply(
     owner: String,
     repo: String,
-    creds: req.Credentials)
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Label] | req.RequestError)]
   =>
     """
-    Fetches labels by owner and repo name.
+    Fetches labels by owner and repo name. Use `MakePerPage` to set the page
+    size (GitHub defaults to 30 when `per_page` is `None`) and `next_page()`
+    to fetch the next page.
     """
-    _apply_at("https://api.github.com", owner, repo, creds)
+    _apply_at("https://api.github.com", owner, repo, creds, per_page)
 
   fun _apply_at(
     base_url: String,
     owner: String,
     repo: String,
-    creds: req.Credentials)
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Label] | req.RequestError)]
   =>
     match \exhaustive\ ut.URITemplateParse(
@@ -666,8 +699,7 @@ primitive GetRepositoryLabels
       let vars = ut.URITemplateVariables
         .> set("owner", owner)
         .> set("repo", repo)
-      let u: String val = tpl.expand(vars)
-      by_url(u, creds)
+      _ListLabels(tpl.expand(vars), creds, per_page)
     | let e: ut.URITemplateParseError =>
       Promise[(PaginatedList[Label] | req.RequestError)]
         .> apply(
@@ -680,7 +712,8 @@ primitive GetRepositoryLabels
     : Promise[(PaginatedList[Label] | req.RequestError)]
   =>
     """
-    Fetches labels by direct API URL.
+    Fetches labels from a trusted API URL. If your credentials include a
+    token, `by_url` sends it to that URL.
     """
     let lc = LabelJSONConverter
     let plc =

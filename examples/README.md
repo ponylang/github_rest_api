@@ -47,6 +47,7 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `get-repository` | Functional | Fetch a repository by owner and name, and handle a failure by its kind |
 | `get-repository-oo` | OO | Same as `get-repository`, using `GitHub.get_repo()` |
 | `get-repository-labels` | Functional | List labels for a repository with pagination |
+| `get-repository-labels-oo` | OO | List the first page of labels for `ponylang/github_rest_api` with `Repository.get_labels` |
 
 ## Issues
 
@@ -112,9 +113,22 @@ The functional examples `get-issue-comments` and `create-issue-comment` also wor
 |---------|-------|-------------|
 | `create-label` | Functional | Create a label on a repository |
 | `create-label-oo` | OO | Same as `create-label`, chaining through `Repository.create_label()` |
+| `get-label` | Functional | Fetch the `changelog - added` label from `ponylang/github_rest_api` with `GetLabel` |
+| `get-label-oo` | OO | Fetch the same label with `Repository.get_label` |
+| `update-label` | Functional | Rename a repository label with `UpdateLabel` |
+| `update-label-oo` | OO | Rename a repository label with `Label.update` |
 | `delete-label` | Functional | Delete a label from a repository |
 | `delete-label-oo` | OO | Same as `delete-label`, chaining through `Repository.delete_label()` |
+| `delete-label-from-label-oo` | OO | Delete a repository label through `Label.delete` |
+| `get-issue-labels` | Functional | List labels on `ponylang/github_rest_api` pull request #269 with `GetIssueLabels` |
+| `get-issue-labels-oo` | OO | List the same labels with `Issue.get_labels` |
+| `remove-all-issue-labels` | Functional | Remove all labels from an issue or pull request with `RemoveAllIssueLabels` |
+| `remove-all-issue-labels-oo` | OO | Remove all labels from an issue or pull request with `Issue.remove_all_labels` |
 | `standard-pony-labels` | Functional | Creates the standard set of labels used by ponylang projects |
+
+The `update-label`, `update-label-oo`, `delete-label-from-label-oo`, `remove-all-issue-labels`, and `remove-all-issue-labels-oo` examples change real GitHub data. Set `GITHUB_TOKEN` to a personal access token with write access. Pass `OWNER REPO NAME NEW_NAME` to `update-label` and `update-label-oo`, `OWNER REPO NAME` to `delete-label-from-label-oo`, and `OWNER REPO NUMBER` to `remove-all-issue-labels` and `remove-all-issue-labels-oo`. By contrast, `create-label` and `create-label-oo` take `--owner`, `--repo`, `--name`, `--color`, `--description`, and `--token` options, and `delete-label` and `delete-label-oo` take `--owner`, `--repo`, `--name`, and `--token`.
+
+Passing a pull request number to `remove-all-issue-labels` or `remove-all-issue-labels-oo` removes all labels from that pull request. `GetIssueLabels` and `Issue.get_labels` work on pull requests as well, as `get-issue-labels` and `get-issue-labels-oo` demonstrate on pull request #269.
 
 ## Releases
 

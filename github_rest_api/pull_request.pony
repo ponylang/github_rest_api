@@ -7,10 +7,20 @@ type PullRequestOrError is (PullRequest | req.RequestError)
 
 class val PullRequest
   """
-  A GitHub pull request. You can update it, list changed files, and
-  read or post comments. If you construct a pull request yourself, use
-  trusted values for `url` and `comments_url`. If your credentials include
-  a token, requests to those URLs include the token.
+  A GitHub pull request. You can update it, list changed files, and read or
+  post comments. To paginate or remove all labels on a pull request, call
+  `GetIssueLabels` or `RemoveAllIssueLabels` with `number`, or fetch the pull
+  request through `GetIssue`. Each item in `labels` is a repository label:
+  calling `update` or `delete` on it edits or permanently deletes the label
+  across the entire repository, not just on this pull request.
+
+  If you construct a pull request or convert JSON yourself, use trusted values
+  for `url`, `comments_url`, `base.repo`'s API URLs, and each item's `url` in
+  `labels`. If your credentials include a token, `update` sends it to `url`,
+  `get_files` sends it to `files_url` (derived from `url`), and `get_comments`
+  or `create_comment` sends it to `comments_url`. Methods on `base.repo` send
+  that token to that repository's API URLs, and `update` or `delete` on an
+  item in `labels` sends it to that label's `url`.
   """
   let _creds: req.Credentials
   let number: I64
@@ -279,6 +289,12 @@ primitive PullRequestJSONConverter is
   req.JSONConverter[PullRequest]
   """
   Converts a JSON object from the pulls API into a PullRequest.
+
+  Use trusted JSON when supplying credentials with a token. Calling methods
+  on the returned `PullRequest` sends that token to `url`, `files_url`
+  (derived from `url`), or `comments_url`; calling methods on `base.repo`
+  sends it to that repository's API URLs; and calling `update` or `delete` on
+  any item in `labels` sends it to that label's `url`.
   """
   fun apply(
     json: JSONNav,
