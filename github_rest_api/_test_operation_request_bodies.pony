@@ -898,6 +898,179 @@ primitive \nodoc\ _OperationRequestBodyTests
           Promise[MilestoneOrError] .> apply(req.ConversionFailed)
         end
       } val))
+    test(_TestOperationRequestBody[PullRequestReviewComment](
+      "operation-request-body/create-pr-review-comment/line-default",
+      "48608",
+      """
+      {"body":"Needs check","commit_id":"abc123","path":"src/a.pony",
+       "line":42,"side":"RIGHT"}
+      """,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        CreatePullRequestReviewComment._apply_at(
+          base_url,
+          "o",
+          "r",
+          7,
+          "Needs check",
+          "abc123",
+          "src/a.pony",
+          LineComment(42),
+          creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReviewComment](
+      "operation-request-body/create-pr-review-comment/line-left-escaping",
+      "48609",
+      """
+      {"body":"say \"hi\"\nline2","commit_id":"abc123",
+       "path":"src/\"q\".pony","line":10,"side":"LEFT"}
+      """,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        CreatePullRequestReviewComment._apply_at(
+          base_url,
+          "o",
+          "r",
+          7,
+          "say \"hi\"\nline2",
+          "abc123",
+          "src/\"q\".pony",
+          LineComment(10, DiffSideLeft),
+          creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReviewComment](
+      "operation-request-body/create-pr-review-comment/multiline-start-side",
+      "48610",
+      """
+      {"body":"Simplify","commit_id":"abc123","path":"src/a.pony",
+       "start_line":10,"line":20,"side":"RIGHT","start_side":"LEFT"}
+      """,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        CreatePullRequestReviewComment._apply_at(
+          base_url,
+          "o",
+          "r",
+          7,
+          "Simplify",
+          "abc123",
+          "src/a.pony",
+          MultiLineComment(10, 20, DiffSideRight, DiffSideLeft),
+          creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReviewComment](
+      "operation-request-body/create-pr-review-comment/multiline-default",
+      "48611",
+      """
+      {"body":"Simplify","commit_id":"abc123","path":"src/a.pony",
+       "start_line":10,"line":20,"side":"LEFT","start_side":"LEFT"}
+      """,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        CreatePullRequestReviewComment._apply_at(
+          base_url,
+          "o",
+          "r",
+          7,
+          "Simplify",
+          "abc123",
+          "src/a.pony",
+          MultiLineComment(10, 20, DiffSideLeft),
+          creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReviewComment](
+      "operation-request-body/create-pr-review-comment/file",
+      "48612",
+      """
+      {"body":"Add docstring","commit_id":"abc123","path":"src/a.pony",
+       "subject_type":"file"}
+      """,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        CreatePullRequestReviewComment._apply_at(
+          base_url,
+          "o",
+          "r",
+          7,
+          "Add docstring",
+          "abc123",
+          "src/a.pony",
+          FileComment,
+          creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReviewComment](
+      "operation-request-body/create-pr-review-comment-oo",
+      "48613",
+      """
+      {"body":"OO comment","commit_id":"def456","path":"src/b.pony",
+       "line":15,"side":"RIGHT"}
+      """,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?
+            .create_review_comment(
+              "OO comment", "def456", "src/b.pony", LineComment(15))
+        else
+          Promise[PullRequestReviewCommentOrError]
+            .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequestReviewComment](
+      "operation-request-body/create-pr-review-comment-reply",
+      "48614",
+      """{"body":"Fixed in next commit"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        CreatePullRequestReviewCommentReply._apply_at(
+          base_url, "o", "r", 7, 301, "Fixed in next commit", creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReviewComment](
+      "operation-request-body/create-pr-review-comment-reply-oo",
+      "48615",
+      """{"body":"OO reply"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.comment(base_url, creds)?.reply("OO reply")
+        else
+          Promise[PullRequestReviewCommentOrError]
+            .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequestReviewComment](
+      "operation-request-body/update-pr-review-comment",
+      "48616",
+      """{"body":"Updated text"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        UpdatePullRequestReviewComment._apply_at(
+          base_url, "o", "r", 301, "Updated text", creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReviewComment](
+      "operation-request-body/update-pr-review-comment-oo",
+      "48617",
+      """{"body":"OO updated"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.comment(base_url, creds)?
+            .update("OO updated")
+        else
+          Promise[PullRequestReviewCommentOrError]
+            .> apply(req.ConversionFailed)
+        end
+      } val))
 
 class \nodoc\ iso _TestOperationRequestBody[A: Any val] is UnitTest
   """

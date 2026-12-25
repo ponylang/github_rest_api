@@ -10,8 +10,8 @@ class val Repository
   issues, labels, milestones, pull requests, and releases; deleting labels;
   starring, unstarring, and checking star status; checking assignees; and
   fetching branches, tags, commits, forks, assignees, issues, labels,
-  milestones, pull requests, conversation comments, releases, and release
-  assets.
+  milestones, pull requests, conversation comments, pull request review
+  comments, releases, and release assets.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -597,7 +597,8 @@ class val Repository
   =>
     """
     Lists conversation comments across issues and pull requests, excluding
-    inline code review comments. The default order is oldest creation time
+    inline code review comments (use `get_pull_request_review_comments` for
+    inline review comments). The default order is oldest creation time
     first. Use `SortByUpdated` and `SortDescending` to list the most
     recently updated comments first.
 
@@ -909,6 +910,68 @@ class val Repository
         due_on)
     | let e: ut.URITemplateParseError =>
       Promise[MilestoneOrError] .> apply(req.InvalidURL(e.message))
+    end
+
+  fun get_pull_request_review_comments(
+    sort: PullRequestReviewCommentSort = SortByCreated,
+    direction: SortDirection = SortAscending,
+    since: String = "",
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+  =>
+    """
+    Lists inline review comments across pull requests in this repository by
+    creation time in ascending order by default. Use `SortByUpdated` and
+    `SortDescending` to list the most recently updated comments first.
+
+    Set `since` to an ISO 8601 timestamp (`YYYY-MM-DDTHH:MM:SSZ`) to request
+    comments updated at or after that time. `get_pull_request_review_comments`
+    omits `since` when empty. Use `MakePerPage` to set the page size (GitHub
+    defaults to 30 when `per_page` is `None`) and `next_page()` to fetch later
+    pages.
+
+    If you construct a repository or convert JSON yourself, use a trusted
+    `pulls_url`; if your credentials include a token,
+    `get_pull_request_review_comments` sends that token there. When
+    `pulls_url` is a malformed URI template,
+    `get_pull_request_review_comments` resolves the returned promise to
+    `InvalidURL` without opening a connection.
+    """
+    match \exhaustive\ ut.URITemplateParse(pulls_url)
+    | let tpl: ut.URITemplate =>
+      GetRepositoryPullRequestReviewComments._list(
+        tpl.expand(ut.URITemplateVariables) + "/comments",
+        _creds,
+        sort,
+        direction,
+        since,
+        per_page)
+    | let e: ut.URITemplateParseError =>
+      Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+        .> apply(req.InvalidURL(e.message))
+    end
+
+  fun get_pull_request_review_comment(comment_id: I64)
+    : Promise[PullRequestReviewCommentOrError]
+  =>
+    """
+    Fetches pull request review comment `comment_id` in this repository.
+
+    If you construct a repository or convert JSON yourself, use a trusted
+    `pulls_url`; if your credentials include a token,
+    `get_pull_request_review_comment` sends that token there. When `pulls_url`
+    is a malformed URI template, `get_pull_request_review_comment` resolves
+    the returned promise to `InvalidURL` without opening a connection.
+    """
+    match \exhaustive\ ut.URITemplateParse(pulls_url)
+    | let tpl: ut.URITemplate =>
+      GetPullRequestReviewComment._by_url(
+        tpl.expand(ut.URITemplateVariables) + "/comments/" +
+          comment_id.string(),
+        _creds)
+    | let e: ut.URITemplateParseError =>
+      Promise[PullRequestReviewCommentOrError]
+        .> apply(req.InvalidURL(e.message))
     end
 
 primitive GetRepository

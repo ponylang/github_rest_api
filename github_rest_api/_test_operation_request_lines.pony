@@ -2110,6 +2110,277 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val))
 
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReviewComment]](
+      "operation-request-line/get-repository-pr-review-comments",
+      "48590",
+      "GET /repos/a%2Fb/x%20y/pulls/comments" +
+        "?sort=updated&direction=desc" +
+        "&since=2026-01-01T00%3A00%3A00Z&per_page=7 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(7)
+        | let size: PerPage =>
+          GetRepositoryPullRequestReviewComments._apply_at(
+            base_url,
+            "a/b",
+            "x y",
+            creds,
+            SortByUpdated,
+            SortDescending,
+            "2026-01-01T00:00:00Z",
+            size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(7) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReviewComment]](
+      "operation-request-line/get-repository-pr-review-comments/default",
+      "48591",
+      "GET /repos/o/r/pulls/comments?sort=created&direction=asc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+      =>
+        GetRepositoryPullRequestReviewComments._apply_at(
+          base_url, "o", "r", creds)
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReviewComment]](
+      "operation-request-line/get-repository-pr-review-comments-oo",
+      "48592",
+      "GET /mock/pulls/comments" +
+        "?sort=updated&direction=desc" +
+        "&since=2026-01-01T00%3A00%3A00Z&per_page=7 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+      =>
+        try
+          let repo = _ReviewCommentTestFixture.repo(base_url, creds)?
+          let size = MakePerPage(7) as PerPage
+          repo.get_pull_request_review_comments(
+            SortByUpdated, SortDescending, "2026-01-01T00:00:00Z", size)
+        else
+          Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReviewComment]](
+      "operation-request-line/get-repository-pr-review-comments-oo/default",
+      "48593",
+      "GET /mock/pulls/comments?sort=created&direction=asc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+      =>
+        try
+          _ReviewCommentTestFixture.repo(base_url, creds)?
+            .get_pull_request_review_comments()
+        else
+          Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReviewComment]](
+      "operation-request-line/get-pr-review-comments",
+      "48594",
+      "GET /repos/a%2Fb/x%20y/pulls/7/comments" +
+        "?sort=updated&direction=desc" +
+        "&since=2026-01-01T00%3A00%3A00Z&per_page=7 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+      =>
+        match \exhaustive\ MakePerPage(7)
+        | let size: PerPage =>
+          GetPullRequestReviewComments._apply_at(
+            base_url,
+            "a/b",
+            "x y",
+            7,
+            creds,
+            SortByUpdated,
+            SortDescending,
+            "2026-01-01T00:00:00Z",
+            size)
+        | let _: ct.ValidationFailure =>
+          Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+            .> apply(req.InvalidURL("MakePerPage(7) failed"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReviewComment]](
+      "operation-request-line/get-pr-review-comments/default",
+      "48595",
+      "GET /repos/o/r/pulls/7/comments?sort=created&direction=asc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+      =>
+        GetPullRequestReviewComments._apply_at(base_url, "o", "r", 7, creds)
+      } val))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReviewComment]](
+      "operation-request-line/get-pr-review-comments-oo",
+      "48596",
+      "GET /mock/pulls/7/comments" +
+        "?sort=updated&direction=desc" +
+        "&since=2026-01-01T00%3A00%3A00Z&per_page=7 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+      =>
+        try
+          let pr = _ReviewCommentTestFixture.pr(base_url, creds)?
+          let size = MakePerPage(7) as PerPage
+          pr.get_review_comments(
+            SortByUpdated, SortDescending, "2026-01-01T00:00:00Z", size)
+        else
+          Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid pull request test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReviewComment]](
+      "operation-request-line/get-pr-review-comments-oo/default",
+      "48597",
+      "GET /mock/pulls/7/comments?sort=created&direction=asc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?.get_review_comments()
+        else
+          Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+            .> apply(req.InvalidURL("Invalid pull request test fixture"))
+        end
+      } val))
+    test(_TestOperationRequestLine[PullRequestReviewComment](
+      "operation-request-line/get-pr-review-comment",
+      "48598",
+      "GET /repos/a%2Fb/x%20y/pulls/comments/301 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        GetPullRequestReviewComment._apply_at(
+          base_url, "a/b", "x y", 301, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReviewComment](
+      "operation-request-line/get-pr-review-comment-oo",
+      "48599",
+      "GET /mock/pulls/comments/301 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.repo(base_url, creds)?
+            .get_pull_request_review_comment(301)
+        else
+          Promise[PullRequestReviewCommentOrError]
+            .> apply(req.InvalidURL("Invalid repository test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReviewComment](
+      "operation-request-line/create-pr-review-comment",
+      "48600",
+      "POST /repos/a%2Fb/x%20y/pulls/7/comments HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        CreatePullRequestReviewComment._apply_at(
+          base_url,
+          "a/b",
+          "x y",
+          7,
+          "text",
+          "abc123",
+          "src/a.pony",
+          LineComment(42),
+          creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReviewComment](
+      "operation-request-line/create-pr-review-comment-oo",
+      "48601",
+      "POST /mock/pulls/7/comments HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?
+            .create_review_comment(
+              "text", "abc123", "src/a.pony", LineComment(42))
+        else
+          Promise[PullRequestReviewCommentOrError]
+            .> apply(req.InvalidURL("Invalid pull request test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReviewComment](
+      "operation-request-line/create-pr-review-comment-reply",
+      "48602",
+      "POST /repos/a%2Fb/x%20y/pulls/7/comments/301/replies HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        CreatePullRequestReviewCommentReply._apply_at(
+          base_url, "a/b", "x y", 7, 301, "reply text", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReviewComment](
+      "operation-request-line/create-pr-review-comment-reply-oo",
+      "48603",
+      "POST /mock/pulls/7/comments/301/replies HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.comment(base_url, creds)?
+            .reply("reply text")
+        else
+          Promise[PullRequestReviewCommentOrError]
+            .> apply(req.InvalidURL("Invalid review comment test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReviewComment](
+      "operation-request-line/update-pr-review-comment",
+      "48604",
+      "PATCH /repos/a%2Fb/x%20y/pulls/comments/301 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        UpdatePullRequestReviewComment._apply_at(
+          base_url, "a/b", "x y", 301, "updated", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReviewComment](
+      "operation-request-line/update-pr-review-comment-oo",
+      "48605",
+      "PATCH /mock/pulls/comments/301 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewCommentOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.comment(base_url, creds)?
+            .update("updated")
+        else
+          Promise[PullRequestReviewCommentOrError]
+            .> apply(req.InvalidURL("Invalid review comment test fixture"))
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-pr-review-comment",
+      "48606",
+      "DELETE /repos/a%2Fb/x%20y/pulls/comments/301 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        DeletePullRequestReviewComment._apply_at(
+          base_url, "a/b", "x y", 301, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-pr-review-comment-oo",
+      "48607",
+      "DELETE /mock/pulls/comments/301 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.comment(base_url, creds)?.delete()
+        else
+          Promise[req.DeletedOrError]
+            .> apply(req.InvalidURL("Invalid review comment test fixture"))
+        end
+      } val where authenticated = true))
+
     test(_TestOperationRequestLine[Repository](
       "operation-request-line/get-repository",
       "48231",

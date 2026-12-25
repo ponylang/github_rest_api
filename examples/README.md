@@ -126,6 +126,27 @@ The pull request creation and update examples write to GitHub. Set `GITHUB_TOKEN
 
 The functional examples `get-issue-comments` and `create-issue-comment` also work with pull request numbers. The `create-pull-request-comment-oo` example posts a real comment. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, pull request number, and comment text as positional arguments.
 
+## Pull Request Review Comments
+
+| Example | Style | Description |
+|---------|-------|-------------|
+| `get-repository-pull-request-review-comments` | Functional | List recent pull request review comments in `ponylang/ponyc` with `GetRepositoryPullRequestReviewComments` |
+| `get-repository-pull-request-review-comments-oo` | OO | List the same review comments with `Repository.get_pull_request_review_comments` |
+| `get-pull-request-review-comments` | Functional | List inline review comments on `ponylang/ponyc` pull request #5787 with `GetPullRequestReviewComments` |
+| `get-pull-request-review-comments-oo` | OO | List the same review comments with `PullRequest.get_review_comments` |
+| `get-pull-request-review-comment` | Functional | Fetch review comment 4364777476 on `ponylang/ponyc` with `GetPullRequestReviewComment` |
+| `get-pull-request-review-comment-oo` | OO | Fetch the same review comment with `Repository.get_pull_request_review_comment` |
+| `create-pull-request-review-comment` | Functional | Create an inline review comment on a pull request with `CreatePullRequestReviewComment` |
+| `create-pull-request-review-comment-oo` | OO | Create an inline review comment with `PullRequest.create_review_comment` |
+| `create-pull-request-review-comment-reply` | Functional | Reply to a top-level pull request review comment with `CreatePullRequestReviewCommentReply` |
+| `create-pull-request-review-comment-reply-oo` | OO | Reply to a fetched review comment with `PullRequestReviewComment.reply` |
+| `update-pull-request-review-comment` | Functional | Replace the text of an existing pull request review comment with `UpdatePullRequestReviewComment` |
+| `update-pull-request-review-comment-oo` | OO | Replace the text of a fetched review comment with `PullRequestReviewComment.update` |
+| `delete-pull-request-review-comment` | Functional | Permanently delete a pull request review comment with `DeletePullRequestReviewComment` |
+| `delete-pull-request-review-comment-oo` | OO | Permanently delete a fetched review comment with `PullRequestReviewComment.delete` |
+
+The create, reply, update, and delete pull request review comment examples change real GitHub data. Set `GITHUB_TOKEN` to a personal access token with write access. For `create-pull-request-review-comment` and `create-pull-request-review-comment-oo`, pass the owner, repository name, pull request number, commit SHA, file path, file line number on the right side of the diff at that commit, and comment text as positional arguments. For `create-pull-request-review-comment-reply`, pass the owner, repository name, pull request number, top-level comment ID, and reply text. `create-pull-request-review-comment-reply-oo` takes the owner, repository name, top-level comment ID, and reply text. For `update-pull-request-review-comment` and `update-pull-request-review-comment-oo`, pass the owner, repository name, comment ID, and replacement text. For `delete-pull-request-review-comment` and `delete-pull-request-review-comment-oo`, pass the owner, repository name, and comment ID.
+
 ## Commits
 
 | Example | Style | Description |

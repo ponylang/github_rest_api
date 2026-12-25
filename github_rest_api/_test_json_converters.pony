@@ -2576,3 +2576,259 @@ class \nodoc\ _TestCommitSummaryJSONConverterMissingField is UnitTest
         h.fail("converter should have raised for " + desc)
       end
     end
+
+primitive \nodoc\ _TestPullRequestReviewCommentJSON
+  """
+  Builds a sample pull request review comment JSON object whose string field
+  values include `b`.
+  """
+  fun apply(b: String val): JSONObject =>
+    JSONObject
+      .update("id", I64(301))
+      .update("node_id", "prrc_nid_" + b)
+      .update("url", "prrc_url_" + b)
+      .update("html_url", "prrc_html_" + b)
+      .update("pull_request_url", "prrc_prurl_" + b)
+      .update("pull_request_review_id", I64(401))
+      .update("in_reply_to_id", I64(299))
+      .update("diff_hunk", "@@ -1,3 +1,4 @@_" + b)
+      .update("path", "src/" + b + ".pony")
+      .update("commit_id", "prrc_cid_" + b)
+      .update("original_commit_id", "prrc_ocid_" + b)
+      .update("user", _TestUserJSON(b))
+      .update("body", "prrc_body_" + b)
+      .update("line", I64(42))
+      .update("original_line", I64(40))
+      .update("start_line", I64(38))
+      .update("original_start_line", I64(36))
+      .update("side", "RIGHT_" + b)
+      .update("start_side", "LEFT_" + b)
+      .update("subject_type", "line_" + b)
+      .update("author_association", "MEMBER_" + b)
+      .update("created_at", "prrc_ca_" + b)
+      .update("updated_at", "prrc_ua_" + b)
+
+primitive \nodoc\ _TestAssertOptionalI64
+  """
+  Fails the test unless `actual` equals `expected`: the same `I64`, or both
+  `None`.
+  """
+  fun apply(
+    h: (TestHelper | PropertyHelper),
+    expected: (I64 | None),
+    actual: (I64 | None),
+    what: String)
+  =>
+    match \exhaustive\ (expected, actual)
+    | (let e: I64, let a: I64) => h.assert_eq[I64](e, a, what)
+    | (None, None) => None
+    | (let e: I64, None) =>
+      h.fail(what + ": expected " + e.string() + ", got None")
+    | (None, let a: I64) =>
+      h.fail(what + ": expected None, got " + a.string())
+    end
+
+class \nodoc\ _TestPRReviewCommentJSONConverterPreservesValues is UnitTest
+  fun name(): String =>
+    "pull-request-review-comment-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    h.for_all[String](
+      recover val Generators.ascii_printable(1, 20) end)(
+      {(base, h)(creds) =>
+        let b: String val = base.clone()
+        let obj = _TestPullRequestReviewCommentJSON(b)
+        try
+          let c = PullRequestReviewCommentJSONConverter(JSONNav(obj), creds)?
+          h.assert_eq[I64](301, c.id)
+          h.assert_eq[String]("prrc_nid_" + b, c.node_id)
+          h.assert_eq[String]("prrc_url_" + b, c.url)
+          h.assert_eq[String]("prrc_html_" + b, c.html_url)
+          h.assert_eq[String]("prrc_prurl_" + b, c.pull_request_url)
+          _TestAssertOptionalI64(
+            h, I64(401), c.pull_request_review_id, "pull_request_review_id")
+          _TestAssertOptionalI64(
+            h, I64(299), c.in_reply_to_id, "in_reply_to_id")
+          h.assert_eq[String]("@@ -1,3 +1,4 @@_" + b, c.diff_hunk)
+          h.assert_eq[String]("src/" + b + ".pony", c.path)
+          h.assert_eq[String]("prrc_cid_" + b, c.commit_id)
+          h.assert_eq[String]("prrc_ocid_" + b, c.original_commit_id)
+          match \exhaustive\ c.user
+          | let u: User => h.assert_eq[String]("login_" + b, u.login)
+          | None => h.fail("user should be a User")
+          end
+          h.assert_eq[String]("prrc_body_" + b, c.body)
+          _TestAssertOptionalI64(h, I64(42), c.line, "line")
+          _TestAssertOptionalI64(h, I64(40), c.original_line, "original_line")
+          _TestAssertOptionalI64(h, I64(38), c.start_line, "start_line")
+          _TestAssertOptionalI64(
+            h, I64(36), c.original_start_line, "original_start_line")
+          _TestAssertOptionalString(h, "RIGHT_" + b, c.side, "side")
+          _TestAssertOptionalString(h, "LEFT_" + b, c.start_side, "start_side")
+          _TestAssertOptionalString(
+            h, "line_" + b, c.subject_type, "subject_type")
+          h.assert_eq[String]("MEMBER_" + b, c.author_association)
+          h.assert_eq[String]("prrc_ca_" + b, c.created_at)
+          h.assert_eq[String]("prrc_ua_" + b, c.updated_at)
+        else
+          h.fail("converter raised an error")
+        end
+      })?
+
+class \nodoc\ _TestPRReviewCommentJSONConverterMissingField is UnitTest
+  fun name(): String =>
+    "pull-request-review-comment-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let base = _TestPullRequestReviewCommentJSON("test")
+    let required: Array[String] val =
+      [ "id"; "node_id"; "url"; "html_url"; "pull_request_url"; "diff_hunk"
+        "path"; "commit_id"; "original_commit_id"; "body"
+        "author_association"; "created_at"; "updated_at" ]
+    _TestRequiredFields(
+      h, PullRequestReviewCommentJSONConverter, base, required)
+
+class \nodoc\ _TestPRReviewCommentJSONConverterOptionalFields is UnitTest
+  fun name(): String =>
+    "pull-request-review-comment-json-converter/optional-fields"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    let modes: Array[(String, {(String): JSONObject} val)] val =
+      [ ( "null",
+          {(field: String): JSONObject =>
+            _TestPullRequestReviewCommentJSON("i").update(field, None)
+          } val)
+        ( "absent",
+          {(field: String): JSONObject =>
+            _TestPullRequestReviewCommentJSON("i").remove(field)
+          } val) ]
+    for (desc, make_obj) in modes.values() do
+      let c_rev =
+        PullRequestReviewCommentJSONConverter(
+          JSONNav(make_obj("pull_request_review_id")), creds)?
+      _TestAssertOptionalI64(
+        h, None, c_rev.pull_request_review_id, desc + " review_id")
+      _TestAssertOptionalI64(
+        h, I64(299), c_rev.in_reply_to_id, desc + " review_id keeps reply")
+
+      let c_rep =
+        PullRequestReviewCommentJSONConverter(
+          JSONNav(make_obj("in_reply_to_id")), creds)?
+      _TestAssertOptionalI64(
+        h, I64(401), c_rep.pull_request_review_id, desc + " reply keeps rev")
+      _TestAssertOptionalI64(
+        h, None, c_rep.in_reply_to_id, desc + " in_reply_to_id")
+
+      let c_user =
+        PullRequestReviewCommentJSONConverter(JSONNav(make_obj("user")), creds)?
+      h.assert_true(c_user.user is None, desc + " user should be None")
+      _TestAssertOptionalI64(h, I64(42), c_user.line, desc + " user keeps line")
+
+      let c_line =
+        PullRequestReviewCommentJSONConverter(JSONNav(make_obj("line")), creds)?
+      _TestAssertOptionalI64(h, None, c_line.line, desc + " line")
+      _TestAssertOptionalI64(
+        h, I64(40), c_line.original_line, desc + " line keeps original_line")
+
+      let c_oline =
+        PullRequestReviewCommentJSONConverter(
+          JSONNav(make_obj("original_line")), creds)?
+      _TestAssertOptionalI64(
+        h, I64(42), c_oline.line, desc + " oline keeps line")
+      _TestAssertOptionalI64(
+        h, None, c_oline.original_line, desc + " original_line")
+
+      let c_sline =
+        PullRequestReviewCommentJSONConverter(
+          JSONNav(make_obj("start_line")), creds)?
+      _TestAssertOptionalI64(h, None, c_sline.start_line, desc + " start_line")
+      _TestAssertOptionalI64(
+        h, I64(36), c_sline.original_start_line, desc + " sline keeps osline")
+
+      let c_osline =
+        PullRequestReviewCommentJSONConverter(
+          JSONNav(make_obj("original_start_line")), creds)?
+      _TestAssertOptionalI64(
+        h, I64(38), c_osline.start_line, desc + " osline keeps start_line")
+      _TestAssertOptionalI64(
+        h, None, c_osline.original_start_line, desc + " original_start_line")
+
+      let c_side =
+        PullRequestReviewCommentJSONConverter(JSONNav(make_obj("side")), creds)?
+      _TestAssertOptionalString(h, None, c_side.side, desc + " side")
+      _TestAssertOptionalString(
+        h, "LEFT_i", c_side.start_side, desc + " side keeps start_side")
+
+      let c_sside =
+        PullRequestReviewCommentJSONConverter(
+          JSONNav(make_obj("start_side")), creds)?
+      _TestAssertOptionalString(
+        h, "RIGHT_i", c_sside.side, desc + " start_side keeps side")
+      _TestAssertOptionalString(
+        h, None, c_sside.start_side, desc + " start_side")
+
+      let c_subj =
+        PullRequestReviewCommentJSONConverter(
+          JSONNav(make_obj("subject_type")), creds)?
+      _TestAssertOptionalString(
+        h, None, c_subj.subject_type, desc + " subject_type")
+      _TestAssertOptionalString(
+        h, "RIGHT_i", c_subj.side, desc + " subject_type keeps side")
+    end
+
+    let zeroed =
+      _TestPullRequestReviewCommentJSON("z")
+        .update("pull_request_review_id", I64(0))
+        .update("in_reply_to_id", I64(0))
+        .update("line", I64(0))
+        .update("original_line", I64(0))
+        .update("start_line", I64(0))
+        .update("original_start_line", I64(0))
+        .update("side", "")
+        .update("start_side", "")
+        .update("subject_type", "")
+    let cz = PullRequestReviewCommentJSONConverter(JSONNav(zeroed), creds)?
+    _TestAssertOptionalI64(h, I64(0), cz.pull_request_review_id, "zero rev")
+    _TestAssertOptionalI64(h, I64(0), cz.in_reply_to_id, "zero reply")
+    _TestAssertOptionalI64(h, I64(0), cz.line, "zero line")
+    _TestAssertOptionalI64(h, I64(0), cz.original_line, "zero oline")
+    _TestAssertOptionalI64(h, I64(0), cz.start_line, "zero sline")
+    _TestAssertOptionalI64(h, I64(0), cz.original_start_line, "zero osline")
+    _TestAssertOptionalString(h, "", cz.side, "empty side")
+    _TestAssertOptionalString(h, "", cz.start_side, "empty start_side")
+    _TestAssertOptionalString(h, "", cz.subject_type, "empty subject_type")
+
+    let int_fields: Array[String] val =
+      [ "pull_request_review_id"; "in_reply_to_id"; "line"; "original_line"
+        "start_line"; "original_start_line" ]
+    for field in int_fields.values() do
+      _TestRejectsMalformed(
+        h,
+        PullRequestReviewCommentJSONConverter,
+        _TestPullRequestReviewCommentJSON("bad"),
+        [ (field, "not-an-int")
+          (field, true)
+          (field, JSONArray)
+          (field, JSONObject) ])
+    end
+    let str_fields: Array[String] val = ["side"; "start_side"; "subject_type"]
+    for field in str_fields.values() do
+      _TestRejectsMalformed(
+        h,
+        PullRequestReviewCommentJSONConverter,
+        _TestPullRequestReviewCommentJSON("bad"),
+        [ (field, I64(5))
+          (field, true)
+          (field, JSONArray)
+          (field, JSONObject) ])
+    end
+    _TestRejectsMalformed(
+      h,
+      PullRequestReviewCommentJSONConverter,
+      _TestPullRequestReviewCommentJSON("bad"),
+      [ ("user", "not-a-user")
+        ("user", I64(5))
+        ("user", JSONArray)
+        ("user", JSONObject) ])
