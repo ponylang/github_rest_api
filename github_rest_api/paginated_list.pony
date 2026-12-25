@@ -167,3 +167,23 @@ actor PaginatedResultReceiver[A: Any val]
 
   be failure(err: req.RequestError) =>
     _p(err)
+
+primitive _GetPaginatedList
+  fun apply[A: Any val](
+    url: String,
+    converter: req.JSONConverter[A],
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[A] | req.RequestError)]
+  =>
+    let target_url =
+      match \exhaustive\ per_page
+      | let n: PerPage =>
+        url + req.QueryParams([("per_page", n().string())])
+      | None => url
+      end
+    let page_converter = PaginatedListJSONConverter[A](converter)
+    let p = Promise[(PaginatedList[A] | req.RequestError)]
+    let r = PaginatedResultReceiver[A](p, page_converter)
+    req.LinkedJSONRequester(creds, target_url, r)
+    p

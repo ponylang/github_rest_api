@@ -2234,3 +2234,117 @@ class \nodoc\ _TestGistCommitJSONConverterMissingField is UnitTest
       ["version"; "url"; "committed_at"; "change_status"]
     _TestRequiredFields(
       h, GistCommitJSONConverter, _TestGistCommitJSON(), required)
+
+primitive \nodoc\ _TestBranchJSON
+  fun apply(b: String val, protected: Bool = false): JSONObject =>
+    let commit = JSONObject
+      .update("sha", "bsha_" + b)
+      .update("url", "burl_" + b)
+    JSONObject
+      .update("name", "bname_" + b)
+      .update("commit", commit)
+      .update("protected", protected)
+
+primitive \nodoc\ _TestTagJSON
+  fun apply(b: String val): JSONObject =>
+    let commit = JSONObject
+      .update("sha", "tsha_" + b)
+      .update("url", "turl_" + b)
+    JSONObject
+      .update("name", "tname_" + b)
+      .update("commit", commit)
+      .update("zipball_url", "tzip_" + b)
+      .update("tarball_url", "ttar_" + b)
+
+class \nodoc\ _TestBranchJSONConverterPreservesValues is UnitTest
+  fun name(): String => "branch-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    h.for_all2[String, Bool](
+      recover val Generators.ascii_printable(1, 20) end,
+      recover val Generators.bool() end)(
+      {(base, protected, h)(creds) =>
+        let b: String val = base.clone()
+        let obj = _TestBranchJSON(b, protected)
+        try
+          let branch = BranchJSONConverter(JSONNav(obj), creds)?
+          h.assert_eq[String]("bname_" + b, branch.name)
+          h.assert_eq[String]("bsha_" + b, branch.commit_sha)
+          h.assert_eq[String]("burl_" + b, branch.commit_url)
+          h.assert_eq[Bool](protected, branch.protected)
+        else
+          h.fail("converter raised an error")
+        end
+      })?
+
+class \nodoc\ _TestBranchJSONConverterMissingField is UnitTest
+  fun name(): String => "branch-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let base = _TestBranchJSON("test", true)
+    let required: Array[String] val = ["name"; "commit"; "protected"]
+    _TestRequiredFields(h, BranchJSONConverter, base, required)
+    let creds = _TestDummyCredentials(h)
+    let missing_sha = JSONObject.update("url", "burl_test")
+    let missing_url = JSONObject.update("sha", "bsha_test")
+    let bad_commits: Array[(String, JSONValue)] val =
+      [ ("missing commit.sha", missing_sha)
+        ("missing commit.url", missing_url)
+        ("null commit", None)
+        ("string commit", "not-an-object")
+        ("int commit", I64(42))
+        ("array commit", JSONArray) ]
+    for (desc, bad) in bad_commits.values() do
+      try
+        BranchJSONConverter(JSONNav(base.update("commit", bad)), creds)?
+        h.fail("converter should have raised for " + desc)
+      end
+    end
+
+class \nodoc\ _TestTagJSONConverterPreservesValues is UnitTest
+  fun name(): String => "tag-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    h.for_all[String](
+      recover val Generators.ascii_printable(1, 20) end)(
+      {(base, h)(creds) =>
+        let b: String val = base.clone()
+        let obj = _TestTagJSON(b)
+        try
+          let tag' = TagJSONConverter(JSONNav(obj), creds)?
+          h.assert_eq[String]("tname_" + b, tag'.name)
+          h.assert_eq[String]("tsha_" + b, tag'.commit_sha)
+          h.assert_eq[String]("turl_" + b, tag'.commit_url)
+          h.assert_eq[String]("tzip_" + b, tag'.zipball_url)
+          h.assert_eq[String]("ttar_" + b, tag'.tarball_url)
+        else
+          h.fail("converter raised an error")
+        end
+      })?
+
+class \nodoc\ _TestTagJSONConverterMissingField is UnitTest
+  fun name(): String => "tag-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let base = _TestTagJSON("test")
+    let required: Array[String] val =
+      ["name"; "commit"; "zipball_url"; "tarball_url"]
+    _TestRequiredFields(h, TagJSONConverter, base, required)
+    let creds = _TestDummyCredentials(h)
+    let missing_sha = JSONObject.update("url", "turl_test")
+    let missing_url = JSONObject.update("sha", "tsha_test")
+    let bad_commits: Array[(String, JSONValue)] val =
+      [ ("missing commit.sha", missing_sha)
+        ("missing commit.url", missing_url)
+        ("null commit", None)
+        ("string commit", "not-an-object")
+        ("int commit", I64(42))
+        ("array commit", JSONArray) ]
+    for (desc, bad) in bad_commits.values() do
+      try
+        TagJSONConverter(JSONNav(base.update("commit", bad)), creds)?
+        h.fail("converter should have raised for " + desc)
+      end
+    end
