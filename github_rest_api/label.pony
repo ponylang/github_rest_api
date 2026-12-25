@@ -54,15 +54,15 @@ class val Label
   =>
     """
     Updates this label across the entire repository, including every issue and
-    pull request carrying it, even if this `Label` came from an `Issue` or
-    `PullRequest`. On success, the promise resolves to a new `Label`, and the
-    original object stays unchanged. Renaming changes the label's `url`, so
-    subsequent `update` or `delete` calls on the original `Label` still target
-    the old name; use the returned `Label` for follow-up calls. Passing `None`
-    omits a field; omitting all fields sends `{}`. Passing an empty string
-    sends `""` instead of omitting the field. Pass `new_color` as a
-    6-character hex code without `#`. See `UpdateLabel` for details on
-    `ConversionFailed`.
+    pull request carrying it, even if this `Label` came from an `Issue`,
+    `PullRequest`, or `Milestone`. On success, the promise resolves to a new
+    `Label`, and the original object stays unchanged. Renaming changes the
+    label's `url`, so subsequent `update` or `delete` calls on the original
+    `Label` still target the old name; use the returned `Label` for follow-up
+    calls. Passing `None` omits a field; omitting all fields sends `{}`.
+    Passing an empty string sends `""` instead of omitting the field. Pass
+    `new_color` as a 6-character hex code without `#`. See `UpdateLabel` for
+    details on `ConversionFailed`.
     """
     UpdateLabel.by_url(url, _creds, new_name, new_color, new_description)
 
@@ -70,10 +70,10 @@ class val Label
     """
     Permanently deletes this label from the entire repository, removing it
     from every issue and pull request, even if this `Label` came from
-    `Issue.labels`, `PullRequest.labels`, `Issue.get_labels()`, or
-    `GetIssueLabels`. To detach labels from a single issue without deleting
-    the repository label, use `Issue.remove_all_labels()` or
-    `Issue.update(where new_labels = ...)`.
+    `Issue.labels`, `PullRequest.labels`, `Issue.get_labels()`,
+    `GetIssueLabels`, `Milestone.get_labels()`, or `GetMilestoneLabels`. To
+    detach labels from a single issue without deleting the repository label,
+    use `Issue.remove_all_labels()` or `Issue.update(where new_labels = ...)`.
     """
     DeleteLabel.by_url(url, name, _creds)
 

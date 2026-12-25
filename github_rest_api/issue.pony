@@ -7,7 +7,8 @@ type IssueOrError is (Issue | req.RequestError)
 
 primitive StateOpen
   """
-  Select open issues or pull requests. Use this state to reopen either.
+  Select open issues, pull requests, or milestones. Use this state to reopen
+  an issue, pull request, or milestone, or to create an open milestone.
   """
   fun query_value(): String val =>
     """
@@ -17,7 +18,8 @@ primitive StateOpen
 
 primitive StateClosed
   """
-  Select closed issues or pull requests. Use this state to close either.
+  Select closed issues, pull requests, or milestones. Use this state to close
+  an issue, pull request, or milestone, or to create a closed milestone.
   """
   fun query_value(): String val =>
     """
@@ -27,7 +29,7 @@ primitive StateClosed
 
 primitive StateAll
   """
-  Include both open and closed issues or pull requests.
+  Include both open and closed issues, pull requests, or milestones.
   """
   fun query_value(): String val =>
     """
@@ -37,7 +39,7 @@ primitive StateAll
 
 type IssueState is (StateOpen | StateClosed | StateAll)
   """
-  Filters issues or pull requests by state.
+  Filters issues, pull requests, or milestones by state.
   """
 
 primitive SortByCreated
@@ -77,8 +79,8 @@ type IssueSort is (SortByCreated | SortByUpdated | SortByComments)
 
 primitive SortAscending
   """
-  Sort in ascending order (oldest first for time-based sorts,
-  fewest first for comment count).
+  Sort in ascending order (oldest or earliest due date first for time-based
+  sorts, fewest first for counts, lowest first for completeness).
   """
   fun query_value(): String val =>
     """
@@ -88,8 +90,8 @@ primitive SortAscending
 
 primitive SortDescending
   """
-  Sort in descending order (newest first for time-based sorts,
-  most first for comment count).
+  Sort in descending order (newest or latest due date first for time-based
+  sorts, most first for counts, highest first for completeness).
   """
   fun query_value(): String val =>
     """
@@ -99,7 +101,7 @@ primitive SortDescending
 
 type SortDirection is (SortAscending | SortDescending)
   """
-  Sets the sort direction for issues, pull requests, or comments.
+  Sets the sort direction for issues, pull requests, comments, or milestones.
   """
 
 class val Issue
