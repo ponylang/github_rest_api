@@ -171,13 +171,13 @@ primitive GetRepositoryCommits
   fun _list(
     url: String,
     creds: req.Credentials,
-    sha: String = "",
-    path: String = "",
-    author: String = "",
-    committer: String = "",
-    since: String = "",
-    until_time: String = "",
-    per_page: (PerPage | None) = None)
+    sha: String,
+    path: String,
+    author: String,
+    committer: String,
+    since: String,
+    until_time: String,
+    per_page: (PerPage | None))
     : Promise[(PaginatedList[CommitSummary] | req.RequestError)]
   =>
     let query =
@@ -201,12 +201,13 @@ primitive GetPullRequestCommits
   =>
     """
     Lists commits on pull request `number` in `owner`/`repo` as a paginated
-    list. GitHub returns at most 250 commits from this endpoint; for pull
-    requests with more than 250 commits, call `GetRepositoryCommits` with
-    `sha` set to the pull request's head ref. When `per_page` is `None`,
-    GitHub uses its default page size of 30. Use `MakePerPage` to set a
-    different page size, and call `next_page()` on the returned list to fetch
-    later pages.
+    list. GitHub returns at most 250 commits from this endpoint. To walk
+    commits past that limit, pass `"refs/pull/<number>/head"` (or the head
+    commit SHA) as `sha` to `GetRepositoryCommits`, which lists full commit
+    ancestry rather than only commits unique to the pull request. When
+    `per_page` is `None`, GitHub uses its default page size of 30. Use
+    `MakePerPage` to set a different page size, and call `next_page()` on the
+    returned list to fetch later pages.
 
     Passing `""`, `"."`, or `".."` for `owner` or `repo` resolves the returned
     promise to `InvalidURL` without opening a connection. A null

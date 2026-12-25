@@ -111,13 +111,15 @@ class val PullRequest
   =>
     """
     Lists commits on this pull request as a paginated list. GitHub returns at
-    most 250 commits from this endpoint; for pull requests with more than 250
-    commits, call `Repository.get_commits` with `sha` set to the pull
-    request's head ref. When `per_page` is `None`, GitHub uses its default
-    page size of 30. Use `MakePerPage` to set a different page size, and call
-    `next_page()` on the returned list to fetch later pages. A null
-    `commit.author` or `commit.committer` on any commit on the page causes
-    `ConversionFailed`.
+    most 250 commits from this endpoint. `PullRequest` omits the head commit
+    SHA; to walk commits past that limit, pass `"refs/pull/<number>/head"`
+    (or a head commit SHA from another source) as `sha` to
+    `Repository.get_commits`, which lists full commit ancestry rather than
+    only commits unique to the pull request. When `per_page` is `None`,
+    GitHub uses its default page size of 30. Use `MakePerPage` to set a
+    different page size, and call `next_page()` on the returned list to fetch
+    later pages. A null `commit.author` or `commit.committer` on any commit
+    on the page causes `ConversionFailed`.
     """
     _GetPaginatedList[CommitSummary](
       url + "/commits", CommitSummaryJSONConverter, _creds, per_page)
