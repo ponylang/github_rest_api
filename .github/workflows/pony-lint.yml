@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - '**/*.pony'
+      - 'Makefile'
+      - '.github/workflows/pony-lint.yml'
 
 concurrency:
   group: pony-lint-${{ github.ref }}
