@@ -8,6 +8,11 @@ type MilestoneOrError is (Milestone | req.RequestError)
   The result of an operation that fetches, creates, or updates a `Milestone`.
   """
 
+type MilestoneState is (StateOpen | StateClosed | StateAll)
+  """
+  Filters milestones by state: open, closed, or all.
+  """
+
 primitive SortByDueOn
   """
   Sort milestones by due date.
@@ -214,7 +219,7 @@ primitive GetRepositoryMilestones
     owner: String,
     repo: String,
     creds: req.Credentials,
-    state: IssueState = StateOpen,
+    state: MilestoneState = StateOpen,
     sort: MilestoneSort = SortByDueOn,
     direction: SortDirection = SortAscending,
     per_page: (PerPage | None) = None)
@@ -247,7 +252,7 @@ primitive GetRepositoryMilestones
     owner: String,
     repo: String,
     creds: req.Credentials,
-    state: IssueState = StateOpen,
+    state: MilestoneState = StateOpen,
     sort: MilestoneSort = SortByDueOn,
     direction: SortDirection = SortAscending,
     per_page: (PerPage | None) = None)
@@ -262,7 +267,7 @@ primitive GetRepositoryMilestones
   fun _list(
     url: String,
     creds: req.Credentials,
-    state: IssueState,
+    state: MilestoneState,
     sort: MilestoneSort,
     direction: SortDirection,
     per_page: (PerPage | None))
@@ -599,7 +604,7 @@ primitive _MilestoneURL
 
 primitive _MilestoneListQueryParams
   fun apply(
-    state: IssueState,
+    state: MilestoneState,
     sort: MilestoneSort,
     direction: SortDirection,
     per_page: (PerPage | None))

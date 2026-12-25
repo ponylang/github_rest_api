@@ -767,7 +767,7 @@ class val Repository
     CheckRepositoryStar._apply_at(base_url, owner.login, name, _creds)
 
   fun get_milestones(
-    state: IssueState = StateOpen,
+    state: MilestoneState = StateOpen,
     sort: MilestoneSort = SortByDueOn,
     direction: SortDirection = SortAscending,
     per_page: (PerPage | None) = None)

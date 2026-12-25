@@ -631,19 +631,22 @@ class \nodoc\ _TestMilestoneListQueryParams is UnitTest
   fun name(): String => "milestones/list-query-params"
 
   fun ref apply(h: TestHelper) =>
+    let open_state: MilestoneState = StateOpen
+    let closed_state: MilestoneState = StateClosed
+    let all_state: MilestoneState = StateAll
     h.assert_eq[String](
       "?state=open&sort=due_on&direction=asc",
-      _MilestoneListQueryParams(StateOpen, SortByDueOn, SortAscending, None))
+      _MilestoneListQueryParams(open_state, SortByDueOn, SortAscending, None))
     h.assert_eq[String](
       "?state=closed&sort=completeness&direction=desc",
       _MilestoneListQueryParams(
-        StateClosed, SortByCompleteness, SortDescending, None))
+        closed_state, SortByCompleteness, SortDescending, None))
     match \exhaustive\ MakePerPage(25)
     | let size: PerPage =>
       h.assert_eq[String](
         "?state=all&sort=due_on&direction=desc&per_page=25",
         _MilestoneListQueryParams(
-          StateAll, SortByDueOn, SortDescending, size))
+          all_state, SortByDueOn, SortDescending, size))
     | let _: ct.ValidationFailure =>
       h.fail("MakePerPage(25) failed")
     end

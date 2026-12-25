@@ -2,7 +2,7 @@
 
 You can now list, fetch, create, update, and delete repository milestones, and list the labels for issues in a milestone. A new `Milestone` model exposes each milestone's metadata, issue counts, URLs, and optional `description`, `closed_at`, and `due_on` fields. `MilestoneJSONConverter` parses milestone JSON into a `Milestone`.
 
-Use `GetRepositoryMilestones` or `Repository.get_milestones()` to list milestones. You can filter and order results with `IssueState`, `MilestoneSort` (`SortByDueOn` or `SortByCompleteness`), `SortDirection`, and `PerPage`. Use `GetMilestone` or `Repository.get_milestone()` to fetch a single milestone by number.
+Use `GetRepositoryMilestones` or `Repository.get_milestones()` to list milestones. You can filter and order results with `MilestoneState`, `MilestoneSort` (`SortByDueOn` or `SortByCompleteness`), `SortDirection`, and `PerPage`. Use `GetMilestone` or `Repository.get_milestone()` to fetch a single milestone by number.
 
 ```pony
 GetRepositoryMilestones("ponylang", "ponyc", creds where state = StateAll)
