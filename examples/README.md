@@ -267,8 +267,12 @@ The create, reply, update, and delete pull request review comment examples chang
 | `get-combined-commit-status` | Functional | Fetch the combined status with `GetCombinedCommitStatus` |
 | `get-combined-commit-status-oo` | OO | Fetch the combined status with `Commit.get_combined_status` |
 | `get-commit-summary-combined-status-oo` | OO | Fetch the combined status with `CommitSummary.get_combined_status` |
+| `create-commit-status` | Functional | Post a report with `CreateCommitStatus` |
+| `create-commit-status-oo` | OO | Post a report with `Repository.create_commit_status` |
 
-These examples use a public commit in `kubernetes/kubernetes` without a token. The history examples print the first page of reports, including earlier reports for the same context. The combined examples print the overall state and context count, then the first page of the latest reports. GitHub tracks check runs separately.
+The read examples use a public commit in `kubernetes/kubernetes` without a token. The history examples print the first page of reports, including earlier reports for the same context. The combined examples print the overall state and context count, then the first page of the latest reports. GitHub tracks check runs separately.
+
+Both write examples post a real status that can affect whether a pull request can merge. Run only one example. Use a test repository where you have push access and a separate context. Set `GITHUB_TOKEN` to a fine-grained token with Commit statuses write access or a classic token with the `repo:status` scope. The OO example also needs permission to read the repository metadata. Pass the owner, repository name, commit SHA, context and state (`pending`, `success`, `failure` or `error`). Check the history before retrying.
 
 ## Check runs
 

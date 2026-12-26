@@ -10,6 +10,121 @@ primitive \nodoc\ _OperationRequestBodyTests
   covering each optional argument both set and left out.
   """
   fun tests(test: PonyTest) =>
+    test(_TestOperationRequestBody[CommitStatus](
+      "operation-request-body/create-commit-status",
+      "48932",
+      """{"state":"pending"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitStatusOrError]
+      =>
+        CreateCommitStatus._apply_at(
+          base_url, "a/b", "r x", "c/d", StatePending, creds)
+      } val))
+    test(_TestOperationRequestBody[CommitStatus](
+      "operation-request-body/create-commit-status/all",
+      "48933",
+      """{"state":"success","context":"build",""" +
+        """"description":"ok \"✓\"","target_url":"link"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitStatusOrError]
+      =>
+        CreateCommitStatus._apply_at(
+          base_url,
+          "a/b",
+          "r x",
+          "c/d",
+          StateSuccess,
+          creds,
+          "build",
+          "ok \"✓\"",
+          "link")
+      } val))
+    test(_TestOperationRequestBody[CommitStatus](
+      "operation-request-body/create-commit-status-oo",
+      "48934",
+      """{"state":"failure","context":"test",""" +
+        """"description":"failed","target_url":"url"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitStatusOrError]
+      =>
+        try
+          let repo = _CreateStatusTests.repo(base_url + "/mock/{sha}", creds)?
+          repo.create_commit_status(
+            "c/d", StateFailure, "test", "failed", "url")
+        else
+          Promise[CommitStatusOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[CommitStatus](
+      "operation-request-body/create-commit-status-oo/defaults",
+      "48935",
+      """{"state":"error"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitStatusOrError]
+      =>
+        try
+          let repo = _CreateStatusTests.repo(base_url + "/mock/{sha}", creds)?
+          repo.create_commit_status("c/d", StateError)
+        else
+          Promise[CommitStatusOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[CommitStatus](
+      "operation-request-body/create-commit-status/empty",
+      "48936",
+      """{"state":"failure","context":"",""" +
+        """"description":"","target_url":""}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitStatusOrError]
+      =>
+        CreateCommitStatus._apply_at(
+          base_url, "a/b", "r x", "c/d", StateFailure, creds, "", "", "")
+      } val))
+    test(_TestOperationRequestBody[CommitStatus](
+      "operation-request-body/create-commit-status/context",
+      "48941",
+      """{"state":"success","context":"ci/build"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitStatusOrError]
+      =>
+        CreateCommitStatus._apply_at(
+          base_url,
+          "o",
+          "r",
+          "abc",
+          StateSuccess,
+          creds where context = "ci/build")
+      } val))
+    test(_TestOperationRequestBody[CommitStatus](
+      "operation-request-body/create-commit-status/description",
+      "48942",
+      """{"state":"success","description":"passed"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitStatusOrError]
+      =>
+        CreateCommitStatus._apply_at(
+          base_url,
+          "o",
+          "r",
+          "abc",
+          StateSuccess,
+          creds where description = "passed")
+      } val))
+    test(_TestOperationRequestBody[CommitStatus](
+      "operation-request-body/create-commit-status/target-url",
+      "48943",
+      """{"state":"success","target_url":"https://example.com/build"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitStatusOrError]
+      =>
+        CreateCommitStatus._apply_at(
+          base_url,
+          "o",
+          "r",
+          "abc",
+          StateSuccess,
+          creds where target_url = "https://example.com/build")
+      } val))
     test(_TestOperationRequestBody[req.Deleted](
       "operation-request-body/create-repository-dispatch",
       "48882",
