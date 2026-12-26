@@ -170,7 +170,7 @@ primitive GetWorkflowJob
     creds: req.Credentials)
     : Promise[WorkflowJobOrError]
   =>
-    _get(_ActionsRepositoryURL(base_url, owner, repo), job_id, creds)
+    _get(_RepositoryURL(base_url, owner, repo), job_id, creds)
 
   fun _get(
     repository_url: (String | req.InvalidURL),
@@ -255,7 +255,7 @@ primitive GetWorkflowRunJobs
     filter: (WorkflowJobFilter | None) = None)
     : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
   =>
-    match \exhaustive\ _ActionsRepositoryURL(base_url, owner, repo)
+    match \exhaustive\ _RepositoryURL(base_url, owner, repo)
     | let url: String =>
       let jobs: String = url + "/actions/runs/" + run_id.string() + "/jobs"
       _get(jobs, creds, per_page, filter)
@@ -283,5 +283,5 @@ primitive GetWorkflowRunJobs
     | let f: WorkflowJobFilter => params.push(("filter", f.query_value()))
     end
     let target: String = url + req.QueryParams(consume params)
-    _ActionsPage[WorkflowJob]("jobs", WorkflowJobJSONConverter)
+    _NamedArrayPage[WorkflowJob]("jobs", WorkflowJobJSONConverter)
       .fetch(target, creds)

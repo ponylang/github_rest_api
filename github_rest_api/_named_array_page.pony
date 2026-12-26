@@ -2,7 +2,7 @@ use "json"
 use "promises"
 use req = "request"
 
-class val _ActionsPage[A: Any val] is _PageJSONConverter[A]
+class val _NamedArrayPage[A: Any val] is _PageJSONConverter[A]
   let _field: String
   let _converter: req.JSONConverter[A]
 
@@ -28,7 +28,7 @@ class val _ActionsPage[A: Any val] is _PageJSONConverter[A]
     (let prev, let next) = _ExtractPaginationLinks(link_header)
     PaginatedList[A]._from_page(
       creds,
-      _ActionsPage[A](_field, _converter),
+      _NamedArrayPage[A](_field, _converter),
       consume results,
       prev,
       next)

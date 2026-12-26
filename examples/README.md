@@ -248,6 +248,18 @@ The create, reply, update, and delete pull request review comment examples chang
 | `get-commit-pull-requests` | Functional | List pull requests associated with a commit on `ponylang/github_rest_api` with `GetCommitPullRequests` |
 | `get-commit-pull-requests-oo` | OO | List the same pull requests with `Commit.get_pull_requests` |
 
+## Check runs
+
+| Example | Style | Description |
+|---------|-------|-------------|
+| `get-commit-check-runs` | Functional | List checks for a commit with `GetCommitCheckRuns` |
+| `get-commit-check-runs-oo` | OO | List the same checks with `Commit.get_check_runs` |
+| `get-commit-summary-check-runs-oo` | OO | List checks for a listed commit with `CommitSummary.get_check_runs` |
+| `get-check-run` | Functional | Fetch a check run by ID with `GetCheckRun` |
+| `get-check-run-oo` | OO | Fetch a check run by ID with `Repository.get_check_run` |
+
+The three list examples print the first page of checks for a commit in `ponylang/github_rest_api`. If the example prints “No check runs”, replace the SHA in its `main.pony` with a recent commit SHA that has checks in this repository. Pass a check run ID from that page to `get-check-run` or `get-check-run-oo`. These examples use public data without a token.
+
 ## Branches and Tags
 
 | Example | Style | Description |

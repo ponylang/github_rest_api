@@ -161,7 +161,7 @@ primitive GetWorkflowRun
     creds: req.Credentials)
     : Promise[WorkflowRunOrError]
   =>
-    _get(_ActionsRepositoryURL(base_url, owner, repo), run_id, creds)
+    _get(_RepositoryURL(base_url, owner, repo), run_id, creds)
 
   fun _get(
     repository_url: (String | req.InvalidURL),
@@ -228,7 +228,7 @@ primitive GetRepositoryWorkflowRuns
     : Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
   =>
     _get(
-      _ActionsRepositoryURL(base_url, owner, repo),
+      _RepositoryURL(base_url, owner, repo),
       creds,
       branch,
       event,
@@ -255,7 +255,7 @@ primitive GetRepositoryWorkflowRuns
       end
       let target: String =
         url + "/actions/runs" + req.QueryParams(consume params)
-      _ActionsPage[WorkflowRun]("workflow_runs", WorkflowRunJSONConverter)
+      _NamedArrayPage[WorkflowRun]("workflow_runs", WorkflowRunJSONConverter)
         .fetch(target, creds)
     | let e: req.InvalidURL =>
       Promise[(PaginatedList[WorkflowRun] | req.RequestError)] .> apply(e)

@@ -176,7 +176,7 @@ class \nodoc\ _TestWorkflowRunPage is UnitTest
     let creds = _TestDummyCredentials(h)
     let obj = JSONObject.update("workflow_runs", JSONArray)
     let convert =
-      _ActionsPage[WorkflowRun]("workflow_runs", WorkflowRunJSONConverter)
+      _NamedArrayPage[WorkflowRun]("workflow_runs", WorkflowRunJSONConverter)
     let page = convert(JSONNav(obj), "", creds)?
     h.assert_eq[USize](0, page.results.size())
     h.assert_true(page.next_page() is None)
@@ -266,7 +266,7 @@ class \nodoc\ _TestWorkflowRunsPrevious is UnitTest
       .push(_WorkflowRunTests.data("first"))
       .push(_WorkflowRunTests.data("second").update("id", I64(2)))
     let page =
-      _ActionsPage[WorkflowRun]("workflow_runs", WorkflowRunJSONConverter)(
+      _NamedArrayPage[WorkflowRun]("workflow_runs", WorkflowRunJSONConverter)(
         JSONNav(JSONObject.update("workflow_runs", runs)),
         "</previous>; rel=\"prev\"",
         _TestDummyCredentials(h))?

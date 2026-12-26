@@ -1,7 +1,7 @@
 use req = "request"
 use ut = "uri/template"
 
-primitive _ActionsRepositoryURL
+primitive _RepositoryURL
   fun apply(base_url: String, owner: String, repo: String)
     : (String | req.InvalidURL)
   =>

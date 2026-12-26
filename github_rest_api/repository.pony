@@ -12,7 +12,8 @@ class val Repository
   fetching branches, tags, commits, forks, assignees, issues, labels,
   milestones, pull requests, conversation comments, pull request review
   comments, releases, and release assets. You can also compare two refs
-  and start workflows. List workflow runs or fetch a run or job by ID.
+  and start workflows. List workflow runs or fetch a workflow run, job
+  or check run by ID.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -802,6 +803,14 @@ class val Repository
         req.InvalidURL(e.message))
     end
 
+  fun get_check_run(check_run_id: I64): Promise[CheckRunOrError] =>
+    """
+    Fetches one check run by ID. Use a trusted repository `url`.
+    This method sends your token, if any, to that host. A query or
+    fragment in `url` causes `InvalidURL`.
+    """
+    GetCheckRun._get(_RepositoryURL.from_repository(url), check_run_id, _creds)
+
   fun get_workflow_job(job_id: I64): Promise[WorkflowJobOrError] =>
     """
     Fetches one GitHub Actions job by ID. Use a trusted repository `url`.
@@ -809,7 +818,7 @@ class val Repository
     fragment in `url` causes `InvalidURL`.
     """
     GetWorkflowJob._get(
-      _ActionsRepositoryURL.from_repository(url), job_id, _creds)
+      _RepositoryURL.from_repository(url), job_id, _creds)
 
   fun get_workflow_run(run_id: I64): Promise[WorkflowRunOrError] =>
     """
@@ -818,7 +827,7 @@ class val Repository
     fragment in `url` causes `InvalidURL`.
     """
     GetWorkflowRun._get(
-      _ActionsRepositoryURL.from_repository(url), run_id, _creds)
+      _RepositoryURL.from_repository(url), run_id, _creds)
 
   fun get_workflow_runs(
     branch: String = "",
@@ -833,7 +842,7 @@ class val Repository
     token, if any, to that host. A query or fragment causes `InvalidURL`.
     """
     GetRepositoryWorkflowRuns._get(
-      _ActionsRepositoryURL.from_repository(url),
+      _RepositoryURL.from_repository(url),
       _creds,
       branch,
       event,
@@ -859,7 +868,7 @@ class val Repository
     the workflow dispatch endpoint under that URL.
     """
     DispatchWorkflow._dispatch(
-      _ActionsRepositoryURL.from_repository(url),
+      _RepositoryURL.from_repository(url),
       workflow,
       git_ref,
       _creds,
