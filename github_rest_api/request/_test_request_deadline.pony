@@ -444,7 +444,13 @@ class \nodoc\ iso _TestNoContentRequesterDeadline is UnitTest
         sslctx,
         {(url: String)(creds, receiver) =>
           NoContentRequester._redirect(
-            creds, url, http_client.DELETE, receiver, 0, _TestDeadlineSoon())
+            creds,
+            url,
+            http_client.DELETE,
+            None,
+            receiver,
+            0,
+            _TestDeadlineSoon())
         } val)
     h.dispose_when_done(listener)
 
@@ -554,7 +560,13 @@ class \nodoc\ iso _TestNoContentRequesterDeadlineAcrossRedirect is UnitTest
         sslctx,
         {(url: String)(creds, receiver) =>
           NoContentRequester._redirect(
-            creds, url, http_client.DELETE, receiver, 1, _TestDeadlineSoon())
+            creds,
+            url,
+            http_client.DELETE,
+            None,
+            receiver,
+            1,
+            _TestDeadlineSoon())
         } val where redirect_first = true)
     h.dispose_when_done(listener)
 

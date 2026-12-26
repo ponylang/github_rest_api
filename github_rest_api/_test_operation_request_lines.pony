@@ -672,6 +672,30 @@ primitive \nodoc\ _OperationRequestLineTests
         GetOrganizationPackage._apply_at(
           base_url, "a b", NpmPackage, "@org/my pkg#%", creds)
       } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/create-repository-dispatch",
+      "48880",
+      "POST /repos/a%2Fb/r%20x/dispatches HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        CreateRepositoryDispatch._apply_at(
+          base_url, "a/b", "r x", "build", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/create-repository-dispatch-oo",
+      "48881",
+      "POST /mock/dispatches HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.create_dispatch("build")
+        else
+          Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[WorkflowDispatch](
       "operation-request-line/dispatch-workflow",
       "48780",
