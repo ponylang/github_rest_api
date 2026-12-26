@@ -11,7 +11,7 @@ actor Main
       let cs =
         CommandSpec.leaf(
           "get-pull-request-files-oo",
-          "Get all files for a pull request",
+          "List changed files in a pull request",
           [
             OptionSpec.string(
               "owner",
@@ -109,7 +109,7 @@ primitive RetrievePullRequestFiles
 
 primitive PrintPullRequestFiles
   """
-  Prints pull request file names to the given output stream.
+  Prints the status and name of each file GitHub returns.
   """
   fun apply(
     out: OutStream,
@@ -118,7 +118,7 @@ primitive PrintPullRequestFiles
     match \exhaustive\ r
     | let list: PaginatedList[PullRequestFile] =>
       for f in list.results.values() do
-        out.print(f.filename)
+        out.print(f.status + " " + f.filename)
       end
       match list.next_page()
       | let promise: Promise[(PaginatedList[PullRequestFile] | RequestError)] =>

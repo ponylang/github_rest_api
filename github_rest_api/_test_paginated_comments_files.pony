@@ -157,11 +157,11 @@ primitive \nodoc\ _TestPaginatedCommentsFilesTests
     test(_TestFollowsNextPage[PullRequestFile](
       "pull-request-files/follows-next-page",
       "48240",
-      """[{"filename":"first.pony"}]""",
-      """[{"filename":"second.pony"}]""",
-      "first.pony",
-      "second.pony",
-      {(f: PullRequestFile): String => f.filename } val,
+      """[{"filename":"first.pony","status":"added"}]""",
+      """[{"filename":"second.pony","status":"modified"}]""",
+      "added first.pony",
+      "modified second.pony",
+      {(f: PullRequestFile): String => f.status + " " + f.filename } val,
       {(base_url: String, creds: req.Credentials)
         : Promise[(PaginatedList[PullRequestFile] | req.RequestError)]
       =>
