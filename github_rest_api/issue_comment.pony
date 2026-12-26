@@ -7,8 +7,8 @@ type IssueCommentOrError is (IssueComment | req.RequestError)
 
 class val IssueComment
   """
-  A conversation comment on an issue or pull request. Inline review
-  comments on code use a separate API.
+  A conversation comment on an issue or pull request. Inline review comments
+  on pull request code use `PullRequestReviewComment`.
 
   If you construct a comment or convert JSON yourself, use a trusted API
   URL. If your credentials include a token, `update` and `delete` send it
@@ -196,7 +196,8 @@ primitive GetRepositoryIssueComments
   =>
     """
     Lists conversation comments across issues and pull requests, excluding
-    inline code review comments. The default order is oldest creation time
+    inline code review comments (use `GetRepositoryPullRequestReviewComments`
+    for inline review comments). The default order is oldest creation time
     first. Use `SortByUpdated` and `SortDescending` to list the most
     recently updated comments first.
 
@@ -298,8 +299,8 @@ primitive _IssueCommentURL
 
 primitive CreateIssueComment
   """
-  Posts a conversation comment on an issue or pull request. Inline code
-  review comments use a separate API.
+  Posts a conversation comment on an issue or pull request. Use
+  `CreatePullRequestReviewComment` for inline code review comments.
   """
   fun apply(
     owner: String,
@@ -347,7 +348,7 @@ primitive CreateIssueComment
 primitive GetIssueComments
   """
   Lists conversation comments on an issue or pull request as a paginated
-  list. Inline code review comments use a separate API.
+  list. Use `GetPullRequestReviewComments` for inline code review comments.
   """
   fun apply(
     owner: String,
