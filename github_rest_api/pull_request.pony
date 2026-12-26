@@ -7,9 +7,11 @@ type PullRequestOrError is (PullRequest | req.RequestError)
 
 class val PullRequest
   """
-  A GitHub pull request. You can update it, check whether it has been merged,
-  list commits, changed files and reviews, and read or post conversation
-  and review comments. To paginate or remove all labels on a pull request, call
+  A GitHub pull request. You can update it, merge it or check its merge
+  status. You can list commits, changed files and reviews. You can also read
+  or post conversation and review comments.
+
+  To paginate or remove all labels on a pull request, call
   `GetIssueLabels` or `RemoveAllIssueLabels` with `number`, or fetch the pull
   request through `GetIssue`. Each item in `labels` is a repository label:
   calling `update` or `delete` on it edits or permanently deletes the label
@@ -18,9 +20,9 @@ class val PullRequest
   If you construct a pull request or convert JSON yourself, use trusted values
   for `url`, `comments_url`, `base.repo`'s API URLs, and each item's `url` in
   `labels`. If your credentials include a token, `update` sends it to `url`,
-  `is_merged` sends it to `url + "/merge"`, and `get_commits` sends it to
-  `url + "/commits"`. Both `get_reviews` and `create_review` send it to
-  `url + "/reviews"`. The `get_review` method sends the token to
+  `merge` and `is_merged` send it to `url + "/merge"`, and `get_commits`
+  sends it to `url + "/commits"`. Both `get_reviews` and `create_review`
+  send it to `url + "/reviews"`. The `get_review` method sends the token to
   `url + "/reviews/"` followed by the review ID.
   Calling `get_review_comments` or `create_review_comment` sends it to
   `url + "/comments"`. The `get_files` method sends it to `files_url`
@@ -195,6 +197,25 @@ class val PullRequest
     _GetPaginatedList[CommitSummary](
       url + "/commits", CommitSummaryJSONConverter, _creds, per_page)
 
+  fun merge(
+    sha: (String | None) = None,
+    merge_method: (MergeMethod | None) = None,
+    commit_title: (String | None) = None,
+    commit_message: (String | None) = None)
+    : Promise[PullRequestMergeResultOrError]
+  =>
+    """
+    Merges this pull request into its base branch. Pass the head SHA you
+    reviewed to require that the head still matches. The base branch can
+    change. Without a SHA, GitHub can merge the latest head. See
+    `MergePullRequest` for the commit options.
+
+    This endpoint cannot merge stacked pull requests or use a merge queue.
+    Check GitHub before retrying a failed request.
+    """
+    MergePullRequest._by_url(
+      url + "/merge", _creds, sha, merge_method, commit_title, commit_message)
+
   fun is_merged(): Promise[req.BoolOrError] =>
     """
     Queries GitHub to check whether this pull request has been merged. The
@@ -236,24 +257,9 @@ primitive CheckPullRequestMerged
     creds: req.Credentials)
     : Promise[req.BoolOrError]
   =>
-    match _ValidPathSegment.check("Owner", owner)
-    | let e: req.InvalidURL =>
-      return Promise[req.BoolOrError] .> apply(e)
-    end
-    match _ValidPathSegment.check("Repository", repo)
-    | let e: req.InvalidURL =>
-      return Promise[req.BoolOrError] .> apply(e)
-    end
-    match \exhaustive\ ut.URITemplateParse(
-      base_url + "/repos{/owner}{/repo}/pulls{/number}/merge")
-    | let tpl: ut.URITemplate =>
-      let vars = ut.URITemplateVariables
-        .> set("owner", owner)
-        .> set("repo", repo)
-        .> set("number", number.string())
-      _by_url(tpl.expand(vars), creds)
-    | let e: ut.URITemplateParseError =>
-      Promise[req.BoolOrError] .> apply(req.InvalidURL(e.message))
+    match \exhaustive\ _PullRequestMergeURL(base_url, owner, repo, number)
+    | let url: String => _by_url(url, creds)
+    | let e: req.InvalidURL => Promise[req.BoolOrError] .> apply(e)
     end
 
   fun _by_url(url: String, creds: req.Credentials): Promise[req.BoolOrError] =>
