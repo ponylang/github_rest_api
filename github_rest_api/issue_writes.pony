@@ -239,11 +239,11 @@ primitive _IssueWriteBody
     end
     match labels
     | let names: Array[String] val =>
-      obj = obj.update("labels", _strings(names))
+      obj = obj.update("labels", _StringArrayJSON(names))
     end
     match assignees
     | let logins: Array[String] val =>
-      obj = obj.update("assignees", _strings(logins))
+      obj = obj.update("assignees", _StringArrayJSON(logins))
     end
     match issue_type
     | let kind: String => obj = obj.update("type", kind)
@@ -253,7 +253,8 @@ primitive _IssueWriteBody
     end
     obj.print()
 
-  fun _strings(values: Array[String] val): JSONArray =>
+primitive _StringArrayJSON
+  fun apply(values: Array[String] val): JSONArray =>
     var result = JSONArray
     for value in values.values() do result = result.push(value) end
     result

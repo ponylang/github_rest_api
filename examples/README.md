@@ -214,9 +214,17 @@ The create, reply, update, and delete pull request review comment examples chang
 | `delete-label-from-label-oo` | OO | Delete a repository label through `Label.delete` |
 | `get-issue-labels` | Functional | List labels on `ponylang/github_rest_api` pull request #269 with `GetIssueLabels` |
 | `get-issue-labels-oo` | OO | List the same labels with `Issue.get_labels` |
+| `add-issue-labels` | Functional | Add a label to an issue or pull request with `AddIssueLabels` |
+| `add-issue-labels-oo` | OO | Add a label to an issue or pull request with `Issue.add_labels` |
+| `set-issue-labels` | Functional | Set a single label and detach all others with `SetIssueLabels` |
+| `set-issue-labels-oo` | OO | Set a single label and detach all others with `Issue.set_labels` |
+| `remove-issue-label` | Functional | Detach one label from an issue or pull request with `RemoveIssueLabel` |
+| `remove-issue-label-oo` | OO | Detach one label from an issue or pull request with `Issue.remove_label` |
 | `remove-all-issue-labels` | Functional | Remove all labels from an issue or pull request with `RemoveAllIssueLabels` |
 | `remove-all-issue-labels-oo` | OO | Remove all labels from an issue or pull request with `Issue.remove_all_labels` |
 | `standard-pony-labels` | Functional | Creates the standard set of labels used by ponylang projects |
+
+The `add-issue-labels`, `set-issue-labels` and `remove-issue-label` examples and their `-oo` counterparts change real assignments on an issue or pull request. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, issue or pull request number and one label name. The set examples remove every other label from that issue or pull request. The remove examples leave the repository label intact.
 
 The `update-label`, `update-label-oo`, `delete-label-from-label-oo`, `remove-all-issue-labels`, and `remove-all-issue-labels-oo` examples change real GitHub data. Set `GITHUB_TOKEN` to a personal access token with write access. Pass `OWNER REPO NAME NEW_NAME` to `update-label` and `update-label-oo`, `OWNER REPO NAME` to `delete-label-from-label-oo`, and `OWNER REPO NUMBER` to `remove-all-issue-labels` and `remove-all-issue-labels-oo`. By contrast, `create-label` and `create-label-oo` take `--owner`, `--repo`, `--name`, `--color`, `--description`, and `--token` options, and `delete-label` and `delete-label-oo` take `--owner`, `--repo`, `--name`, and `--token`.
 

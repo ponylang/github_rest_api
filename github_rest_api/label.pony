@@ -73,7 +73,7 @@ class val Label
     `Issue.labels`, `PullRequest.labels`, `Issue.get_labels()`,
     `GetIssueLabels`, `Milestone.get_labels()`, or `GetMilestoneLabels`. To
     detach labels from a single issue without deleting the repository label,
-    use `Issue.remove_all_labels()` or `Issue.update(where new_labels = ...)`.
+    use `Issue.remove_label(name)` or `Issue.remove_all_labels()`.
     """
     DeleteLabel.by_url(url, name, _creds)
 

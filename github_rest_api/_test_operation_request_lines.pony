@@ -2222,6 +2222,72 @@ primitive \nodoc\ _OperationRequestLineTests
             .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[Label] val](
+      "operation-request-line/add-issue-labels",
+      "48710",
+      "POST /repos/a%2Fb/x%20y/issues/7/labels HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueLabelsOrError]
+      =>
+        AddIssueLabels._apply_at(base_url, "a/b", "x y", 7, ["bug"], creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[Label] val](
+      "operation-request-line/add-issue-labels-oo",
+      "48711",
+      "POST /mock/issue-labels HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueLabelsOrError]
+      =>
+        try
+          _LabelTestIssue(base_url, creds)?.add_labels(["bug"])
+        else
+          Promise[IssueLabelsOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[Label] val](
+      "operation-request-line/set-issue-labels",
+      "48712",
+      "PUT /repos/a%2Fb/x%20y/issues/7/labels HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueLabelsOrError]
+      =>
+        SetIssueLabels._apply_at(base_url, "a/b", "x y", 7, ["bug"], creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[Label] val](
+      "operation-request-line/set-issue-labels-oo",
+      "48713",
+      "PUT /mock/issue-labels HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueLabelsOrError]
+      =>
+        try
+          _LabelTestIssue(base_url, creds)?.set_labels(["bug"])
+        else
+          Promise[IssueLabelsOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[Label] val](
+      "operation-request-line/remove-issue-label",
+      "48714",
+      "DELETE /repos/a%2Fb/x%20y/issues/7/labels/a%2Fb%20%3F%23%25 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueLabelsOrError]
+      =>
+        RemoveIssueLabel._apply_at(base_url, "a/b", "x y", 7, "a/b ?#%", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[Label] val](
+      "operation-request-line/remove-issue-label-oo",
+      "48715",
+      "DELETE /issues/42/labels/a%2Fb%20%3F%23%25 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueLabelsOrError]
+      =>
+        try
+          _LabelWriteIssue(base_url, creds)?.remove_label("a/b ?#%")
+        else
+          Promise[IssueLabelsOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PullRequestMergeResult](
       "operation-request-line/merge-pull-request",
       "48690",

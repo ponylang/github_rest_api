@@ -106,17 +106,19 @@ type SortDirection is (SortAscending | SortDescending)
 
 class val Issue
   """
-  A GitHub issue. You can update it, create or list its comments, and list
-  or remove its labels. The `pull_request` field is present when the issue
+  A GitHub issue. You can update it, create or list its comments, and change
+  its labels. The `pull_request` field is present when the issue
   is a pull request. Each item in `labels` is a repository label: calling
   `update` or `delete` on it edits or permanently deletes the label across
   the entire repository, not just on this issue.
 
   If you construct an issue or convert JSON yourself, use trusted values for
-  `url`, `comments_url`, `labels_url`, and each item's `url` in `labels`. If
-  your credentials include a token, `update` sends it to `url`,
+  `url`, `comments_url`, `repository_url`, `labels_url` and each item's `url`
+  in `labels`. If your credentials include a token, `update` sends it to `url`,
   `get_comments` or `create_comment` sends it to `comments_url`, and
-  `get_labels` or `remove_all_labels` sends it to `labels_url`. Calling
+  `get_labels`, `add_labels`, `set_labels`, `remove_label` or
+  `remove_all_labels` sends it to a URL from `labels_url`. Both `add_labels`
+  and `set_labels` send label names there even without a token. Calling
   `update` or `delete` on an item in `labels` sends that token to that
   label's `url`.
   """
@@ -233,6 +235,38 @@ class val Issue
       Promise[(PaginatedList[Label] | req.RequestError)]
         .> apply(req.InvalidURL(e.message))
     end
+
+  fun add_labels(names: Array[String] val): Promise[IssueLabelsOrError] =>
+    """
+    Adds one or more labels by name and keeps the existing assignments.
+    The original `Issue` object keeps its previous `labels` array. Check
+    GitHub before retrying a failed request.
+    """
+    AddIssueLabels._send(
+      _IssueLabelTarget.collection(labels_url), names, _creds)
+
+  fun set_labels(names: Array[String] val): Promise[IssueLabelsOrError] =>
+    """
+    Replaces all label assignments on this issue. Omitted labels lose their
+    assignment. Use `remove_all_labels` to clear the set explicitly.
+    Check GitHub before retrying to avoid overwriting later changes.
+    """
+    SetIssueLabels._send(
+      _IssueLabelTarget.collection(labels_url), names, _creds)
+
+  fun remove_label(name: String): Promise[IssueLabelsOrError] =>
+    """
+    Detaches one label from this issue and returns the remaining labels.
+    The repository label stays intact. Check GitHub before retrying.
+
+    Use a trusted `repository_url`. The `labels_url` must equal that URL
+    followed by `/issues/<number>/labels{/name}` with this issue's number
+    and no query, fragment or other variables.
+    An invalid template or an empty, `.` or `..` name causes `InvalidURL`.
+    """
+    RemoveIssueLabel._send(
+      _IssueLabelTarget.single(labels_url, repository_url, number, name),
+      _creds)
 
   fun remove_all_labels(): Promise[req.DeletedOrError] =>
     """
@@ -443,9 +477,10 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
   Converts a JSON object from the issues API into an Issue.
 
   Use trusted JSON when supplying credentials with a token. Calling `update`,
-  `get_comments`, `create_comment`, `get_labels`, or `remove_all_labels` on
-  the returned `Issue`, or `update` or `delete` on any item in `labels`,
-  sends that token to the corresponding parsed URL.
+  `get_comments`, `create_comment`, `get_labels`, `add_labels`, `set_labels`,
+  `remove_label` or `remove_all_labels` on the returned `Issue`, or `update`
+  or `delete` on any item in `labels`, sends that token to the corresponding
+  parsed URL.
   """
   fun apply(
     json: JSONNav,
