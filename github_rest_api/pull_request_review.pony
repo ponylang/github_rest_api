@@ -1,0 +1,262 @@
+use "json"
+use "promises"
+use req = "request"
+use ut = "uri/template"
+
+type PullRequestReviewOrError is (PullRequestReview | req.RequestError)
+  """
+  Fetching one review returns a `PullRequestReview` or a `RequestError`.
+  """
+
+class val PullRequestReview
+  """
+  One review of a pull request. Review states include `COMMENTED` and
+  `CHANGES_REQUESTED`.
+  `body` holds the review summary. Use `get_comments` to read the inline
+  comments that belong to this review.
+
+  A pending review can lack a submission time. If GitHub no longer has the
+  reviewed commit, `commit_id` can be `None`. A null reviewer causes
+  `ConversionFailed`.
+  """
+  let _creds: req.Credentials
+  let id: I64
+  let node_id: String
+  let user: User
+  let body: String
+  let state: String
+  let commit_id: (String | None)
+  let html_url: String
+  let pull_request_url: String
+  let author_association: String
+  let submitted_at: (String | None)
+
+  new val create(
+    creds: req.Credentials,
+    id': I64,
+    node_id': String,
+    user': User,
+    body': String,
+    state': String,
+    commit_id': (String | None),
+    html_url': String,
+    pull_request_url': String,
+    author_association': String,
+    submitted_at': (String | None))
+  =>
+    """
+    Supply a trusted `pull_request_url'`. If `creds` includes a token,
+    `get_comments` sends it to the review comments endpoint under that URL.
+    """
+    _creds = creds
+    id = id'
+    node_id = node_id'
+    user = user'
+    body = body'
+    state = state'
+    commit_id = commit_id'
+    html_url = html_url'
+    pull_request_url = pull_request_url'
+    author_association = author_association'
+    submitted_at = submitted_at'
+
+  fun get_comments(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+  =>
+    """
+    Lists inline comments for this review alone. Use `MakePerPage` to set
+    the page size and `next_page()` on the result to fetch later pages.
+    GitHub can omit location fields here. Use `GetPullRequestReviewComment`
+    to request more detail for a single comment.
+    """
+    GetPullRequestReviewCommentsForReview._list(
+      pull_request_url + "/reviews", id, _creds, per_page)
+
+primitive PullRequestReviewJSONConverter is req.JSONConverter[PullRequestReview]
+  """
+  Converts a GitHub pull request review. Use trusted JSON when supplying a
+  token. The review's `get_comments` method sends it to a URL derived from
+  `pull_request_url`.
+  """
+  fun apply(json: JSONNav, creds: req.Credentials): PullRequestReview ? =>
+    """
+    Requires a reviewer and the `commit_id` key. A null `commit_id` and a
+    missing or null `submitted_at` convert to `None`.
+    """
+    let submitted = json("submitted_at")
+    PullRequestReview(
+      creds,
+      json("id").as_i64()?,
+      json("node_id").as_string()?,
+      UserJSONConverter(json("user"), creds)?,
+      json("body").as_string()?,
+      json("state").as_string()?,
+      JSONNavUtil.string_or_none(json("commit_id"))?,
+      json("html_url").as_string()?,
+      json("pull_request_url").as_string()?,
+      json("author_association").as_string()?,
+      if _JSONAbsentOrNull(submitted) then None else submitted.as_string()? end)
+
+primitive _PullRequestReviewsURL
+  fun apply(base_url: String, owner: String, repo: String, number: I64)
+    : (String | req.InvalidURL)
+  =>
+    match _ValidPathSegment.check("Owner", owner)
+    | let e: req.InvalidURL => return e
+    end
+    match _ValidPathSegment.check("Repository", repo)
+    | let e: req.InvalidURL => return e
+    end
+    match \exhaustive\ ut.URITemplateParse(
+      base_url + "/repos{/owner}{/repo}/pulls{/number}/reviews")
+    | let tpl: ut.URITemplate =>
+      let vars = ut.URITemplateVariables
+        .> set("owner", owner)
+        .> set("repo", repo)
+        .> set("number", number.string())
+      tpl.expand(vars)
+    | let e: ut.URITemplateParseError => req.InvalidURL(e.message)
+    end
+
+primitive GetPullRequestReviews
+  """
+  Lists reviews of a pull request in chronological order.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    number: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequestReview] | req.RequestError)]
+  =>
+    """
+    Use `MakePerPage` to set the page size and `next_page()` to continue.
+    A null reviewer causes `ConversionFailed` for the page.
+    An empty string, `.`, or `..` for `owner` or `repo` causes `InvalidURL`
+    before a connection opens.
+    """
+    _apply_at("https://api.github.com", owner, repo, number, creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequestReview] | req.RequestError)]
+  =>
+    match \exhaustive\ _PullRequestReviewsURL(base_url, owner, repo, number)
+    | let url: String => _list(url, creds, per_page)
+    | let e: req.InvalidURL =>
+      Promise[(PaginatedList[PullRequestReview] | req.RequestError)] .> apply(e)
+    end
+
+  fun _list(
+    url: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None))
+    : Promise[(PaginatedList[PullRequestReview] | req.RequestError)]
+  =>
+    _GetPaginatedList[PullRequestReview](
+      url, PullRequestReviewJSONConverter, creds, per_page)
+
+primitive GetPullRequestReview
+  """
+  Fetches a single review by pull request number and review ID.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    number: I64,
+    review_id: I64,
+    creds: req.Credentials)
+    : Promise[PullRequestReviewOrError]
+  =>
+    """
+    Returns the review summary and state. A null reviewer causes
+    `ConversionFailed`. Call `get_comments` on the review for inline comments.
+    An empty string, `.`, or `..` for `owner` or `repo` causes `InvalidURL`
+    before a connection opens.
+    """
+    _apply_at("https://api.github.com", owner, repo, number, review_id, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    review_id: I64,
+    creds: req.Credentials)
+    : Promise[PullRequestReviewOrError]
+  =>
+    match \exhaustive\ _PullRequestReviewsURL(base_url, owner, repo, number)
+    | let url: String => _get(url, review_id, creds)
+    | let e: req.InvalidURL => Promise[PullRequestReviewOrError] .> apply(e)
+    end
+
+  fun _get(reviews_url: String, review_id: I64, creds: req.Credentials)
+    : Promise[PullRequestReviewOrError]
+  =>
+    let p = Promise[PullRequestReviewOrError]
+    let r =
+      req.ResultReceiver[PullRequestReview](p, PullRequestReviewJSONConverter)
+    req.JSONRequester.get(creds, reviews_url + "/" + review_id.string(), r)
+    p
+
+primitive GetPullRequestReviewCommentsForReview
+  """
+  Lists the inline comments from one review. Use `GetPullRequestReviewComments`
+  to list inline comments across the entire pull request.
+
+  GitHub can omit `side`, `line`, and `subject_type` from this list.
+  `GetPullRequestReviewComment` can return more detail for one comment.
+  Its line number can still be null.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    number: I64,
+    review_id: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+  =>
+    """
+    Use `MakePerPage` to set the page size and `next_page()` to continue.
+    An empty string, `.`, or `..` for `owner` or `repo` causes `InvalidURL`
+    before a connection opens.
+    """
+    _apply_at(
+      "https://api.github.com", owner, repo, number, review_id, creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    review_id: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+  =>
+    match \exhaustive\ _PullRequestReviewsURL(base_url, owner, repo, number)
+    | let url: String => _list(url, review_id, creds, per_page)
+    | let e: req.InvalidURL =>
+      Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+        .> apply(e)
+    end
+
+  fun _list(
+    reviews_url: String,
+    review_id: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None))
+    : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+  =>
+    _GetPaginatedList[PullRequestReviewComment](
+      reviews_url + "/" + review_id.string() + "/comments",
+      PullRequestReviewCommentJSONConverter,
+      creds,
+      per_page)
