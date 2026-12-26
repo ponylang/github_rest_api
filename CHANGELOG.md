@@ -34,6 +34,7 @@ All notable changes to this project will be documented in this file. This projec
 - Manage pull request review requests ([PR #286](https://github.com/ponylang/github_rest_api/pull/286))
 - Upload release assets ([PR #287](https://github.com/ponylang/github_rest_api/pull/287))
 - Start a GitHub Actions workflow ([PR #288](https://github.com/ponylang/github_rest_api/pull/288))
+- Find packages that an organization owns ([PR #289](https://github.com/ponylang/github_rest_api/pull/289))
 
 ### Changed
 
