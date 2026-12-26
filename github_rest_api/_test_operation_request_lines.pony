@@ -29,6 +29,120 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    test(_TestOperationRequestLine[WorkflowRun](
+      "operation-request-line/get-workflow-run",
+      "48820",
+      "GET /repos/a%2Fb/r%20x/actions/runs/51896431005 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunOrError]
+      =>
+        GetWorkflowRun._apply_at(base_url, "a/b", "r x", 51896431005, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[WorkflowRun](
+      "operation-request-line/get-workflow-run-oo",
+      "48821",
+      "GET /mock/actions/runs/51896431006 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_workflow_run(51896431006)
+        else
+          Promise[WorkflowRunOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowRun]](
+      "operation-request-line/get-repository-workflow-runs",
+      "48822",
+      "GET /repos/a%2Fb/r%20x/actions/runs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
+      =>
+        GetRepositoryWorkflowRuns._apply_at(base_url, "a/b", "r x", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowRun]](
+      "operation-request-line/get-repository-workflow-runs/branch",
+      "48823",
+      "GET /repos/a%2Fb/r%20x/actions/runs?branch=a%2Fb%20%26 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
+      =>
+        GetRepositoryWorkflowRuns._apply_at(
+          base_url, "a/b", "r x", creds
+          where branch = "a/b &")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowRun]](
+      "operation-request-line/get-repository-workflow-runs/event",
+      "48824",
+      "GET /repos/a%2Fb/r%20x/actions/runs?event=push HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
+      =>
+        GetRepositoryWorkflowRuns._apply_at(
+          base_url, "a/b", "r x", creds
+          where event = "push")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowRun]](
+      "operation-request-line/get-repository-workflow-runs/head",
+      "48825",
+      "GET /repos/a%2Fb/r%20x/actions/runs?head_sha=abc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
+      =>
+        GetRepositoryWorkflowRuns._apply_at(
+          base_url, "a/b", "r x", creds
+          where head_sha = "abc")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowRun]](
+      "operation-request-line/get-repository-workflow-runs/size",
+      "48826",
+      "GET /repos/a%2Fb/r%20x/actions/runs?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetRepositoryWorkflowRuns._apply_at(
+            base_url, "a/b", "r x", creds
+            where per_page = size)
+        else
+          Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowRun]](
+      "operation-request-line/get-repository-workflow-runs-oo",
+      "48827",
+      "GET /mock/actions/runs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_workflow_runs()
+        else
+          Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowRun]](
+      "operation-request-line/get-repository-workflow-runs-oo/filters",
+      "48828",
+      "GET /mock/actions/runs" +
+        "?branch=a%2Fb&event=pull_request&head_sha=abc&per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_workflow_runs("a/b", "pull_request", "abc", size)
+        else
+          Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[req.Deleted](
       "operation-request-line/delete-organization-package",
       "48811",
