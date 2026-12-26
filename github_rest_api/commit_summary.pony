@@ -5,13 +5,13 @@ use ut = "uri/template"
 
 class val CommitSummary
   """
-  A GitHub commit summary returned by a commit list endpoint, holding its SHA,
+  A commit in a list or comparison. The summary includes the SHA,
   nested git commit data (author, committer, message, URL), and API/web URLs.
-  Commit list endpoints omit changed files; call `get_commit` to fetch the
-  full `Commit` with its paginated `files`. You can also list pull requests
-  associated with the commit through `get_pull_requests`. A null
-  `commit.author` or `commit.committer` in an API response causes
-  `ConversionFailed`.
+  Call `get_commit` to fetch the paginated files for this commit alone.
+  `CommitComparison.files` covers the entire comparison. List pull requests
+  associated with the commit through `get_pull_requests`. If `commit.author`
+  or `commit.committer` is null or lacks a name or email address, the
+  result is `ConversionFailed`.
 
   If you construct a commit summary or convert JSON yourself, use a trusted
   `url`. If your credentials include a token, `get_commit` sends that token
@@ -67,8 +67,8 @@ class val CommitSummary
 
 primitive CommitSummaryJSONConverter is req.JSONConverter[CommitSummary]
   """
-  Converts a JSON object from a commit list endpoint into a `CommitSummary`.
-  A null `commit.author` or `commit.committer` causes conversion to fail.
+  Converts a commit from a list or comparison into a `CommitSummary`.
+  Both `commit.author` and `commit.committer` must have a name and email.
 
   Use trusted JSON when supplying credentials with a token. Calling
   `get_commit` on the returned `CommitSummary` sends that token to `url`, and

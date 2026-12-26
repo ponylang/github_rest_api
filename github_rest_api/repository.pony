@@ -11,7 +11,7 @@ class val Repository
   starring, unstarring, and checking star status; checking assignees; and
   fetching branches, tags, commits, forks, assignees, issues, labels,
   milestones, pull requests, conversation comments, pull request review
-  comments, releases, and release assets.
+  comments, releases, and release assets. You can also compare two refs.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -517,6 +517,19 @@ class val Repository
       Promise[CommitOrError] .> apply(
         req.InvalidURL(e.message))
     end
+
+  fun compare_commits(
+    base: String,
+    head: String,
+    per_page: (PerPage | None) = None)
+    : Promise[CommitComparisonOrError]
+  =>
+    """
+    Compares two refs. See `CompareCommits` for paging and conversion limits.
+    If you construct a repository or convert JSON yourself, supply a trusted
+    `compare_url`. The request sends your token, if any, to the expanded URL.
+    """
+    CompareCommits._from_template(compare_url, base, head, _creds, per_page)
 
   fun get_commits(
     sha: String = "",

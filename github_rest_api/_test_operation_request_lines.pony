@@ -29,6 +29,62 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    test(_TestOperationRequestLine[CommitComparison](
+      "operation-request-line/compare-commits",
+      "48640",
+      "GET /repos/a%2Fb/x%20y/compare/f%2F1...u%3Afeature%3F%23" +
+        "?page=1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitComparisonOrError]
+      =>
+        CompareCommits._apply_at(
+          base_url, "a/b", "x y", "f/1", "u:feature?#", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[CommitComparison](
+      "operation-request-line/compare-commits-oo",
+      "48641",
+      "GET /mock/b%2F1...h%2F2?per_page=7 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitComparisonOrError]
+      =>
+        try
+          let template: String = base_url + "/mock/{base}...{head}"
+          let repo = _ComparisonFixture.repo(template, creds)?
+          repo.compare_commits("b/1", "h/2", MakePerPage(7) as PerPage)
+        else
+          Promise[CommitComparisonOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+
+    test(_TestOperationRequestLine[CommitComparison](
+      "operation-request-line/compare-commits/size",
+      "48643",
+      "GET /repos/o/r/compare/a...b?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitComparisonOrError]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          CompareCommits._apply_at(base_url, "o", "r", "a", "b", creds, size)
+        else
+          Promise[CommitComparisonOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestLine[CommitComparison](
+      "operation-request-line/compare-commits-oo/default",
+      "48644",
+      "GET /mock/a...b?page=1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitComparisonOrError]
+      =>
+        try
+          let template: String = base_url + "/mock/{base}...{head}"
+          _ComparisonFixture.repo(template, creds)?.compare_commits("a", "b")
+        else
+          Promise[CommitComparisonOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+
     test(_TestOperationRequestLine[Commit](
       "operation-request-line/get-commit",
       "48200",
