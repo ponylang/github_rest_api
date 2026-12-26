@@ -12,7 +12,7 @@ class val Repository
   fetching branches, tags, commits, forks, assignees, issues, labels,
   milestones, pull requests, conversation comments, pull request review
   comments, releases, and release assets. You can also compare two refs
-  and start workflows. List workflow runs or fetch one run by ID.
+  and start workflows. List workflow runs or fetch a run or job by ID.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -801,6 +801,15 @@ class val Repository
       Promise[PullRequestOrError] .> apply(
         req.InvalidURL(e.message))
     end
+
+  fun get_workflow_job(job_id: I64): Promise[WorkflowJobOrError] =>
+    """
+    Fetches one GitHub Actions job by ID. Use a trusted repository `url`.
+    This method sends your token, if any, to that host. A query or
+    fragment in `url` causes `InvalidURL`.
+    """
+    GetWorkflowJob._get(
+      _ActionsRepositoryURL.from_repository(url), job_id, _creds)
 
   fun get_workflow_run(run_id: I64): Promise[WorkflowRunOrError] =>
     """

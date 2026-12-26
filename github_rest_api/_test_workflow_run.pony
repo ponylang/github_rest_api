@@ -175,7 +175,9 @@ class \nodoc\ _TestWorkflowRunPage is UnitTest
   fun ref apply(h: TestHelper) ? =>
     let creds = _TestDummyCredentials(h)
     let obj = JSONObject.update("workflow_runs", JSONArray)
-    let page = _WorkflowRunsPage(JSONNav(obj), "", creds)?
+    let convert =
+      _ActionsPage[WorkflowRun]("workflow_runs", WorkflowRunJSONConverter)
+    let page = convert(JSONNav(obj), "", creds)?
     h.assert_eq[USize](0, page.results.size())
     h.assert_true(page.next_page() is None)
     let runs = JSONArray.push(_WorkflowRunTests.data("first"))
@@ -185,7 +187,7 @@ class \nodoc\ _TestWorkflowRunPage is UnitTest
         obj.update("workflow_runs", runs.push(JSONObject)) ]
     for bad in invalid.values() do
       try
-        _WorkflowRunsPage(JSONNav(bad), "", creds)?
+        convert(JSONNav(bad), "", creds)?
         h.fail("Expected malformed workflow run page to fail conversion")
       end
     end
@@ -264,7 +266,7 @@ class \nodoc\ _TestWorkflowRunsPrevious is UnitTest
       .push(_WorkflowRunTests.data("first"))
       .push(_WorkflowRunTests.data("second").update("id", I64(2)))
     let page =
-      _WorkflowRunsPage(
+      _ActionsPage[WorkflowRun]("workflow_runs", WorkflowRunJSONConverter)(
         JSONNav(JSONObject.update("workflow_runs", runs)),
         "</previous>; rel=\"prev\"",
         _TestDummyCredentials(h))?
