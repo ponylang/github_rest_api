@@ -29,6 +29,71 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    test(_TestOperationRequestLine[PaginatedList[OrganizationPackage]](
+      "operation-request-line/get-organization-packages",
+      "48791",
+      "GET /orgs/a%2Fb/packages?package_type=maven HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[OrganizationPackage] | req.RequestError)]
+      =>
+        GetOrganizationPackages._apply_at(
+          base_url, "a/b", MavenPackage, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[OrganizationPackage]](
+      "operation-request-line/get-organization-packages/per-page",
+      "48792",
+      "GET /orgs/a%2Fb/packages?package_type=container&per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[OrganizationPackage] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetOrganizationPackages._apply_at(
+            base_url, "a/b", ContainerPackage, creds, size)
+        else
+          Promise[(PaginatedList[OrganizationPackage] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[OrganizationPackage]](
+      "operation-request-line/get-organization-packages/visibility",
+      "48793",
+      "GET /orgs/a%2Fb/packages?package_type=container&visibility=private" +
+        " HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[OrganizationPackage] | req.RequestError)]
+      =>
+        GetOrganizationPackages._apply_at(
+          base_url, "a/b", ContainerPackage, creds
+          where visibility = PrivatePackage)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[OrganizationPackage]](
+      "operation-request-line/get-organization-packages/both",
+      "48794",
+      "GET /orgs/a%2Fb/packages?package_type=container" +
+        "&visibility=internal&per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[OrganizationPackage] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetOrganizationPackages._apply_at(
+            base_url, "a/b", ContainerPackage, creds, size, InternalPackage)
+        else
+          Promise[(PaginatedList[OrganizationPackage] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[OrganizationPackage](
+      "operation-request-line/get-organization-package",
+      "48795",
+      "GET /orgs/a%20b/packages/npm/%40org%2Fmy%20pkg%23%25 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[OrganizationPackageOrError]
+      =>
+        GetOrganizationPackage._apply_at(
+          base_url, "a b", NpmPackage, "@org/my pkg#%", creds)
+      } val where authenticated = true))
     test(_TestOperationRequestLine[WorkflowDispatch](
       "operation-request-line/dispatch-workflow",
       "48780",
