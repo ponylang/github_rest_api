@@ -29,6 +29,185 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    test(_TestOperationRequestLine[PaginatedList[CommitStatus]](
+      "operation-request-line/get-commit-statuses",
+      "48910",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/statuses HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitStatus] | req.RequestError)]
+      =>
+        GetCommitStatuses._apply_at(base_url, "a/b", "r x", "heads/x", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CommitStatus]](
+      "operation-request-line/get-commit-statuses/size",
+      "48911",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/statuses" +
+        "?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitStatus] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetCommitStatuses._apply_at(
+            base_url, "a/b", "r x", "heads/x", creds, size)
+        else
+          Promise[(PaginatedList[CommitStatus] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CommitStatus]](
+      "operation-request-line/get-commit-statuses-oo",
+      "48912",
+      "GET /custom/statuses HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitStatus] | req.RequestError)]
+      =>
+        try
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitJSONConverter(JSONNav(obj), "", creds)?
+          commit.get_statuses()
+        else
+          Promise[(PaginatedList[CommitStatus] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CommitStatus]](
+      "operation-request-line/get-commit-statuses-oo/size",
+      "48913",
+      "GET /custom/statuses?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitStatus] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitJSONConverter(JSONNav(obj), "", creds)?
+          commit.get_statuses(size)
+        else
+          Promise[(PaginatedList[CommitStatus] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CommitStatus]](
+      "operation-request-line/get-commit-statuses-summary-oo",
+      "48914",
+      "GET /custom/statuses HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitStatus] | req.RequestError)]
+      =>
+        try
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitSummaryJSONConverter(JSONNav(obj), creds)?
+          commit.get_statuses()
+        else
+          Promise[(PaginatedList[CommitStatus] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CommitStatus]](
+      "operation-request-line/get-commit-statuses-summary-oo/size",
+      "48915",
+      "GET /custom/statuses?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CommitStatus] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitSummaryJSONConverter(JSONNav(obj), creds)?
+          commit.get_statuses(size)
+        else
+          Promise[(PaginatedList[CommitStatus] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[CombinedCommitStatus](
+      "operation-request-line/get-combined-commit-status",
+      "48916",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/status HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CombinedCommitStatusOrError]
+      =>
+        GetCombinedCommitStatus._apply_at(
+          base_url, "a/b", "r x", "heads/x", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[CombinedCommitStatus](
+      "operation-request-line/get-combined-commit-status/size",
+      "48917",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/status?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CombinedCommitStatusOrError]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetCombinedCommitStatus._apply_at(
+            base_url, "a/b", "r x", "heads/x", creds, size)
+        else
+          Promise[CombinedCommitStatusOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[CombinedCommitStatus](
+      "operation-request-line/get-combined-commit-status-oo",
+      "48918",
+      "GET /custom/status HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CombinedCommitStatusOrError]
+      =>
+        try
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitJSONConverter(JSONNav(obj), "", creds)?
+          commit.get_combined_status()
+        else
+          Promise[CombinedCommitStatusOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[CombinedCommitStatus](
+      "operation-request-line/get-combined-commit-status-oo/size",
+      "48919",
+      "GET /custom/status?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CombinedCommitStatusOrError]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitJSONConverter(JSONNav(obj), "", creds)?
+          commit.get_combined_status(size)
+        else
+          Promise[CombinedCommitStatusOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[CombinedCommitStatus](
+      "operation-request-line/get-combined-commit-status-summary-oo",
+      "48920",
+      "GET /custom/status HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CombinedCommitStatusOrError]
+      =>
+        try
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitSummaryJSONConverter(JSONNav(obj), creds)?
+          commit.get_combined_status()
+        else
+          Promise[CombinedCommitStatusOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[CombinedCommitStatus](
+      "operation-request-line/get-combined-commit-status-summary-oo/size",
+      "48921",
+      "GET /custom/status?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CombinedCommitStatusOrError]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitSummaryJSONConverter(JSONNav(obj), creds)?
+          commit.get_combined_status(size)
+        else
+          Promise[CombinedCommitStatusOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[CheckRun](
       "operation-request-line/get-check-run",
       "48850",

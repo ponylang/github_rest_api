@@ -16,7 +16,8 @@ class val CommitSummary
   If you construct a commit summary or convert JSON yourself, use a trusted
   `url`. If your credentials include a token, `get_commit` sends that token
   to `url` and `get_pull_requests` sends it to `url + "/pulls"`.
-  `get_check_runs` sends your token, if any, to `url + "/check-runs"`.
+  `get_check_runs`, `get_statuses` and `get_combined_status` send your
+  token, if any, to endpoints under `url`.
   """
   let _creds: req.Credentials
   let sha: String
@@ -37,7 +38,7 @@ class val CommitSummary
     Creates a `CommitSummary`. Pass a trusted `url'`; if `creds` includes a
     token, `get_commit` sends that token to `url'` and `get_pull_requests`
     sends it to `url' + "/pulls"`.
-    `get_check_runs` sends your token, if any, to the host in `url`.
+    Check and status requests send your token, if any, to that host.
     """
     _creds = creds
     sha = sha'
@@ -53,6 +54,29 @@ class val CommitSummary
     """
     GetCommit.by_url(url, _creds)
 
+  fun get_statuses(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[CommitStatus] | req.RequestError)]
+  =>
+    """
+    Lists status reports for this commit, newest first. See
+    `GetCommitStatuses` for pagination. Supply a trusted `url`. This
+    method sends your token, if any, to that host. A query or fragment
+    causes `InvalidURL`.
+    """
+    GetCommitStatuses._get(_CommitRefURL.from_commit(url), _creds, per_page)
+
+  fun get_combined_status(per_page: (PerPage | None) = None)
+    : Promise[CombinedCommitStatusOrError]
+  =>
+    """
+    Fetches the combined state and a page of the latest statuses for
+    this commit. See `CombinedCommitStatus` for the state rules. Supply
+    a trusted `url`. This method sends your token, if any, to that host.
+    A query or fragment causes `InvalidURL`.
+    """
+    GetCombinedCommitStatus._get(
+      _CommitRefURL.from_commit(url), _creds, per_page)
+
   fun get_check_runs(
     per_page: (PerPage | None) = None,
     check_name: String = "",
@@ -67,7 +91,7 @@ class val CommitSummary
     any, to that host. A query or fragment causes `InvalidURL`.
     """
     GetCommitCheckRuns._get(
-      url,
+      _CommitRefURL.from_commit(url),
       _creds,
       per_page,
       check_name,
@@ -97,7 +121,8 @@ primitive CommitSummaryJSONConverter is req.JSONConverter[CommitSummary]
   Use trusted JSON when supplying credentials with a token. Calling
   `get_commit` on the returned `CommitSummary` sends that token to `url`, and
   calling `get_pull_requests` sends it to `url + "/pulls"`.
-  `get_check_runs` sends your token, if any, to `url + "/check-runs"`.
+  `get_check_runs`, `get_statuses` and `get_combined_status` send your
+  token, if any, to endpoints under `url`.
   """
   fun apply(json: JSONNav, creds: req.Credentials): CommitSummary ? =>
     """

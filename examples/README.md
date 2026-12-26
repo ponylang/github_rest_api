@@ -257,6 +257,19 @@ The create, reply, update, and delete pull request review comment examples chang
 | `get-commit-pull-requests` | Functional | List pull requests associated with a commit on `ponylang/github_rest_api` with `GetCommitPullRequests` |
 | `get-commit-pull-requests-oo` | OO | List the same pull requests with `Commit.get_pull_requests` |
 
+## Commit statuses
+
+| Example | Style | Description |
+|---------|-------|-------------|
+| `get-commit-statuses` | Functional | List status reports with `GetCommitStatuses` |
+| `get-commit-statuses-oo` | OO | List status reports with `Commit.get_statuses` |
+| `get-commit-summary-statuses-oo` | OO | List status reports with `CommitSummary.get_statuses` |
+| `get-combined-commit-status` | Functional | Fetch the combined status with `GetCombinedCommitStatus` |
+| `get-combined-commit-status-oo` | OO | Fetch the combined status with `Commit.get_combined_status` |
+| `get-commit-summary-combined-status-oo` | OO | Fetch the combined status with `CommitSummary.get_combined_status` |
+
+These examples use a public commit in `kubernetes/kubernetes` without a token. The history examples print the first page of reports, including earlier reports for the same context. The combined examples print the overall state and context count, then the first page of the latest reports. GitHub tracks check runs separately.
+
 ## Check runs
 
 | Example | Style | Description |
