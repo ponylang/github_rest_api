@@ -19,7 +19,7 @@ class val PullRequest
   for `url`, `comments_url`, `base.repo`'s API URLs, and each item's `url` in
   `labels`. If your credentials include a token, `update` sends it to `url`,
   `is_merged` sends it to `url + "/merge"`, and `get_commits` sends it to
-  `url + "/commits"`. The `get_reviews` method sends the token to
+  `url + "/commits"`. Both `get_reviews` and `create_review` send it to
   `url + "/reviews"`. The `get_review` method sends the token to
   `url + "/reviews/"` followed by the review ID.
   Calling `get_review_comments` or `create_review_comment` sends it to
@@ -103,6 +103,16 @@ class val PullRequest
     `create_review_comment` for inline code review comments.
     """
     CreateIssueComment.by_url(comments_url, comment, _creds)
+
+  fun create_review(action: ReviewAction, commit_id: (String | None) = None)
+    : Promise[PullRequestReviewOrError]
+  =>
+    """
+    Submits a new review immediately. Pass the SHA you reviewed to avoid
+    reviewing a newer head. Check GitHub before retrying a failed request.
+    GitHub can accept the review even if the response fails to convert.
+    """
+    _WriteReview(url + "/reviews", action, _creds, commit_id)
 
   fun get_reviews(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[PullRequestReview] | req.RequestError)]

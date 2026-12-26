@@ -898,6 +898,104 @@ primitive \nodoc\ _OperationRequestBodyTests
           Promise[MilestoneOrError] .> apply(req.ConversionFailed)
         end
       } val))
+    test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/create-pull-request-review-oo-default",
+      "48687",
+      """{"event":"APPROVE"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?.create_review(
+            ApproveReview)
+        else
+          Promise[PullRequestReviewOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/create-pull-request-review-sha",
+      "48686",
+      """{"event":"APPROVE","commit_id":"abc"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        CreatePullRequestReview._apply_at(
+          base_url, "a/b", "x y", 7, ApproveReview, creds, "abc")
+      } val))
+    test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/create-pull-request-review",
+      "48674",
+      """{"event":"APPROVE"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        CreatePullRequestReview._apply_at(
+          base_url, "a/b", "x y", 7, ApproveReview, creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/create-pull-request-review-oo",
+      "48675",
+      """
+      {"event":"REQUEST_CHANGES","body":"fix \"x\"\nnext","commit_id":"abc"}
+      """,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?.create_review(
+            RequestReviewChanges("fix \"x\"\nnext"), "abc")
+        else
+          Promise[PullRequestReviewOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/submit-pull-request-review",
+      "48676",
+      """{"event":"COMMENT","body":"text"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        SubmitPullRequestReview._apply_at(
+          base_url, "a/b", "x y", 7, 5612643745, CommentOnReview("text"), creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/submit-pull-request-review-oo",
+      "48677",
+      """{"event":"APPROVE","body":"thanks"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        try
+          _ReviewFixture.review(base_url, creds)?.submit(
+            ApproveReview("thanks"))
+        else
+          Promise[PullRequestReviewOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/create-pull-request-review-empty",
+      "48678",
+      """{"event":"APPROVE","body":""}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        CreatePullRequestReview._apply_at(
+          base_url, "a/b", "x y", 7, ApproveReview(""), creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/submit-pull-request-review-oo-changes",
+      "48679",
+      """{"event":"REQUEST_CHANGES","body":"fix"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        try
+          _ReviewFixture.review(base_url, creds)?.submit(
+            RequestReviewChanges("fix"))
+        else
+          Promise[PullRequestReviewOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
     test(_TestOperationRequestBody[PullRequestReviewComment](
       "operation-request-body/create-pr-review-comment/line-default",
       "48608",

@@ -2441,6 +2441,54 @@ primitive \nodoc\ _OperationRequestLineTests
             .> apply(req.InvalidURL("Invalid pull request test fixture"))
         end
       } val))
+    test(_TestOperationRequestLine[PullRequestReview](
+      "operation-request-line/create-pull-request-review",
+      "48670",
+      "POST /repos/a%2Fb/x%20y/pulls/7/reviews HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        CreatePullRequestReview._apply_at(
+          base_url, "a/b", "x y", 7, ApproveReview, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReview](
+      "operation-request-line/create-pull-request-review-oo",
+      "48671",
+      "POST /mock/pulls/7/reviews HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?.create_review(
+            RequestReviewChanges("fix \"x\"\nnext"), "abc")
+        else
+          Promise[PullRequestReviewOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReview](
+      "operation-request-line/submit-pull-request-review",
+      "48672",
+      "POST /repos/a%2Fb/x%20y/pulls/7/reviews/5612643745/events HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        SubmitPullRequestReview._apply_at(
+          base_url, "a/b", "x y", 7, 5612643745, CommentOnReview("text"), creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReview](
+      "operation-request-line/submit-pull-request-review-oo",
+      "48673",
+      "POST /mock/pulls/7/reviews/401/events HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        try
+          _ReviewFixture.review(base_url, creds)?.submit(
+            ApproveReview("thanks"))
+        else
+          Promise[PullRequestReviewOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PullRequestReviewComment](
       "operation-request-line/get-pr-review-comment",
       "48598",
