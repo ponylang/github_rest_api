@@ -41,6 +41,7 @@ All notable changes to this project will be documented in this file. This projec
 - Inspect GitHub Actions jobs and steps ([PR #293](https://github.com/ponylang/github_rest_api/pull/293))
 - List and fetch check runs ([PR #294](https://github.com/ponylang/github_rest_api/pull/294))
 - Send a repository dispatch event ([PR #295](https://github.com/ponylang/github_rest_api/pull/295))
+- Read commit status history and combined status ([PR #296](https://github.com/ponylang/github_rest_api/pull/296))
 
 ### Changed
 
