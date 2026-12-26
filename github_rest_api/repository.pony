@@ -6,14 +6,14 @@ use ut = "uri/template"
 class val Repository
   """
   A GitHub repository. Contains the repository's metadata, feature flags,
-  counts, and API/clone URLs. Provides convenience methods for creating
-  issues, labels, milestones, pull requests, and releases; deleting labels;
-  starring, unstarring, and checking star status; checking assignees; and
-  fetching branches, tags, commits, forks, assignees, issues, labels,
-  milestones, pull requests, conversation comments, pull request review
-  comments, releases, and release assets. You can also compare two refs
-  and start workflows. List workflow runs or fetch a workflow run, job
-  or check run by ID. Send events with `create_dispatch`.
+  counts and API/clone URLs. You can create issues, labels, milestones, pull
+  requests, releases and commit statuses. You can delete labels, star or
+  unstar a repository, check star status and check assignees. Fetch branches,
+  tags, commits, forks, assignees, issues, labels, milestones, pull requests,
+  conversation comments, pull request review comments, releases and release
+  assets. You can also compare two refs and start workflows. List workflow
+  runs or fetch a workflow run, job or check run by ID. Send events with
+  `create_dispatch`.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -25,7 +25,8 @@ class val Repository
   the repository sends that token to the corresponding URL field; `star()`,
   `unstar()`, and `is_starred()` always send requests to
   `https://api.github.com`. The `create_dispatch` method also sends the
-  event name and payload to an endpoint under `url`.
+  event name and payload to an endpoint under `url`. The
+  `create_commit_status` method sends the report to `statuses_url`.
   """
   let _creds: req.Credentials
   let id: I64
@@ -503,6 +504,22 @@ class val Repository
     | let u: String => DeleteLabel.by_url(u, label_name, _creds)
     | let e: req.InvalidURL => Promise[req.DeletedOrError] .> apply(e)
     end
+
+  fun create_commit_status(
+    sha: String,
+    state: CommitStatusState,
+    context: (String | None) = None,
+    status_description: (String | None) = None,
+    target_url: (String | None) = None)
+    : Promise[CommitStatusOrError]
+  =>
+    """
+    Posts a report for a commit. See `CreateCommitStatus` for permissions,
+    defaults and retry guidance. Use a trusted `statuses_url` template.
+    This method sends your report and any token to the expanded URL.
+    """
+    CreateCommitStatus._create(
+      statuses_url, sha, state, _creds, context, status_description, target_url)
 
   fun get_commit(sha: String): Promise[CommitOrError] =>
     """
@@ -1469,6 +1486,8 @@ primitive RepositoryJSONConverter
   parsed API URLs. Calling `dispatch_workflow` sends the ref, inputs and
   any token to a workflow endpoint under `url`. Calling `create_dispatch`
   sends the event name, payload and any token to `url + "/dispatches"`.
+  Calling `create_commit_status` sends the report and any token to the
+  expanded `statuses_url`.
   """
   fun apply(
     json: JSONNav,

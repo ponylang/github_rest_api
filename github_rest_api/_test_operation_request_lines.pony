@@ -29,6 +29,30 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    test(_TestOperationRequestLine[CommitStatus](
+      "operation-request-line/create-commit-status",
+      "48930",
+      "POST /repos/a%2Fb/r%20x/statuses/c%2Fd HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitStatusOrError]
+      =>
+        CreateCommitStatus._apply_at(
+          base_url, "a/b", "r x", "c/d", StatePending, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[CommitStatus](
+      "operation-request-line/create-commit-status-oo",
+      "48931",
+      "POST /mock/c%2Fd HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[CommitStatusOrError]
+      =>
+        try
+          let repo = _CreateStatusTests.repo(base_url + "/mock/{sha}", creds)?
+          repo.create_commit_status("c/d", StatePending)
+        else
+          Promise[CommitStatusOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[CommitStatus]](
       "operation-request-line/get-commit-statuses",
       "48910",

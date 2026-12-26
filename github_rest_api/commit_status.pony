@@ -2,6 +2,11 @@ use "json"
 use "promises"
 use req = "request"
 
+type CommitStatusOrError is (CommitStatus | req.RequestError)
+  """
+  The result of posting a commit status.
+  """
+
 class val CommitStatus
   """
   One status report for a commit. The context identifies the reporting
@@ -43,7 +48,7 @@ class val CommitStatus
 
 primitive CommitStatusJSONConverter is req.JSONConverter[CommitStatus]
   """
-  Converts one status from a history or combined status response.
+  Converts one status from a create, history or combined status response.
   """
   fun apply(json: JSONNav, creds: req.Credentials): CommitStatus ? =>
     """
