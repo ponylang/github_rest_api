@@ -10,6 +10,9 @@ actor JSONRequester is
   PATCH expect status 200. For POST, use `post` when the endpoint returns 201
   and `post_ok` when it returns 200.
 
+  Use `delete_with_body` for DELETE endpoints that require a request body.
+  Use `delete` for DELETE endpoints that take no body.
+
   Supply a trusted URL. The destination receives the request body, if any,
   and any bearer token in your credentials.
 
@@ -70,6 +73,23 @@ actor JSONRequester is
     _method = http_client.DELETE
     _expected_status = 200
     _body = None
+    _remaining_redirects = _MaxRedirects()
+    _deadline = _RequestDeadline.from_now()
+    _connect(url)
+
+  new delete_with_body(creds: Credentials,
+    url: String,
+    body: String,
+    receiver: JSONRequesterResultReceiver)
+  =>
+    """
+    Sends DELETE with a request body and expects a 200 JSON response.
+    """
+    _creds = creds
+    _receiver = receiver
+    _method = http_client.DELETE
+    _expected_status = 200
+    _body = body
     _remaining_redirects = _MaxRedirects()
     _deadline = _RequestDeadline.from_now()
     _connect(url)

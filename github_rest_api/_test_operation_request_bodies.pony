@@ -898,6 +898,140 @@ primitive \nodoc\ _OperationRequestBodyTests
           Promise[MilestoneOrError] .> apply(req.ConversionFailed)
         end
       } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/request-pull-request-reviewers",
+      "48748",
+      """{"reviewers":["alex","b\"c"]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        RequestPullRequestReviewers._apply_at(
+          base_url, "a/b", "x y", 7, ["alex"; "b\"c"], creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/request-pull-request-reviewers-oo",
+      "48749",
+      """{"reviewers":["alex","b\"c"],"team_reviewers":["core","x\\y"]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?.request_reviewers(
+            ["alex"; "b\"c"], ["core"; "x\\y"])
+        else
+          Promise[PullRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/rerequest-pull-request-reviewers",
+      "48750",
+      """{"reviewers":["alex","b\"c"]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        RerequestPullRequestReviewers._apply_at(
+          base_url, "a/b", "x y", 7, ["alex"; "b\"c"], creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/rerequest-pull-request-reviewers-oo",
+      "48751",
+      """{"reviewers":["alex","b\"c"],"team_reviewers":["core","x\\y"]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?.rerequest_reviewers(
+            ["alex"; "b\"c"], ["core"; "x\\y"])
+        else
+          Promise[PullRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/remove-requested-reviewers",
+      "48752",
+      """{"reviewers":["alex","b\"c"]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        RemoveRequestedReviewers._apply_at(
+          base_url, "a/b", "x y", 7, ["alex"; "b\"c"], creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/remove-requested-reviewers-oo",
+      "48753",
+      """{"reviewers":["alex","b\"c"],"team_reviewers":["core","x\\y"]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?
+            .remove_requested_reviewers(["alex"; "b\"c"], ["core"; "x\\y"])
+        else
+          Promise[PullRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/request-pull-request-reviewers-teams",
+      "48754",
+      """{"reviewers":[],"team_reviewers":["docs"]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        RequestPullRequestReviewers._apply_at(
+          base_url,
+          "a/b",
+          "x y",
+          7,
+          recover val Array[String] end,
+          creds,
+          ["docs"])
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/rerequest-pull-request-reviewers-teams",
+      "48767",
+      """{"reviewers":[],"team_reviewers":["docs"]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        RerequestPullRequestReviewers._apply_at(
+          base_url,
+          "a/b",
+          "x y",
+          7,
+          recover val Array[String] end,
+          creds,
+          ["docs"])
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/rerequest-pull-request-reviewers-oo-empty",
+      "48755",
+      """{"reviewers":["alex","b\"c"],"team_reviewers":[]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?.rerequest_reviewers(
+            ["alex"; "b\"c"], recover val Array[String] end)
+        else
+          Promise[PullRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequest](
+      "operation-request-body/remove-requested-reviewers-teams",
+      "48756",
+      """{"reviewers":[],"team_reviewers":["docs"]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        RemoveRequestedReviewers._apply_at(
+          base_url,
+          "a/b",
+          "x y",
+          7,
+          recover val Array[String] end,
+          creds,
+          ["docs"])
+      } val))
     test(_TestOperationRequestBody[Array[Label] val](
       "operation-request-body/add-issue-labels",
       "48716",

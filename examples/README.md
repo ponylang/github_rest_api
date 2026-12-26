@@ -130,6 +130,21 @@ The pull request creation and update examples write to GitHub. Set `GITHUB_TOKEN
 
 The functional examples `get-issue-comments` and `create-issue-comment` also work with pull request numbers. The `create-pull-request-comment-oo` example posts a real comment. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, pull request number, and comment text as positional arguments.
 
+## Pull Request Reviewers
+
+| Example | Style | Description |
+|---------|-------|-------------|
+| `get-requested-reviewers` | Functional | Fetch outstanding review requests with `GetRequestedReviewers` |
+| `get-requested-reviewers-oo` | OO | Fetch outstanding review requests with `PullRequest.get_requested_reviewers` |
+| `request-pull-request-reviewers` | Functional | Request a review from one user with `RequestPullRequestReviewers` |
+| `request-pull-request-reviewers-oo` | OO | Request a review from one user with `PullRequest.request_reviewers` |
+| `rerequest-pull-request-reviewers` | Functional | Request another review from one user with `RerequestPullRequestReviewers` |
+| `rerequest-pull-request-reviewers-oo` | OO | Request another review from one user with `PullRequest.rerequest_reviewers` |
+| `remove-requested-reviewers` | Functional | Withdraw a review request for one user with `RemoveRequestedReviewers` |
+| `remove-requested-reviewers-oo` | OO | Withdraw a review request for one user with `PullRequest.remove_requested_reviewers` |
+
+Both read examples list outstanding reviewers on `ponylang/ponyc` pull request #5787. The other six examples change real review requests. Requests and repeat requests send notifications. Run only one example for the change you want. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, pull request number and one user login.
+
 ## Pull Request Reviews
 
 | Example | Style | Description |
