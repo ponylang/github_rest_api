@@ -10,6 +10,95 @@ primitive \nodoc\ _OperationRequestBodyTests
   covering each optional argument both set and left out.
   """
   fun tests(test: PonyTest) =>
+    test(_TestOperationRequestBody[req.Deleted](
+      "operation-request-body/create-repository-dispatch",
+      "48882",
+      """{"event_type":"build"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        CreateRepositoryDispatch._apply_at(
+          base_url, "a/b", "r x", "build", creds)
+      } val))
+    test(_TestOperationRequestBody[req.Deleted](
+      "operation-request-body/create-repository-dispatch-oo",
+      "48883",
+      """{"event_type":"build","client_payload":{"v":"1"}}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.create_dispatch("build", [("v", "1")])
+        else
+          Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[req.Deleted](
+      "operation-request-body/create-repository-dispatch-oo-defaults",
+      "48898",
+      """{"event_type":"publish"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.create_dispatch("publish")
+        else
+          Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[req.Deleted](
+      "operation-request-body/create-repository-dispatch/empty",
+      "48884",
+      """{"event_type":"build","client_payload":{}}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        CreateRepositoryDispatch._apply_at(
+          base_url,
+          "a/b",
+          "r x",
+          "build",
+          creds,
+          recover val Array[(String, JSONValue)] end)
+      } val))
+    test(_TestOperationRequestBody[req.Deleted](
+      "operation-request-body/create-repository-dispatch/nested",
+      "48885",
+      """
+      {"event_type":"b\"âtir","client_payload":{
+        "data":{"name":"a\"b"},"list":[true,7,null],"size":1.25,"x":null}}
+      """,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        CreateRepositoryDispatch._apply_at(
+          base_url,
+          "a/b",
+          "r x",
+          "b\"âtir",
+          creds,
+          [ ("data", JSONObject.update("name", "a\"b"))
+            ("list", JSONArray.push(true).push(I64(7)).push(None))
+            ("size", F64(1.25))
+            ("x", None) ])
+      } val))
+    test(_TestOperationRequestBody[req.Deleted](
+      "operation-request-body/create-repository-dispatch/duplicates",
+      "48886",
+      """{"event_type":"build","client_payload":{"x":true}}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        CreateRepositoryDispatch._apply_at(
+          base_url,
+          "a/b",
+          "r x",
+          "build",
+          creds,
+          [("x", "old"); ("x", true)])
+      } val))
     test(_TestOperationRequestBody[WorkflowDispatch](
       "operation-request-body/dispatch-workflow",
       "48782",

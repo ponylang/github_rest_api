@@ -30,14 +30,17 @@ actor NoContentRequester is
   (http_client.HTTPClientConnectionActor & _DeadlineTarget)
   """
   Issues an HTTP request that expects a 204 No Content response. Supports
-  DELETE and PUT methods. Follows up to 5 same-origin 307 or 308 redirects,
-  resending the same method and resolving relative `Location` values against
-  the request URL. Does not follow 301, 302, or 303 responses and reports them
-  as failures. If a redirect crosses origins, has an invalid `Location`, or
-  exceeds the 5-redirect limit, the requester stops and reports a
-  `RedirectRefused` failure. On success, calls `receiver.success()`; on any
-  other status or connection failure, calls `receiver.failure()` with a
-  `RequestError`.
+  DELETE, PUT and POST. Supply a trusted URL. The destination receives
+  any token and request body.
+
+  For 307 and 308 responses with a `Location` header, the requester
+  resolves the target against the request URL. It resends the method
+  and body on up to 5 same-origin redirects. An invalid target, a
+  different origin or a sixth redirect causes `RedirectRefused`.
+  The requester reports 301, 302 and 303 as `UnexpectedStatus`.
+
+  On success, the requester calls `receiver.success()`. On failure,
+  it calls `receiver.failure()` with a `RequestError`.
   """
   var _http: http_client.HTTPClientConnection =
     http_client.HTTPClientConnection.none()
@@ -45,6 +48,7 @@ actor NoContentRequester is
   let _creds: Credentials
   let _receiver: DeleteResultReceiver
   let _method: http_client.Method
+  let _body: (String | None)
   let _remaining_redirects: USize
   var _request_path: String = ""
   let _deadline: U64
@@ -64,6 +68,7 @@ actor NoContentRequester is
     _creds = creds
     _receiver = receiver
     _method = http_client.DELETE
+    _body = None
     _remaining_redirects = _MaxRedirects()
     _deadline = _RequestDeadline.from_now()
     _connect(url)
@@ -79,6 +84,26 @@ actor NoContentRequester is
     _creds = creds
     _receiver = receiver
     _method = http_client.PUT
+    _body = None
+    _remaining_redirects = _MaxRedirects()
+    _deadline = _RequestDeadline.from_now()
+    _connect(url)
+
+  new post(
+    creds: Credentials,
+    url: String,
+    body: String,
+    receiver: DeleteResultReceiver)
+  =>
+    """
+    Pass serialized JSON as `body`. The requester sends it unchanged
+    with POST and expects 204 No Content. Supply a trusted URL.
+    The destination receives the body and any token.
+    """
+    _creds = creds
+    _receiver = receiver
+    _method = http_client.POST
+    _body = body
     _remaining_redirects = _MaxRedirects()
     _deadline = _RequestDeadline.from_now()
     _connect(url)
@@ -87,6 +112,7 @@ actor NoContentRequester is
     creds: Credentials,
     url: String,
     method: http_client.Method,
+    body: (String | None),
     receiver: DeleteResultReceiver,
     remaining_redirects: USize,
     deadline: U64)
@@ -94,6 +120,7 @@ actor NoContentRequester is
     _creds = creds
     _receiver = receiver
     _method = method
+    _body = body
     _remaining_redirects = remaining_redirects
     _deadline = deadline
     _connect(url)
@@ -141,12 +168,18 @@ actor NoContentRequester is
     """
     if _done then return end
     let hdrs = _GitHubRequestHeaders(_creds)
-    hdrs.set("Content-Length", "0")
+    let data =
+      match \exhaustive\ _body
+      | let body: String =>
+        hdrs.set("Content-Type", "application/json")
+        hdrs.set("Content-Length", body.size().string())
+        body.array()
+      | None =>
+        hdrs.set("Content-Length", "0")
+        None
+      end
     let request =
-      http_client.HTTPRequest(
-        _method,
-        _request_path,
-        consume hdrs)
+      http_client.HTTPRequest(_method, _request_path, consume hdrs, data)
     match \exhaustive\ _http.send_request(request)
     | http_client.SendRequestOK =>
       // After a write error, on_closed can run inside send_request and still
@@ -186,6 +219,7 @@ actor NoContentRequester is
             _creds,
             next.url,
             _method,
+            _body,
             _receiver,
             next.remaining,
             _deadline)

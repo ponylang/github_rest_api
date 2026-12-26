@@ -10,8 +10,8 @@ valid string and a `ValidationFailure` otherwise. The request actors are:
   Use `post_binary` to send bytes with POST.
 - `LinkedJSONRequester`: sends a GET request for a paginated JSON response
   and returns the HTTP `Link` header alongside the JSON body.
-- `NoContentRequester`: sends a PUT or DELETE request that expects a
-  `204 No Content` response.
+- `NoContentRequester`: sends a POST, PUT or DELETE request that expects
+  a `204 No Content` response. Use `post` to send a JSON body.
 - `CheckRequester`: sends a GET request for a boolean membership or status
   check that returns `204 No Content` (true) or `404 Not Found` (false).
 

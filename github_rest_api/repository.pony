@@ -13,7 +13,7 @@ class val Repository
   milestones, pull requests, conversation comments, pull request review
   comments, releases, and release assets. You can also compare two refs
   and start workflows. List workflow runs or fetch a workflow run, job
-  or check run by ID.
+  or check run by ID. Send events with `create_dispatch`.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -24,7 +24,8 @@ class val Repository
   fields. If your credentials include a token, calling URL-backed methods on
   the repository sends that token to the corresponding URL field; `star()`,
   `unstar()`, and `is_starred()` always send requests to
-  `https://api.github.com`.
+  `https://api.github.com`. The `create_dispatch` method also sends the
+  event name and payload to an endpoint under `url`.
   """
   let _creds: req.Credentials
   let id: I64
@@ -849,6 +850,23 @@ class val Repository
       head_sha,
       per_page)
 
+  fun create_dispatch(
+    event_type: String,
+    client_payload: (Array[(String, JSONValue)] val | None) = None)
+    : Promise[req.DeletedOrError]
+  =>
+    """
+    Sends a `repository_dispatch` event. See `CreateRepositoryDispatch`
+    for payload limits and retry guidance. `Deleted` means GitHub accepted
+    the event. Use a trusted `url`. This method sends your event, payload
+    and any token to that host. A query or fragment causes `InvalidURL`.
+    """
+    CreateRepositoryDispatch._dispatch(
+      _RepositoryURL.from_repository(url),
+      event_type,
+      _creds,
+      client_payload)
+
   fun dispatch_workflow(
     workflow: String,
     git_ref: String,
@@ -1449,7 +1467,8 @@ primitive RepositoryJSONConverter
   Use trusted JSON when supplying credentials with a token. Calling
   URL-backed methods on the returned `Repository` sends that token to its
   parsed API URLs. Calling `dispatch_workflow` sends the ref, inputs and
-  any token to a workflow endpoint under `url`.
+  any token to a workflow endpoint under `url`. Calling `create_dispatch`
+  sends the event name, payload and any token to `url + "/dispatches"`.
   """
   fun apply(
     json: JSONNav,

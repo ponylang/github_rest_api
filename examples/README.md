@@ -118,6 +118,15 @@ Pass a run ID to `get-workflow-run-jobs` or `get-workflow-run-jobs-oo`. Each exa
 
 Both dispatch examples start a real workflow. Run only one of the two examples to avoid starting the workflow twice. Set `GITHUB_TOKEN` to a fine-grained personal access token with Actions write access or a classic token with the `repo` scope. Pass the owner, repository name, workflow file name or decimal ID, and branch or tag name. Choose a workflow that accepts `workflow_dispatch` without required inputs. Each example prints the run ID and a link to the run.
 
+## Repository dispatch
+
+| Example | Style | Description |
+|---------|-------|-------------|
+| `create-repository-dispatch` | Functional | Send an event with `CreateRepositoryDispatch` |
+| `create-repository-dispatch-oo` | OO | Send an event with `Repository.create_dispatch` |
+
+Both examples send a real `repository_dispatch` event without a client payload. One event can trigger multiple workflows or webhooks. Run only one example. Set `GITHUB_TOKEN` to a fine-grained token with Contents write access or a classic token with the `repo` scope. Pass the owner, repository name and event type. Check for delivery before retrying.
+
 ## Issues
 
 | Example | Style | Description |
