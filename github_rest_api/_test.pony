@@ -23,6 +23,7 @@ actor \nodoc\ Main is TestList
     test(_TestReleaseJSONConverterMissingField)
     test(_TestPullRequestJSONConverterPreservesValues)
     test(_TestPullRequestJSONConverterMissingField)
+    test(_TestPullRequestMergeTimestamp)
     test(_TestPullRequestBaseJSONConverterPreservesValues)
     test(_TestPullRequestBaseJSONConverterMissingField)
     test(_TestIssueCommentJSONConverterPreservesValues)

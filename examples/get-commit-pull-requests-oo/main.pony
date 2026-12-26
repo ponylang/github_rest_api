@@ -23,13 +23,16 @@ actor Main
 
 primitive PrintCommitPullRequests
   """
-  Prints the number and title of each pull request on the page.
+  Prints each pull request and its merge timestamp if available.
   """
   fun apply(env: Env, result: (PaginatedList[PullRequest] | RequestError)) =>
     match \exhaustive\ result
     | let page: PaginatedList[PullRequest] =>
       for pr in page.results.values() do
         env.out.print("#" + pr.number.string() + ": " + pr.title)
+        match pr.merged_at
+        | let timestamp: String => env.out.print("  Merged at " + timestamp)
+        end
       end
     | let e: RequestError =>
       env.err.print(e.message())
