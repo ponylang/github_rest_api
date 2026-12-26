@@ -2222,6 +2222,101 @@ primitive \nodoc\ _OperationRequestLineTests
             .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[RequestedReviewers](
+      "operation-request-line/get-requested-reviewers",
+      "48740",
+      "GET /repos/a%2Fb/x%20y/pulls/7/requested_reviewers HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RequestedReviewersOrError]
+      =>
+        GetRequestedReviewers._apply_at(base_url, "a/b", "x y", 7, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[RequestedReviewers](
+      "operation-request-line/get-requested-reviewers-oo",
+      "48741",
+      "GET /mock/pulls/7/requested_reviewers HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RequestedReviewersOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?
+            .get_requested_reviewers()
+        else
+          Promise[RequestedReviewersOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequest](
+      "operation-request-line/request-pull-request-reviewers",
+      "48742",
+      "POST /repos/a%2Fb/x%20y/pulls/7/requested_reviewers HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        RequestPullRequestReviewers._apply_at(
+          base_url, "a/b", "x y", 7, ["alex"], creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequest](
+      "operation-request-line/request-pull-request-reviewers-oo",
+      "48743",
+      "POST /mock/pulls/7/requested_reviewers HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?.request_reviewers(
+            ["alex"])
+        else
+          Promise[PullRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequest](
+      "operation-request-line/rerequest-pull-request-reviewers",
+      "48744",
+      "POST /repos/a%2Fb/x%20y/pulls/7/requested_reviewers/rerequest HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        RerequestPullRequestReviewers._apply_at(
+          base_url, "a/b", "x y", 7, ["alex"], creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequest](
+      "operation-request-line/rerequest-pull-request-reviewers-oo",
+      "48745",
+      "POST /mock/pulls/7/requested_reviewers/rerequest HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?.rerequest_reviewers(
+            ["alex"])
+        else
+          Promise[PullRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequest](
+      "operation-request-line/remove-requested-reviewers",
+      "48746",
+      "DELETE /repos/a%2Fb/x%20y/pulls/7/requested_reviewers HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        RemoveRequestedReviewers._apply_at(
+          base_url, "a/b", "x y", 7, ["alex"], creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequest](
+      "operation-request-line/remove-requested-reviewers-oo",
+      "48747",
+      "DELETE /mock/pulls/7/requested_reviewers HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestOrError]
+      =>
+        try
+          _ReviewCommentTestFixture.pr(base_url, creds)?
+            .remove_requested_reviewers(["alex"])
+        else
+          Promise[PullRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[Array[Label] val](
       "operation-request-line/add-issue-labels",
       "48710",

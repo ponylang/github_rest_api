@@ -9,7 +9,7 @@ class val PullRequest
   """
   A GitHub pull request. You can update it, merge it or check its merge
   status. You can list commits, changed files and reviews. You can also read
-  or post conversation and review comments.
+  or post comments and manage review requests.
 
   Use `number` with `GetIssueLabels`, `AddIssueLabels`, `SetIssueLabels`,
   `RemoveIssueLabel` or `RemoveAllIssueLabels`. You can also fetch the pull
@@ -24,7 +24,10 @@ class val PullRequest
   sends it to `url + "/commits"`. Both `get_reviews` and `create_review`
   send it to `url + "/reviews"`. The `get_review` method sends the token to
   `url + "/reviews/"` followed by the review ID.
-  Calling `get_review_comments` or `create_review_comment` sends it to
+  The reviewer methods send the token to `url + "/requested_reviewers"`
+  or its `/rerequest` endpoint. Writes send the user logins and any team
+  slugs to the same destinations.
+  Calling `get_review_comments` or `create_review_comment` sends the token to
   `url + "/comments"`. The `get_files` method sends it to `files_url`
   (derived from `url`), and `get_comments` or
   `create_comment` sends it to `comments_url`. Methods on `base.repo` send
@@ -105,6 +108,67 @@ class val PullRequest
     `create_review_comment` for inline code review comments.
     """
     CreateIssueComment.by_url(comments_url, comment, _creds)
+
+  fun get_requested_reviewers(): Promise[RequestedReviewersOrError] =>
+    """
+    Fetches the users and teams with outstanding review requests. Use
+    `get_reviews` to read the reviews themselves.
+    """
+    GetRequestedReviewers._get(url + "/requested_reviewers", _creds)
+
+  fun request_reviewers(
+    reviewers: Array[String] val,
+    team_reviewers: (Array[String] val | None) = None)
+    : Promise[PullRequestOrError]
+  =>
+    """
+    Request reviews from users or teams.
+    GitHub sends notifications. Pass user logins and team slugs. For teams
+    alone, pass an empty array of logins. Check `get_requested_reviewers`
+    and `get_reviews` before retrying.
+    """
+    _ReviewerWrite(
+      url + "/requested_reviewers",
+      RequestPullRequestReviewers,
+      reviewers,
+      _creds,
+      team_reviewers)
+
+  fun rerequest_reviewers(
+    reviewers: Array[String] val,
+    team_reviewers: (Array[String] val | None) = None)
+    : Promise[PullRequestOrError]
+  =>
+    """
+    Request another review from users or teams.
+    GitHub sends notifications. Pass user logins and team slugs. For teams
+    alone, pass an empty array of logins. Check `get_requested_reviewers`
+    and `get_reviews` before retrying.
+    """
+    _ReviewerWrite(
+      url + "/requested_reviewers",
+      RerequestPullRequestReviewers,
+      reviewers,
+      _creds,
+      team_reviewers)
+
+  fun remove_requested_reviewers(
+    reviewers: Array[String] val,
+    team_reviewers: (Array[String] val | None) = None)
+    : Promise[PullRequestOrError]
+  =>
+    """
+    Remove outstanding review requests for users or teams.
+    Submitted reviews stay intact. Pass user logins and team slugs. For teams
+    alone, pass an empty array of logins. Use `get_requested_reviewers`
+    to check before retrying.
+    """
+    _ReviewerWrite(
+      url + "/requested_reviewers",
+      RemoveRequestedReviewers,
+      reviewers,
+      _creds,
+      team_reviewers)
 
   fun create_review(action: ReviewAction, commit_id: (String | None) = None)
     : Promise[PullRequestReviewOrError]
@@ -462,7 +526,8 @@ primitive PullRequestJSONConverter is
   Use trusted JSON when supplying credentials with a token. Calling methods
   on the returned `PullRequest` sends that token to `url`, `url + "/merge"`,
   `url + "/commits"`, `url + "/comments"`, `files_url` (derived from `url`),
-  `comments_url`, `url + "/reviews"`, or a review URL under it.
+  `comments_url`, `url + "/reviews"`, `url + "/requested_reviewers"` or
+  endpoints under those review and reviewer URLs.
   Methods on `base.repo` send it to that repository's API URLs. Calling
   `update` or `delete` on any item in `labels` sends it to that label's `url`.
   """
