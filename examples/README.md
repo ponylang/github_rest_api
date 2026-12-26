@@ -71,6 +71,15 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 
 The repository starring examples (`star-repository`, `unstar-repository`, `check-repository-star`, and their `-oo` variants) require `GITHUB_TOKEN` set to a personal access token and take the owner and repository name as positional arguments. `star-repository`, `star-repository-oo`, `unstar-repository`, and `unstar-repository-oo` change real GitHub star state.
 
+## GitHub Packages
+
+| Example | Style | Description |
+|---------|-------|-------------|
+| `get-organization-packages` | Functional | List the first page of public `ponylang` container packages with `GetOrganizationPackages` |
+| `get-organization-package` | Functional | Fetch the `nightly/ponyup-x86-64-unknown-linux` package and print its version count when available with `GetOrganizationPackage` |
+
+Set `GITHUB_TOKEN` to a classic personal access token with the `read:packages` scope.
+
 ## GitHub Actions
 
 | Example | Style | Description |
