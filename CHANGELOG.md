@@ -30,6 +30,7 @@ All notable changes to this project will be documented in this file. This projec
 - List and inspect pull request reviews ([PR #282](https://github.com/ponylang/github_rest_api/pull/282))
 - Create and submit pull request reviews ([PR #283](https://github.com/ponylang/github_rest_api/pull/283))
 - Merge pull requests ([PR #284](https://github.com/ponylang/github_rest_api/pull/284))
+- Change label assignments on issues and pull requests ([PR #285](https://github.com/ponylang/github_rest_api/pull/285))
 
 ### Changed
 
