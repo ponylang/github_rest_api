@@ -352,6 +352,8 @@ Passing a pull request number to `remove-all-issue-labels` or `remove-all-issue-
 | `get-release-assets-oo` | OO | List the same release assets with `Release.get_assets` |
 | `get-release-asset` | Functional | Fetch metadata for `ponylang/ponyc` asset `740854251` with `GetReleaseAsset` |
 | `get-release-asset-oo` | OO | Fetch metadata for the same asset with `Repository.get_release_asset` |
+| `download-release-asset` | Functional | Download a Corral checksum file with `DownloadReleaseAsset` |
+| `download-release-asset-oo` | OO | Fetch the asset metadata and download the same file with `Asset.download` |
 | `upload-release-asset` | Functional | Upload text as a release asset with `UploadReleaseAsset` |
 | `upload-release-asset-oo` | OO | Upload text as a release asset with `Release.upload_asset` |
 | `update-release-asset` | Functional | Rename a release asset with `UpdateReleaseAsset` |
@@ -360,6 +362,8 @@ Passing a pull request number to `remove-all-issue-labels` or `remove-all-issue-
 | `delete-release-asset-oo` | OO | Permanently delete a release asset with `Asset.delete` |
 
 The release update and delete examples change real GitHub releases. Set `GITHUB_TOKEN` to a personal access token with write access. For `update-release` and `update-release-oo`, pass the owner, repository name, release ID, and replacement name as positional arguments. For `delete-release` and `delete-release-oo`, pass the owner, repository name, and release ID. Obtain the numeric release ID from `Release.id` or the end of the release's API `url` (the web URL uses the tag name instead). Deleting a release leaves the Git tag in the repository.
+
+The download examples fetch public asset `394959223` from `ponylang/corral`. They create a temporary directory in the current directory, print the checksum and remove the directory. Run them from a writable directory.
 
 The upload examples add a file to a real release. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, numeric release ID, file name and text to upload. Use a new file name. The examples upload the text itself and print the browser download URL. Use public sample text because the command line and release can expose it.
 

@@ -13,9 +13,9 @@ class val Release
 
   If you construct a release or convert JSON yourself, use trusted values for
   `url`, `assets_url`, and each item's `url` in `assets`. If your credentials
-  include a token, calling `update` or `delete` sends it to `url`, calling
-  `get_assets` sends it to `assets_url`, and calling `update` or `delete` on
-  an item in `assets` sends it to that asset's `url`.
+  include a token, calling `update` or `delete` sends it to `url`.
+  Calling `get_assets` sends the token to `assets_url`. Calling `download`,
+  `update` or `delete` on an item in `assets` sends it to that asset's `url`.
   Use a trusted `upload_url`. Calling `upload_asset` sends the file name,
   data, optional label and any token to that URL.
 
@@ -576,9 +576,9 @@ primitive ReleaseJSONConverter
   Converts a JSON object from the releases API into a Release.
 
   Use trusted JSON when supplying credentials with a token. Calling `update`
-  or `delete` on the returned `Release` sends that token to `url`, calling
-  `get_assets` sends it to `assets_url`, and calling `update` or `delete` on
-  any item in `assets` sends it to that asset's `url`.
+  or `delete` on the returned `Release` sends that token to `url`.
+  Calling `get_assets` sends the token to `assets_url`. Calling `download`,
+  `update` or `delete` on any item in `assets` sends it to that asset's `url`.
   Calling `upload_asset` sends the file name, data, optional label and any
   token to the destination in `upload_url`. Use a trusted upload URL even
   without a token.

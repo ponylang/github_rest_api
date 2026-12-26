@@ -8,6 +8,8 @@ valid string and a `ValidationFailure` otherwise. The request actors are:
 - `JSONRequester`: sends a GET, POST, PUT, DELETE or PATCH request and parses
   a JSON response. Use `delete_with_body` to send a body with DELETE.
   Use `post_binary` to send bytes with POST.
+- `BinaryRequester`: downloads a release asset to a file. The promise
+  returns the byte count, a `RequestError` or `DownloadWriteFailed`.
 - `LinkedJSONRequester`: sends a GET request for a paginated JSON response
   and returns the HTTP `Link` header alongside the JSON body.
 - `NoContentRequester`: sends a POST, PUT or DELETE request that expects
@@ -29,20 +31,20 @@ If a connection does not finish the TCP connect and the TLS handshake within
 seconds. Each redirect hop gets its own 30 seconds. If the connect timer cannot
 be started, `reason()` is `ConnectionFailedTimerError`.
 
-`JSONRequester.post_binary` has a 300-second deadline. Other requests have
-60 seconds. The deadline covers the DNS lookup, TCP connect, TLS handshake,
-redirects, request and response. Activity does not extend it. When time runs
-out, the request actor reports `RequestTimedOut`. A DNS lookup that hangs
-delays the failure until the lookup returns. A lookup that then fails gives
-`ConnectionFailed`.
+`JSONRequester.post_binary` and `BinaryRequester.get` have 300 seconds.
+Other requests have 60 seconds. The deadline covers the DNS lookup,
+TCP connect, TLS handshake, redirects, request and response. Activity does
+not extend it. When time runs out, the request actor reports
+`RequestTimedOut`. A DNS lookup that hangs delays the failure until the
+lookup returns. A lookup that then fails gives `ConnectionFailed`.
 
 The connection has a 60-second idle timeout. If the connection accepts the
 request and closes before the response completes, the requester reports
 `ConnectionClosedEarly` while time remains. GitHub might have received
 only part of the request.
 
-Every failure reaches the caller as a `RequestError`, a union with one type for
-each kind of failure. Match on the kind to decide what to do. A request that
-GitHub rate limited gives `RateLimited`, which carries the time GitHub gave for
-retrying, if the response has one.
+Each HTTP failure reaches the caller as a `RequestError`. This union has
+one type for each kind of failure. Match on the kind to decide what to do.
+If GitHub limits the request rate, `RateLimited` carries the time GitHub
+gave for retrying, if the response has one.
 """

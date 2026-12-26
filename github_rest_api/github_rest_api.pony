@@ -2,8 +2,9 @@
 A Pony library for interacting with the GitHub REST API.
 
 Start by creating a `GitHub` instance with your credentials, then use its
-methods to fetch repositories, issues, gists, and other resources. All API
-operations return `Promise`-based results as `(Model | RequestError)` unions.
+methods to fetch repositories, issues, gists, and other resources. Each
+operation returns a `Promise` for its result or a `RequestError`. A release
+asset download can also return `DownloadWriteFailed` for a file error.
 
 ```pony
 use ct = "constrained_types"

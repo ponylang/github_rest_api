@@ -36,7 +36,7 @@ primitive _ShouldFollowRedirect
 
 class val _FollowRedirect
   """
-  A validated same-origin redirect target and the remaining hop budget.
+  A redirect target the requester permits and the remaining hop budget.
   """
   let url: String
   let remaining: USize
@@ -47,8 +47,8 @@ class val _FollowRedirect
 
 class val _RedirectDenied
   """
-  Failure returned when a redirect has an invalid `Location`, crosses origins,
-  or exceeds the redirect hop limit.
+  The redirect has an invalid `Location`, targets an origin the requester
+  disallows, or exceeds the redirect hop limit.
   """
   let message: String
 

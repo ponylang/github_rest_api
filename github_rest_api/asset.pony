@@ -1,3 +1,4 @@
+use "files"
 use "json"
 use "promises"
 use req = "request"
@@ -12,12 +13,12 @@ type AssetOrError is (Asset | req.RequestError)
 class val Asset
   """
   A file attached to a GitHub release, containing its metadata, size,
-  download count, and browser download URL. You can update or delete an asset
-  through its methods.
+  download count, and browser download URL. You can download, update or
+  delete an asset through its methods.
 
   If you construct an asset or convert JSON yourself, use a trusted `url`. If
-  your credentials include a token, calling `update` or `delete` sends it to
-  `url`.
+  your credentials include a token, calling `download`, `update` or `delete`
+  sends it to `url`.
 
   A null `uploader` in an API response causes `ConversionFailed`.
   """
@@ -65,6 +66,16 @@ class val Asset
     updated_at = updated_at'
     url = url'
     browser_download_url = browser_download_url'
+
+  fun download(destination: File iso): Promise[req.DownloadResult] =>
+    """
+    Download this asset to a fresh, empty file. The downloader closes it
+    on success or failure. Discard partial output on failure. On success,
+    compare the returned byte count with `size` and verify the checksum.
+    The initial request sends your token, if any, to `url`.
+    See `DownloadReleaseAsset` for limits and file requirements.
+    """
+    DownloadReleaseAsset._download(url, consume destination, _creds)
 
   fun update(
     new_name: (String | None) = None,
@@ -164,12 +175,8 @@ primitive GetReleaseAsset
   =>
     """
     Fetches metadata for the release asset identified by `asset_id`. Returns
-    an `Asset` rather than the file bytes. Use `Asset.browser_download_url`
-    for public repositories, or request `Asset.url` with
-    `Accept: application/octet-stream` outside this library for private
-    repositories. GitHub responds with a redirect to a download URL; do not
-    forward the `Authorization` header across that redirect. A null asset
-    uploader causes `ConversionFailed`.
+    an `Asset`. Use `Asset.download` or `DownloadReleaseAsset` to get the
+    file bytes. A null asset uploader causes `ConversionFailed`.
     """
     _apply_at("https://api.github.com", owner, repo, asset_id, creds)
 
@@ -332,8 +339,8 @@ primitive AssetJSONConverter is req.JSONConverter[Asset]
   """
   Converts a JSON object into an Asset.
 
-  Use trusted JSON when supplying credentials with a token. Calling `update`
-  or `delete` on the returned `Asset` sends that token to the parsed `url`.
+  Use trusted JSON when supplying credentials with a token. Calling `download`,
+  `update` or `delete` on the asset sends the token to the parsed `url`.
   """
   fun apply(json: JSONNav, creds: req.Credentials): Asset ? =>
     """
