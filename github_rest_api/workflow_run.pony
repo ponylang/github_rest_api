@@ -19,7 +19,8 @@ class val WorkflowRun
   These fields then hold `None`.
 
   The model omits nested objects such as commits and pull requests.
-  Use a trusted `jobs_url`. `get_jobs` sends your token to that host.
+  Use trusted URLs. `get_jobs` sends your token to the host in `jobs_url`.
+  `get_artifacts` sends it to the host in `url`.
   Use `html_url` to view the run in a browser.
   """
   let _creds: req.Credentials
@@ -65,7 +66,8 @@ class val WorkflowRun
   =>
     """
     Supply trusted URLs. `get_jobs` sends your token, if any, to the
-    host in `jobs_url`. Use `None` for a result GitHub has yet to report.
+    host in `jobs_url`. `get_artifacts` sends it to the host in `url`.
+    Use `None` for a result GitHub has yet to report.
     """
     _creds = creds
     id = id'
@@ -87,6 +89,21 @@ class val WorkflowRun
     run_started_at = run_started_at'
     run_attempt = run_attempt'
 
+  fun get_artifacts(
+    per_page: (PerPage | None) = None,
+    artifact_name: String = "",
+    direction: (SortDirection | None) = None)
+    : Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+  =>
+    """
+    Lists artifact metadata for this run. This request does not select
+    a specific attempt. See `GetWorkflowRunArtifacts`
+    for filters. Use a trusted run `url`. This method sends your token,
+    if any, to that host. A query or fragment causes `InvalidURL`.
+    """
+    GetWorkflowRunArtifacts._get(
+      url, _creds, per_page, artifact_name, direction)
+
   fun get_jobs(
     per_page: (PerPage | None) = None,
     filter: (WorkflowJobFilter | None) = None)
@@ -106,6 +123,7 @@ primitive WorkflowRunJSONConverter is req.JSONConverter[WorkflowRun]
   """
   Converts a workflow run. Use trusted JSON when supplying a token.
   `get_jobs` sends that token to the host in `jobs_url`.
+  `get_artifacts` sends it to the host in `url`.
   """
   fun apply(json: JSONNav, creds: req.Credentials): WorkflowRun ? =>
     """

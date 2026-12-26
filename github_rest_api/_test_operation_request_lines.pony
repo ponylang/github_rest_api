@@ -39,6 +39,189 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    test(_TestOperationRequestLine[WorkflowArtifact](
+      "operation-request-line/get-workflow-artifact",
+      "48950",
+      "GET /repos/a%2Fb/r%20x/actions/artifacts/17906341241 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowArtifactOrError]
+      =>
+        GetWorkflowArtifact._apply_at(
+          base_url, "a/b", "r x", 17906341241, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[WorkflowArtifact](
+      "operation-request-line/get-workflow-artifact-oo",
+      "48951",
+      "GET /mock/actions/artifacts/17906341241 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowArtifactOrError]
+      =>
+        try
+          let obj = _WorkflowDispatchTests.repo(base_url, creds)?
+          obj.get_workflow_artifact(17906341241)
+        else
+          Promise[WorkflowArtifactOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowArtifact]](
+      "operation-request-line/get-repository-workflow-artifacts/name",
+      "48965",
+      "GET /repos/o/r/actions/artifacts?name=build HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+      =>
+        GetRepositoryWorkflowArtifacts._apply_at(
+          base_url, "o", "r", creds where artifact_name = "build")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowArtifact]](
+      "operation-request-line/get-workflow-run-artifacts/direction",
+      "48966",
+      "GET /repos/o/r/actions/runs/7/artifacts?direction=asc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+      =>
+        GetWorkflowRunArtifacts._apply_at(
+          base_url, "o", "r", 7, creds where direction = SortAscending)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowArtifact]](
+      "operation-request-line/get-workflow-run-artifacts/size",
+      "48967",
+      "GET /repos/o/r/actions/runs/7/artifacts?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetWorkflowRunArtifacts._apply_at(base_url, "o", "r", 7, creds, size)
+        else
+          Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowArtifact]](
+      "operation-request-line/get-repository-workflow-artifacts",
+      "48952",
+      "GET /repos/a%2Fb/r%20x/actions/artifacts HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+      =>
+        GetRepositoryWorkflowArtifacts._apply_at(base_url, "a/b", "r x", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowArtifact]](
+      "operation-request-line/get-repository-workflow-artifacts/filter",
+      "48953",
+      "GET /repos/a%2Fb/r%20x/actions/artifacts" +
+        "?per_page=9&name=ci%2Fx%20%26%2B HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetRepositoryWorkflowArtifacts._apply_at(
+            base_url, "a/b", "r x", creds, size, "ci/x &+")
+        else
+          Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowArtifact]](
+      "operation-request-line/get-repository-workflow-artifacts-oo",
+      "48954",
+      "GET /mock/actions/artifacts HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+      =>
+        try
+          let obj = _WorkflowDispatchTests.repo(base_url, creds)?
+          obj.get_workflow_artifacts()
+        else
+          Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowArtifact]](
+      "operation-request-line/get-repository-workflow-artifacts-oo/filter",
+      "48955",
+      "GET /mock/actions/artifacts?per_page=9&name=ci%2Fx%20%26%2B HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let obj = _WorkflowDispatchTests.repo(base_url, creds)?
+          obj.get_workflow_artifacts(size, "ci/x &+")
+        else
+          Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowArtifact]](
+      "operation-request-line/get-workflow-run-artifacts",
+      "48956",
+      "GET /repos/a%2Fb/r%20x/actions/runs/51923972304/artifacts HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+      =>
+        GetWorkflowRunArtifacts._apply_at(
+          base_url, "a/b", "r x", 51923972304, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowArtifact]](
+      "operation-request-line/get-workflow-run-artifacts/filter",
+      "48957",
+      "GET /repos/a%2Fb/r%20x/actions/runs/51923972304/artifacts" +
+        "?per_page=9&name=ci%2Fx%20%26%2B&direction=asc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetWorkflowRunArtifacts._apply_at(
+            base_url,
+            "a/b",
+            "r x",
+            51923972304,
+            creds,
+            size,
+            "ci/x &+",
+            SortAscending)
+        else
+          Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowArtifact]](
+      "operation-request-line/get-workflow-run-artifacts-oo",
+      "48958",
+      "GET /mock/artifacts HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+      =>
+        try
+          let obj = _WorkflowArtifactTests.run(base_url + "/mock", creds)?
+          obj.get_artifacts()
+        else
+          Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowArtifact]](
+      "operation-request-line/get-workflow-run-artifacts-oo/filter",
+      "48959",
+      "GET /mock/artifacts" +
+        "?per_page=9&name=ci%2Fx%20%26%2B&direction=desc HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let obj = _WorkflowArtifactTests.run(base_url + "/mock", creds)?
+          obj.get_artifacts(size, "ci/x &+", SortDescending)
+        else
+          Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+
     test(_TestOperationRequestLine[CommitStatus](
       "operation-request-line/create-commit-status",
       "48930",
