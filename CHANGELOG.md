@@ -39,6 +39,7 @@ All notable changes to this project will be documented in this file. This projec
 - Delete an organization package or one version ([PR #291](https://github.com/ponylang/github_rest_api/pull/291))
 - List and fetch GitHub Actions workflow runs ([PR #292](https://github.com/ponylang/github_rest_api/pull/292))
 - Inspect GitHub Actions jobs and steps ([PR #293](https://github.com/ponylang/github_rest_api/pull/293))
+- List and fetch check runs ([PR #294](https://github.com/ponylang/github_rest_api/pull/294))
 
 ### Changed
 
