@@ -26,6 +26,7 @@ All notable changes to this project will be documented in this file. This projec
 - Manage repository milestones ([PR #278](https://github.com/ponylang/github_rest_api/pull/278))
 - List repository and pull request commits ([PR #279](https://github.com/ponylang/github_rest_api/pull/279))
 - Manage pull request review comments ([PR #280](https://github.com/ponylang/github_rest_api/pull/280))
+- Compare commits ([PR #281](https://github.com/ponylang/github_rest_api/pull/281))
 
 ### Changed
 
