@@ -33,6 +33,7 @@ All notable changes to this project will be documented in this file. This projec
 - Change label assignments on issues and pull requests ([PR #285](https://github.com/ponylang/github_rest_api/pull/285))
 - Manage pull request review requests ([PR #286](https://github.com/ponylang/github_rest_api/pull/286))
 - Upload release assets ([PR #287](https://github.com/ponylang/github_rest_api/pull/287))
+- Start a GitHub Actions workflow ([PR #288](https://github.com/ponylang/github_rest_api/pull/288))
 
 ### Changed
 
