@@ -29,6 +29,233 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    test(_TestOperationRequestLine[CheckRun](
+      "operation-request-line/get-check-run",
+      "48850",
+      "GET /repos/a%2Fb/r%20x/check-runs/160484877392 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[CheckRunOrError] =>
+        GetCheckRun._apply_at(base_url, "a/b", "r x", 160484877392, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[CheckRun](
+      "operation-request-line/get-check-run-oo",
+      "48851",
+      "GET /mock/check-runs/160484877396 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[CheckRunOrError] =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_check_run(160484877396)
+        else
+          Promise[CheckRunOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs",
+      "48852",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-runs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        GetCommitCheckRuns._apply_at(
+          base_url, "a/b", "r x", "heads/x", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs/name",
+      "48853",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-runs" +
+        "?check_name=CI%20%26%20test HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        GetCommitCheckRuns._apply_at(
+          base_url, "a/b", "r x", "heads/x", creds
+          where check_name = "CI & test")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs/queued",
+      "48854",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-runs" +
+        "?status=queued HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        GetCommitCheckRuns._apply_at(
+          base_url, "a/b", "r x", "heads/x", creds
+          where status = QueuedChecks)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs/running",
+      "48855",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-runs" +
+        "?status=in_progress HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        GetCommitCheckRuns._apply_at(
+          base_url, "a/b", "r x", "heads/x", creds
+          where status = InProgressChecks)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs/completed",
+      "48856",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-runs" +
+        "?status=completed HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        GetCommitCheckRuns._apply_at(
+          base_url, "a/b", "r x", "heads/x", creds
+          where status = CompletedChecks)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs/latest",
+      "48857",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-runs" +
+        "?filter=latest HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        GetCommitCheckRuns._apply_at(
+          base_url, "a/b", "r x", "heads/x", creds
+          where filter = LatestCheckRuns)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs/all",
+      "48858",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-runs" +
+        "?filter=all HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        GetCommitCheckRuns._apply_at(
+          base_url, "a/b", "r x", "heads/x", creds
+          where filter = AllCheckRuns)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs/app",
+      "48859",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-runs" +
+        "?app_id=87654321000 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        GetCommitCheckRuns._apply_at(
+          base_url, "a/b", "r x", "heads/x", creds
+          where app_id = 87654321000)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs/size",
+      "48860",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-runs" +
+        "?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetCommitCheckRuns._apply_at(
+            base_url, "a/b", "r x", "heads/x", creds, size)
+        else
+          Promise[(PaginatedList[CheckRun] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs/filters",
+      "48861",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-runs" +
+        "?per_page=9&check_name=a%2Fb&status=completed" +
+        "&filter=all&app_id=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetCommitCheckRuns._apply_at(
+            base_url,
+            "a/b",
+            "r x",
+            "heads/x",
+            creds,
+            size,
+            "a/b",
+            CompletedChecks,
+            AllCheckRuns,
+            5)
+        else
+          Promise[(PaginatedList[CheckRun] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs-oo/filters",
+      "48862",
+      "GET /custom/check-runs" +
+        "?per_page=9&check_name=a%2Fb&status=completed" +
+        "&filter=all&app_id=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitJSONConverter(JSONNav(obj), "", creds)?
+          commit.get_check_runs(size, "a/b", CompletedChecks, AllCheckRuns, 5)
+        else
+          Promise[(PaginatedList[CheckRun] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs-oo",
+      "48863",
+      "GET /custom/check-runs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        try
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitJSONConverter(JSONNav(obj), "", creds)?
+          commit.get_check_runs()
+        else
+          Promise[(PaginatedList[CheckRun] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs-summary-oo/filters",
+      "48864",
+      "GET /custom/check-runs" +
+        "?per_page=9&check_name=a%2Fb&status=completed" +
+        "&filter=all&app_id=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitSummaryJSONConverter(JSONNav(obj), creds)?
+          commit.get_check_runs(size, "a/b", CompletedChecks, AllCheckRuns, 5)
+        else
+          Promise[(PaginatedList[CheckRun] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-commit-check-runs-summary-oo",
+      "48865",
+      "GET /custom/check-runs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        try
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitSummaryJSONConverter(JSONNav(obj), creds)?
+          commit.get_check_runs()
+        else
+          Promise[(PaginatedList[CheckRun] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[WorkflowJob](
       "operation-request-line/get-workflow-job",
       "48834",
@@ -102,7 +329,9 @@ primitive \nodoc\ _OperationRequestLineTests
             .update("jobs_url", base_url + "/custom/jobs")
           let runs = JSONObject.update("workflow_runs", JSONArray.push(obj))
           let convert =
-            _ActionsPage[WorkflowRun]("workflow_runs", WorkflowRunJSONConverter)
+            _NamedArrayPage[WorkflowRun](
+              "workflow_runs",
+              WorkflowRunJSONConverter)
           let page = convert(JSONNav(runs), "", creds)?
           page.results(0)?.get_jobs()
         else

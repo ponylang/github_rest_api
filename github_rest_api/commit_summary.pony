@@ -16,6 +16,7 @@ class val CommitSummary
   If you construct a commit summary or convert JSON yourself, use a trusted
   `url`. If your credentials include a token, `get_commit` sends that token
   to `url` and `get_pull_requests` sends it to `url + "/pulls"`.
+  `get_check_runs` sends your token, if any, to `url + "/check-runs"`.
   """
   let _creds: req.Credentials
   let sha: String
@@ -36,6 +37,7 @@ class val CommitSummary
     Creates a `CommitSummary`. Pass a trusted `url'`; if `creds` includes a
     token, `get_commit` sends that token to `url'` and `get_pull_requests`
     sends it to `url' + "/pulls"`.
+    `get_check_runs` sends your token, if any, to the host in `url`.
     """
     _creds = creds
     sha = sha'
@@ -50,6 +52,28 @@ class val CommitSummary
     this commit summary's `url`.
     """
     GetCommit.by_url(url, _creds)
+
+  fun get_check_runs(
+    per_page: (PerPage | None) = None,
+    check_name: String = "",
+    status: (CheckRunStatus | None) = None,
+    filter: (CheckRunFilter | None) = None,
+    app_id: (I64 | None) = None)
+    : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+  =>
+    """
+    Lists checks for this commit. See `GetCommitCheckRuns` for filters
+    and limits. Use a trusted `url`. This method sends your token, if
+    any, to that host. A query or fragment causes `InvalidURL`.
+    """
+    GetCommitCheckRuns._get(
+      url,
+      _creds,
+      per_page,
+      check_name,
+      status,
+      filter,
+      app_id)
 
   fun get_pull_requests(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[PullRequest] | req.RequestError)]
@@ -73,6 +97,7 @@ primitive CommitSummaryJSONConverter is req.JSONConverter[CommitSummary]
   Use trusted JSON when supplying credentials with a token. Calling
   `get_commit` on the returned `CommitSummary` sends that token to `url`, and
   calling `get_pull_requests` sends it to `url + "/pulls"`.
+  `get_check_runs` sends your token, if any, to `url + "/check-runs"`.
   """
   fun apply(json: JSONNav, creds: req.Credentials): CommitSummary ? =>
     """

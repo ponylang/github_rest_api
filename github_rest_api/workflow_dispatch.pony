@@ -79,7 +79,7 @@ primitive DispatchWorkflow
     : Promise[WorkflowDispatchOrError]
   =>
     _dispatch(
-      _ActionsRepositoryURL(base_url, owner, repo),
+      _RepositoryURL(base_url, owner, repo),
       workflow,
       git_ref,
       creds,

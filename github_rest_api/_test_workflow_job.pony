@@ -222,7 +222,7 @@ class \nodoc\ _TestWorkflowJobPage is UnitTest
   fun ref apply(h: TestHelper) ? =>
     let creds = _TestDummyCredentials(h)
     let obj = JSONObject.update("jobs", JSONArray)
-    let convert = _ActionsPage[WorkflowJob]("jobs", WorkflowJobJSONConverter)
+    let convert = _NamedArrayPage[WorkflowJob]("jobs", WorkflowJobJSONConverter)
     let page = convert(JSONNav(obj), "", creds)?
     h.assert_eq[USize](0, page.results.size())
     h.assert_true(page.next_page() is None)
@@ -312,7 +312,7 @@ class \nodoc\ _TestWorkflowJobsPrevious is UnitTest
       .push(_WorkflowJobTests.data("first"))
       .push(_WorkflowJobTests.data("second").update("id", I64(2)))
     let page =
-      _ActionsPage[WorkflowJob]("jobs", WorkflowJobJSONConverter)(
+      _NamedArrayPage[WorkflowJob]("jobs", WorkflowJobJSONConverter)(
         JSONNav(JSONObject.update("jobs", jobs)),
         "</previous>; rel=\"prev\"",
         _TestDummyCredentials(h))?

@@ -26,6 +26,7 @@ class val Commit
   `url` and for `files`'s pagination URLs. If your credentials include a token,
   `get_pull_requests` sends it to `url + "/pulls"`, and `files.next_page()` or
   `files.prev_page()` sends it to the pagination URLs from the `Link` header.
+  `get_check_runs` sends your token, if any, to `url + "/check-runs"`.
   """
   let _creds: req.Credentials
   let sha: String
@@ -43,6 +44,10 @@ class val Commit
     html_url': String,
     comments_url': String)
   =>
+    """
+    Supply trusted URLs. `get_check_runs` sends your token, if any,
+    to the host in `url`.
+    """
     _creds = creds
     sha = sha'
     files = files'
@@ -50,6 +55,28 @@ class val Commit
     url = url'
     html_url = html_url'
     comments_url = comments_url'
+
+  fun get_check_runs(
+    per_page: (PerPage | None) = None,
+    check_name: String = "",
+    status: (CheckRunStatus | None) = None,
+    filter: (CheckRunFilter | None) = None,
+    app_id: (I64 | None) = None)
+    : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+  =>
+    """
+    Lists checks for this commit. See `GetCommitCheckRuns` for filters
+    and limits. Use a trusted `url`. This method sends your token, if
+    any, to that host. A query or fragment causes `InvalidURL`.
+    """
+    GetCommitCheckRuns._get(
+      url,
+      _creds,
+      per_page,
+      check_name,
+      status,
+      filter,
+      app_id)
 
   fun get_pull_requests(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[PullRequest] | req.RequestError)]
@@ -200,6 +227,7 @@ primitive CommitJSONConverter
   a token. Calling `get_pull_requests` on the returned `Commit` sends that
   token to `url + "/pulls"`, and calling `files.next_page()` or
   `files.prev_page()` sends it to the pagination URLs from the `Link` header.
+  `get_check_runs` sends your token, if any, to `url + "/check-runs"`.
   """
   fun apply(
     json: JSONNav,
