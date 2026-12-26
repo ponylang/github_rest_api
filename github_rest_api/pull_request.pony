@@ -11,8 +11,8 @@ class val PullRequest
   status. You can list commits, changed files and reviews. You can also read
   or post conversation and review comments.
 
-  To paginate or remove all labels on a pull request, call
-  `GetIssueLabels` or `RemoveAllIssueLabels` with `number`, or fetch the pull
+  Use `number` with `GetIssueLabels`, `AddIssueLabels`, `SetIssueLabels`,
+  `RemoveIssueLabel` or `RemoveAllIssueLabels`. You can also fetch the pull
   request through `GetIssue`. Each item in `labels` is a repository label:
   calling `update` or `delete` on it edits or permanently deletes the label
   across the entire repository, not just on this pull request.

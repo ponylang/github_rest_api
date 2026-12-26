@@ -6,16 +6,16 @@ use "time"
 actor JSONRequester is
   (http_client.HTTPClientConnectionActor & _DeadlineTarget)
   """
-  Issues an HTTP request that expects a JSON response. GET, PUT and PATCH
-  expect status 200. For POST, use `post` when the endpoint returns 201 and
-  `post_ok` when it returns 200.
+  Issues an HTTP request that expects a JSON response. GET, PUT, DELETE and
+  PATCH expect status 200. For POST, use `post` when the endpoint returns 201
+  and `post_ok` when it returns 200.
 
   Supply a trusted URL. The destination receives the request body, if any,
   and any bearer token in your credentials.
 
   GET requests follow up to 5 same-origin 301, 302, 307, or 308 redirects.
-  POST, PUT and PATCH requests follow up to 5 same-origin 307 or 308
-  redirects. They resend the same method and body. For these methods, the
+  POST, PUT, DELETE and PATCH follow up to 5 same-origin 307 or 308 redirects.
+  They resend the same method and body, if any. For these methods, the
   requester reports 301, 302 and 303 responses as failures.
   The requester resolves relative `Location` values against the request URL.
   If a redirect crosses origins, has an invalid `Location`, or exceeds the
@@ -51,6 +51,23 @@ actor JSONRequester is
     _creds = creds
     _receiver = receiver
     _method = http_client.GET
+    _expected_status = 200
+    _body = None
+    _remaining_redirects = _MaxRedirects()
+    _deadline = _RequestDeadline.from_now()
+    _connect(url)
+
+  new delete(creds: Credentials,
+    url: String,
+    receiver: JSONRequesterResultReceiver)
+  =>
+    """
+    Sends a DELETE request without a body and expects a 200 JSON response.
+    Use `NoContentRequester.delete` for endpoints that return 204.
+    """
+    _creds = creds
+    _receiver = receiver
+    _method = http_client.DELETE
     _expected_status = 200
     _body = None
     _remaining_redirects = _MaxRedirects()

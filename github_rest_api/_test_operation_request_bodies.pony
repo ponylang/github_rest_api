@@ -898,6 +898,66 @@ primitive \nodoc\ _OperationRequestBodyTests
           Promise[MilestoneOrError] .> apply(req.ConversionFailed)
         end
       } val))
+    test(_TestOperationRequestBody[Array[Label] val](
+      "operation-request-body/add-issue-labels",
+      "48716",
+      """{"labels":["a\"b","x\ny"]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueLabelsOrError]
+      =>
+        AddIssueLabels._apply_at(
+          base_url, "a/b", "x y", 7, ["a\"b"; "x\ny"], creds)
+      } val))
+    test(_TestOperationRequestBody[Array[Label] val](
+      "operation-request-body/add-issue-labels-oo",
+      "48717",
+      """{"labels":["a\"b","x\ny"]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueLabelsOrError]
+      =>
+        try
+          _LabelTestIssue(base_url, creds)?.add_labels(["a\"b"; "x\ny"])
+        else
+          Promise[IssueLabelsOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[Array[Label] val](
+      "operation-request-body/set-issue-labels-oo-names",
+      "48728",
+      """{"labels":["a\"b","x\ny"]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueLabelsOrError]
+      =>
+        try
+          _LabelTestIssue(base_url, creds)?.set_labels(["a\"b"; "x\ny"])
+        else
+          Promise[IssueLabelsOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[Array[Label] val](
+      "operation-request-body/set-issue-labels",
+      "48718",
+      """{"labels":["a\"b","x\ny"]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueLabelsOrError]
+      =>
+        SetIssueLabels._apply_at(
+          base_url, "a/b", "x y", 7, ["a\"b"; "x\ny"], creds)
+      } val))
+    test(_TestOperationRequestBody[Array[Label] val](
+      "operation-request-body/set-issue-labels-oo",
+      "48719",
+      """{"labels":[]}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[IssueLabelsOrError]
+      =>
+        try
+          _LabelTestIssue(base_url, creds)?.set_labels(
+            recover val Array[String] end)
+        else
+          Promise[IssueLabelsOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
     test(_TestOperationRequestBody[PullRequestMergeResult](
       "operation-request-body/merge-pull-request",
       "48692",
