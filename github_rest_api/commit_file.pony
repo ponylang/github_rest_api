@@ -4,7 +4,8 @@ use req = "request"
 
 class val CommitFile
   """
-  A file changed in a commit, with its SHA, modification status, and filename.
+  A file changed in a commit or across a comparison, with its SHA, status,
+  and filename.
   """
   let _creds: req.Credentials
   let sha: String
@@ -29,7 +30,7 @@ primitive CommitFileJSONConverter is req.JSONConverter[CommitFile]
     creds: req.Credentials): CommitFile ?
   =>
     """
-    Parses the JSON representation of a changed file in a commit.
+    Parses the JSON representation of a file in a commit or comparison.
     """
     let sha = json("sha").as_string()?
     let status = json("status").as_string()?

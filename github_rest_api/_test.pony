@@ -173,6 +173,7 @@ actor \nodoc\ Main is TestList
     _RepositoryStarringTests.tests(test)
     _MilestoneTests.tests(test)
     _CommitListTests.tests(test)
+    _CommitComparisonTests.tests(test)
     _PullRequestReviewCommentTests.tests(test)
     _OperationRequestLineTests.tests(test)
     _OperationRequestBodyTests.tests(test)
