@@ -1,7 +1,6 @@
 use "json"
 use "promises"
 use req = "request"
-use ut = "uri/template"
 
 type WorkflowDispatchOrError is (WorkflowDispatch | req.RequestError)
   """
@@ -79,26 +78,15 @@ primitive DispatchWorkflow
     inputs: (Array[(String, (String | Bool | I64))] val | None) = None)
     : Promise[WorkflowDispatchOrError]
   =>
-    match _ValidPathSegment.check("Owner", owner)
-    | let e: req.InvalidURL =>
-      return Promise[WorkflowDispatchOrError] .> apply(e)
-    end
-    match _ValidPathSegment.check("Repository", repo)
-    | let e: req.InvalidURL =>
-      return Promise[WorkflowDispatchOrError] .> apply(e)
-    end
-    match \exhaustive\ ut.URITemplateParse(base_url + "/repos{/owner}{/repo}")
-    | let tpl: ut.URITemplate =>
-      let vars = ut.URITemplateVariables
-        .> set("owner", owner)
-        .> set("repo", repo)
-      _dispatch(tpl.expand(vars), workflow, git_ref, creds, inputs)
-    | let e: ut.URITemplateParseError =>
-      Promise[WorkflowDispatchOrError] .> apply(req.InvalidURL(e.message))
-    end
+    _dispatch(
+      _ActionsRepositoryURL(base_url, owner, repo),
+      workflow,
+      git_ref,
+      creds,
+      inputs)
 
   fun _dispatch(
-    repository_url: String,
+    repository_url: (String | req.InvalidURL),
     workflow: String,
     git_ref: String,
     creds: req.Credentials,
@@ -106,10 +94,11 @@ primitive DispatchWorkflow
     : Promise[WorkflowDispatchOrError]
   =>
     let p = Promise[WorkflowDispatchOrError]
-    if repository_url.contains("?") or repository_url.contains("#") then
-      return p .> apply(req.InvalidURL(
-        "Expected a repository URL without a query or fragment"))
-    end
+    let url =
+      match \exhaustive\ repository_url
+      | let u: String => u
+      | let e: req.InvalidURL => return p .> apply(e)
+      end
     match \exhaustive\ _ExpandTemplateSegment(
       "/actions/workflows{/workflow}/dispatches",
       "workflow",
@@ -128,7 +117,7 @@ primitive DispatchWorkflow
       end
       let r =
         req.ResultReceiver[WorkflowDispatch](p, WorkflowDispatchJSONConverter)
-      req.JSONRequester.post_ok(creds, repository_url + suffix, obj.print(), r)
+      req.JSONRequester.post_ok(creds, url + suffix, obj.print(), r)
     | let e: req.InvalidURL => p(e)
     end
     p

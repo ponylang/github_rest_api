@@ -12,7 +12,7 @@ class val Repository
   fetching branches, tags, commits, forks, assignees, issues, labels,
   milestones, pull requests, conversation comments, pull request review
   comments, releases, and release assets. You can also compare two refs
-  and start workflows.
+  and start workflows. List workflow runs or fetch one run by ID.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -802,6 +802,35 @@ class val Repository
         req.InvalidURL(e.message))
     end
 
+  fun get_workflow_run(run_id: I64): Promise[WorkflowRunOrError] =>
+    """
+    Fetches one GitHub Actions run by ID. Use a trusted repository `url`.
+    This method sends your token, if any, to that host. A query or
+    fragment in `url` causes `InvalidURL`.
+    """
+    GetWorkflowRun._get(
+      _ActionsRepositoryURL.from_repository(url), run_id, _creds)
+
+  fun get_workflow_runs(
+    branch: String = "",
+    event: String = "",
+    head_sha: String = "",
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
+  =>
+    """
+    Lists GitHub Actions runs. See `GetRepositoryWorkflowRuns` for filters
+    and limits. Use a trusted repository `url`. This method sends your
+    token, if any, to that host. A query or fragment causes `InvalidURL`.
+    """
+    GetRepositoryWorkflowRuns._get(
+      _ActionsRepositoryURL.from_repository(url),
+      _creds,
+      branch,
+      event,
+      head_sha,
+      per_page)
+
   fun dispatch_workflow(
     workflow: String,
     git_ref: String,
@@ -820,7 +849,12 @@ class val Repository
     `InvalidURL`. This method sends the ref, inputs and any bearer token to
     the workflow dispatch endpoint under that URL.
     """
-    DispatchWorkflow._dispatch(url, workflow, git_ref, _creds, inputs)
+    DispatchWorkflow._dispatch(
+      _ActionsRepositoryURL.from_repository(url),
+      workflow,
+      git_ref,
+      _creds,
+      inputs)
 
   fun star(): Promise[req.DeletedOrError] =>
     """
