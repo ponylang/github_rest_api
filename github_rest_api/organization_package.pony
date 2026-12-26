@@ -125,6 +125,10 @@ class val OrganizationPackage
 
   GitHub can omit `version_count` from list entries. Fetch the individual
   package for the count. A missing or null count gives `None`.
+
+  If you construct a package or convert JSON yourself, use a trusted
+  package API URL. If your credentials include a token, `get_versions`
+  and `get_version` send it to the host in `url`.
   """
   let _creds: req.Credentials
   let id: I64
@@ -151,6 +155,8 @@ class val OrganizationPackage
   =>
     """
     Records the package metadata and the credentials used to fetch it.
+    Supply a trusted package API URL. Version requests send the token,
+    if any, to that host. Pagination sends it to linked pages too.
     """
     _creds = creds
     id = id'
@@ -163,10 +169,33 @@ class val OrganizationPackage
     updated_at = updated_at'
     version_count = version_count'
 
+  fun get_versions(
+    per_page: (PerPage | None) = None,
+    state: (PackageVersionState | None) = None)
+    : Promise[(PaginatedList[PackageVersion] | req.RequestError)]
+  =>
+    """
+    Lists versions of this package. GitHub returns active versions by
+    default. Use `DeletedPackageVersion` to list deleted versions instead.
+    A query or fragment in `url` causes `InvalidURL`.
+    """
+    GetOrganizationPackageVersions._get(url, _creds, per_page, state)
+
+  fun get_version(version_id: I64): Promise[PackageVersionOrError] =>
+    """
+    Fetches one version of this package by ID. A query or fragment in
+    `url` causes `InvalidURL`.
+    """
+    GetOrganizationPackageVersion._get(url, version_id, _creds)
+
 primitive OrganizationPackageJSONConverter is
   req.JSONConverter[OrganizationPackage]
   """
   Converts a GitHub Packages entry for an organization.
+
+  Use trusted JSON when supplying credentials with a token. The version
+  methods on the returned package send the token to the host in `url`.
+  Follow pagination links only from a trusted source.
   """
   fun apply(json: JSONNav, creds: req.Credentials): OrganizationPackage ? =>
     """

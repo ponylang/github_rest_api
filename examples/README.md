@@ -77,8 +77,14 @@ The repository starring examples (`star-repository`, `unstar-repository`, `check
 |---------|-------|-------------|
 | `get-organization-packages` | Functional | List the first page of public `ponylang` container packages with `GetOrganizationPackages` |
 | `get-organization-package` | Functional | Fetch the `nightly/ponyup-x86-64-unknown-linux` package and print its version count when available with `GetOrganizationPackage` |
+| `get-organization-package-versions` | Functional | List IDs and creation dates on the first page of versions with `GetOrganizationPackageVersions` |
+| `get-organization-package-versions-oo` | OO | List IDs and creation dates on the first page of versions with `OrganizationPackage.get_versions` |
+| `get-organization-package-version` | Functional | Fetch a version by ID and print its name and container tags with `GetOrganizationPackageVersion` |
+| `get-organization-package-version-oo` | OO | Fetch a version by ID and print its name and container tags with `OrganizationPackage.get_version` |
 
 Set `GITHUB_TOKEN` to a classic personal access token with the `read:packages` scope.
+
+The version examples use the `ponylang` container package `nightly/ponyup-x86-64-unknown-linux`. Run either list example to get a current version ID. Pass that ID as the only argument to `get-organization-package-version` or `get-organization-package-version-oo`.
 
 ## GitHub Actions
 

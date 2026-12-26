@@ -29,6 +29,91 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    test(_TestOperationRequestLine[PaginatedList[PackageVersion]](
+      "operation-request-line/get-organization-package-versions",
+      "48800",
+      "GET /orgs/a%20b/packages/npm/%40a%2Fb%23%25/versions HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PackageVersion] | req.RequestError)]
+      =>
+        GetOrganizationPackageVersions._apply_at(
+          base_url, "a b", NpmPackage, "@a/b#%", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PackageVersion]](
+      "operation-request-line/get-organization-package-versions/per-page",
+      "48801",
+      "GET /orgs/a%20b/packages/npm/%40a%2Fb%23%25/versions" +
+        "?per_page=8 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PackageVersion] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(8) as PerPage
+          GetOrganizationPackageVersions._apply_at(
+            base_url, "a b", NpmPackage, "@a/b#%", creds, size)
+        else
+          Promise[(PaginatedList[PackageVersion] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PackageVersion]](
+      "operation-request-line/get-organization-package-versions/state",
+      "48802",
+      "GET /orgs/a%20b/packages/npm/%40a%2Fb%23%25/versions" +
+        "?state=active HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PackageVersion] | req.RequestError)]
+      =>
+        GetOrganizationPackageVersions._apply_at(
+          base_url, "a b", NpmPackage, "@a/b#%", creds
+          where state = ActivePackageVersion)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PackageVersion]](
+      "operation-request-line/get-organization-package-versions-oo",
+      "48803",
+      "GET /my%2Fpkg/versions?state=deleted&per_page=8 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PackageVersion] | req.RequestError)]
+      =>
+        let pkg = _PackageVersionTests.pkg(base_url + "/my%2Fpkg", creds)
+        try
+          let size = MakePerPage(8) as PerPage
+          pkg.get_versions(size, DeletedPackageVersion)
+        else
+          Promise[(PaginatedList[PackageVersion] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PackageVersion]](
+      "operation-request-line/get-organization-package-versions-oo/defaults",
+      "48810",
+      "GET /my%2Fpkg/versions HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PackageVersion] | req.RequestError)]
+      =>
+        _PackageVersionTests.pkg(base_url + "/my%2Fpkg", creds).get_versions()
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PackageVersion](
+      "operation-request-line/get-organization-package-version",
+      "48804",
+      "GET /orgs/a%20b/packages/npm/%40a%2Fb%23%25/versions" +
+        "/4700500001 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PackageVersionOrError]
+      =>
+        GetOrganizationPackageVersion._apply_at(
+          base_url, "a b", NpmPackage, "@a/b#%", 4700500001, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PackageVersion](
+      "operation-request-line/get-organization-package-version-oo",
+      "48805",
+      "GET /my%2Fpkg/versions/4700500002 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PackageVersionOrError]
+      =>
+        let pkg = _PackageVersionTests.pkg(base_url + "/my%2Fpkg", creds)
+        pkg.get_version(4700500002)
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[OrganizationPackage]](
       "operation-request-line/get-organization-packages",
       "48791",
