@@ -25,8 +25,9 @@ primitive \nodoc\ _TestServerSSLContext
 actor \nodoc\ _TrickleTLSListener is TCPListenerActor
   """
   An HTTPS server that completes the TLS handshake, reads a request, and
-  starts a response it never completes, sending one more header byte every
-  200 ms. With `redirect_first`, it answers the first request with a
+  sends one more response header byte every 200 ms. For POST /slow/upload,
+  it completes a 201 response after 61 seconds. It leaves other responses
+  incomplete. With `redirect_first`, it answers the first request with a
   same-origin 307 and completes the "hop request received" action when the
   redirected request arrives. With `refuse_connections`, it fails the test
   when a connection arrives. It listens on a free port and passes the URL to
@@ -92,6 +93,8 @@ actor \nodoc\ _TrickleTLSConnection
   let _h: TestHelper
   let _redirect: Bool
   let _report_hop: Bool
+  var _finish_at: (U64 | None) = None
+  var _finished: Bool = false
   var _buf: String ref = String
   let _timers: Timers = Timers
 
@@ -118,6 +121,7 @@ actor \nodoc\ _TrickleTLSConnection
   fun ref _on_received(data: Array[U8] iso): ReadAction =>
     _buf.append(consume data)
     if _buf.contains("\r\n\r\n") then
+      let upload = _buf.at("POST /slow/upload ")
       _buf.clear()
       if _redirect then
         _tcp_connection.send(
@@ -125,23 +129,35 @@ actor \nodoc\ _TrickleTLSConnection
             "Content-Length: 0\r\n\r\n")
       else
         if _report_hop then _h.complete_action("hop request received") end
-        _start_trickle()
+        _start_trickle(upload)
       end
     end
     KeepReading
 
-  fun ref _start_trickle() =>
-    // Start a response and then send one more header byte every 200 ms, so
-    // the connection never looks idle and the response never completes.
-    _tcp_connection.send("HTTP/1.1 200 OK\r\nX-Slow: ")
+  fun ref _start_trickle(upload: Bool) =>
+    if upload then
+      _finish_at = Time.nanos() + 61_000_000_000
+      _tcp_connection.send("HTTP/1.1 201 Created\r\nX-Slow: ")
+    else
+      _tcp_connection.send("HTTP/1.1 200 OK\r\nX-Slow: ")
+    end
     _h.complete_action("response started")
     _timers(
       Timer(_TrickleNotify(this), 200_000_000, 200_000_000))
 
   be _drip() =>
-    _tcp_connection.send("a")
+    if _finished then return end
+    match _finish_at
+    | let finish: U64 if Time.nanos() >= finish =>
+      _finished = true
+      _timers.dispose()
+      _tcp_connection.send("\r\nContent-Length: 2\r\n\r\n{}")
+    else
+      _tcp_connection.send("a")
+    end
 
   fun ref _on_closed() =>
+    _finished = true
     _timers.dispose()
 
 class \nodoc\ iso _TrickleNotify is TimerNotify
@@ -353,6 +369,56 @@ class \nodoc\ iso _TestRequestDeadlineValue is UnitTest
 
   fun ref apply(h: TestHelper) =>
     h.assert_eq[U64](60_000_000_000, _RequestDeadline.nanos())
+
+class \nodoc\ iso _TestBinaryRequestDeadline is UnitTest
+  fun name(): String => "request/request-deadline/binary"
+
+  fun ref apply(h: TestHelper) =>
+    let duration: U64 = 300_000_000_000
+    h.assert_eq[U64](duration, _RequestDeadline.binary_nanos())
+    let earliest = Time.nanos() + duration
+    let deadline = _RequestDeadline.binary_from_now()
+    let latest = Time.nanos() + duration
+    h.assert_true((deadline >= earliest) and (deadline <= latest))
+
+class \nodoc\ iso _TestSlowBinaryPost is UnitTest
+  """
+  A binary POST can succeed after 60 seconds. Keep this test in the
+  integration suite because it takes more than a minute.
+  """
+  fun name(): String => "integration/request/binary-post-past-sixty-seconds"
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestServerSSLContext(h)?
+    let creds = Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    h.expect_action("response started")
+    h.expect_action("uploaded")
+    h.long_test(90_000_000_000)
+    let listener =
+      _TrickleTLSListener(
+        h,
+        sslctx,
+        {(url: String)(creds, h) =>
+          let receiver = _SlowUploadReceiver(h, Time.nanos())
+          JSONRequester.post_binary(creds, url + "/upload", [U8(1)], receiver)
+        } val)
+    h.dispose_when_done(listener)
+
+actor \nodoc\ _SlowUploadReceiver is JSONRequesterResultReceiver
+  let _h: TestHelper
+  let _start: U64
+
+  new create(h: TestHelper, start: U64) =>
+    _start = start
+    _h = h
+
+  be success(json: JSONNav, creds: Credentials) =>
+    _h.assert_true((Time.nanos() - _start) > 60_000_000_000)
+    _h.complete_action("uploaded")
+
+  be failure(err: RequestError) =>
+    _h.fail(err.message())
+    _h.fail_action("uploaded")
 
 class \nodoc\ iso _TestRequestDeadlineRemaining is UnitTest
   fun name(): String => "request/request-deadline/remaining"

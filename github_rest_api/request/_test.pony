@@ -57,6 +57,8 @@ actor \nodoc\ Main is TestList
     test(_TestConnectionFailureMessage)
     test(_TestRequestErrorKinds)
     test(_TestRequestDeadlineValue)
+    test(_TestBinaryRequestDeadline)
+    test(_TestSlowBinaryPost)
     test(_TestJSONRequesterDeadline)
     test(_TestLinkedRequesterDeadline)
     test(_TestNoContentRequesterDeadline)

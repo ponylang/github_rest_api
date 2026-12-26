@@ -2,7 +2,7 @@ use "time"
 
 primitive _RequestDeadline
   """
-  The time a request has from the moment it starts: 60 seconds. The time
+  A binary upload has 300 seconds. Other requests have 60 seconds. The time
   spent on the DNS lookup, the TCP connect, the TLS handshake, every redirect
   hop, and the response all counts. When it runs out, the request fails with
   `RequestTimedOut`.
@@ -16,6 +16,12 @@ primitive _RequestDeadline
     `Time.nanos()` reads.
     """
     Time.nanos() + nanos()
+
+  fun binary_nanos(): U64 =>
+    300_000_000_000
+
+  fun binary_from_now(): U64 =>
+    Time.nanos() + binary_nanos()
 
   fun remaining(deadline: U64, now: U64): (U64 | None) =>
     """

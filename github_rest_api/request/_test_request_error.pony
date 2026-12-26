@@ -19,6 +19,7 @@ class \nodoc\ _TestRequestErrorKinds is UnitTest
     h.assert_eq[String](
       "Connection closed before response completed",
       ConnectionClosedEarly.message())
+    h.assert_eq[String]("Request deadline exceeded", RequestTimedOut.message())
     h.assert_eq[String]("HTTP parse error", InvalidHTTPResponse.message())
 
     let unexpected = UnexpectedStatus(404, "gone")
