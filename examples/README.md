@@ -71,6 +71,15 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 
 The repository starring examples (`star-repository`, `unstar-repository`, `check-repository-star`, and their `-oo` variants) require `GITHUB_TOKEN` set to a personal access token and take the owner and repository name as positional arguments. `star-repository`, `star-repository-oo`, `unstar-repository`, and `unstar-repository-oo` change real GitHub star state.
 
+## GitHub Actions
+
+| Example | Style | Description |
+|---------|-------|-------------|
+| `dispatch-workflow` | Functional | Start a workflow with `DispatchWorkflow` |
+| `dispatch-workflow-oo` | OO | Start a workflow with `Repository.dispatch_workflow` |
+
+Both examples start a real workflow. Run only one of the two examples to avoid starting the workflow twice. Set `GITHUB_TOKEN` to a fine-grained personal access token with Actions write access or a classic token with the `repo` scope. Pass the owner, repository name, workflow file name or decimal ID, and branch or tag name. Choose a workflow that accepts `workflow_dispatch` without required inputs. Each example prints the run ID and a link to the run.
+
 ## Issues
 
 | Example | Style | Description |

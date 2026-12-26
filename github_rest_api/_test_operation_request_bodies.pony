@@ -10,6 +10,78 @@ primitive \nodoc\ _OperationRequestBodyTests
   covering each optional argument both set and left out.
   """
   fun tests(test: PonyTest) =>
+    test(_TestOperationRequestBody[WorkflowDispatch](
+      "operation-request-body/dispatch-workflow",
+      "48782",
+      """{"ref":"main"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowDispatchOrError]
+      =>
+        DispatchWorkflow._apply_at(
+          base_url, "a/b", "x y", "build.yml", "main", creds)
+      } val))
+    test(_TestOperationRequestBody[WorkflowDispatch](
+      "operation-request-body/dispatch-workflow-oo",
+      "48783",
+      """{"ref":"dev/x","inputs":{"fast":false,"count":17,"name":"a\"b"}}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowDispatchOrError]
+      =>
+        try
+          _WorkflowDispatchTests.repo(base_url, creds)?.dispatch_workflow(
+            "build.yml",
+            "dev/x",
+            [("fast", false); ("count", I64(17)); ("name", "a\"b")])
+        else
+          Promise[WorkflowDispatchOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[WorkflowDispatch](
+      "operation-request-body/dispatch-workflow-oo-defaults",
+      "48790",
+      """{"ref":"main"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowDispatchOrError]
+      =>
+        try
+          _WorkflowDispatchTests.repo(base_url, creds)?.dispatch_workflow(
+            "build.yml", "main")
+        else
+          Promise[WorkflowDispatchOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[WorkflowDispatch](
+      "operation-request-body/dispatch-workflow-empty",
+      "48784",
+      """{"ref":"tag","inputs":{}}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowDispatchOrError]
+      =>
+        DispatchWorkflow._apply_at(
+          base_url,
+          "a/b",
+          "x y",
+          "build.yml",
+          "tag",
+          creds,
+          recover val Array[(String, (String | Bool | I64))] end)
+      } val))
+    test(_TestOperationRequestBody[WorkflowDispatch](
+      "operation-request-body/dispatch-workflow-duplicates",
+      "48785",
+      """{"ref":"dev","inputs":{"x":true}}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowDispatchOrError]
+      =>
+        DispatchWorkflow._apply_at(
+          base_url,
+          "a/b",
+          "x y",
+          "build.yml",
+          "dev",
+          creds,
+          [("x", "a"); ("x", true)])
+      } val))
     test(_TestOperationRequestBody[Gist](
       "operation-request-body/create-gist",
       "48246",
