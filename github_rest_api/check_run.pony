@@ -254,19 +254,14 @@ primitive GetCommitCheckRuns
     app_id: (I64 | None) = None)
     : Promise[(PaginatedList[CheckRun] | req.RequestError)]
   =>
-    match \exhaustive\ _RepositoryURL(base_url, owner, repo)
-    | let url: String =>
-      let commit_url =
-        _ExpandTemplateSegment(
-          url + "/commits{/ref}",
-          "ref",
-          "Git reference",
-          git_ref,
-          "Missing commit reference")
-      _get(commit_url, creds, per_page, check_name, status, filter, app_id)
-    | let e: req.InvalidURL =>
-      Promise[(PaginatedList[CheckRun] | req.RequestError)] .> apply(e)
-    end
+    _get(
+      _CommitRefURL(base_url, owner, repo, git_ref),
+      creds,
+      per_page,
+      check_name,
+      status,
+      filter,
+      app_id)
 
   fun _get(
     commit_url: (String | req.InvalidURL),
@@ -280,12 +275,6 @@ primitive GetCommitCheckRuns
   =>
     match \exhaustive\ commit_url
     | let url: String =>
-      if url.contains("?") or url.contains("#") then
-        let e =
-          req.InvalidURL("Expected a commit URL without a query or fragment")
-        return Promise[(PaginatedList[CheckRun] | req.RequestError)]
-          .> apply(e)
-      end
       let params = recover trn Array[(String, String)] end
       match per_page
       | let n: PerPage => params.push(("per_page", n().string()))
