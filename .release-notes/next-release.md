@@ -511,3 +511,15 @@ Use `GetOrganizationPackageVersions` to list active versions of a package. If yo
 
 Each `PackageVersion` has an ID, name and creation date. Pass the ID to `GetOrganizationPackageVersion` or `pkg.get_version(id)` to fetch one version. For container images, `container_tags` gives you the tags. An empty array means the image has no tags. `None` means GitHub supplied no container data.
 
+## Delete an organization package or one version
+
+Use `DeleteOrganizationPackageVersion` to remove one version of a package. Pass the organization, package type, raw package name, version ID and credentials. For example, to remove one version of a container image, call
+
+```pony
+DeleteOrganizationPackageVersion(org, ContainerPackage, name, id, write_creds)
+```
+
+To delete the package and **all its versions**, use `DeleteOrganizationPackage`.
+
+If you have an `OrganizationPackage`, call `pkg.delete_version(id)` or `pkg.delete()`. These methods use the credentials stored in the package. Use the operation primitives if you need a different token for deletion.
+
