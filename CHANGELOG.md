@@ -36,6 +36,7 @@ All notable changes to this project will be documented in this file. This projec
 - Start a GitHub Actions workflow ([PR #288](https://github.com/ponylang/github_rest_api/pull/288))
 - Find packages that an organization owns ([PR #289](https://github.com/ponylang/github_rest_api/pull/289))
 - List and fetch versions of an organization package ([PR #290](https://github.com/ponylang/github_rest_api/pull/290))
+- Delete an organization package or one version ([PR #291](https://github.com/ponylang/github_rest_api/pull/291))
 
 ### Changed
 
