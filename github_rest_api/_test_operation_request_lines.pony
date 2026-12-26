@@ -2166,6 +2166,144 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val))
 
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReview]](
+      "operation-request-line/get-pull-request-reviews",
+      "48650",
+      "GET /repos/a%2Fb/x%20y/pulls/7/reviews HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReview] | req.RequestError)]
+      =>
+        GetPullRequestReviews._apply_at(base_url, "a/b", "x y", 7, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReview]](
+      "operation-request-line/get-pull-request-reviews/size",
+      "48651",
+      "GET /repos/a%2Fb/x%20y/pulls/7/reviews?per_page=6 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReview] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(6) as PerPage
+          GetPullRequestReviews._apply_at(
+            base_url, "a/b", "x y", 7, creds, size)
+        else
+          Promise[(PaginatedList[PullRequestReview] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReview]](
+      "operation-request-line/get-pull-request-reviews-oo",
+      "48652",
+      "GET /mock/pulls/7/reviews HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReview] | req.RequestError)]
+      =>
+        try
+          let pr = _ReviewCommentTestFixture.pr(base_url, creds)?
+          pr.get_reviews()
+        else
+          Promise[(PaginatedList[PullRequestReview] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReview]](
+      "operation-request-line/get-pull-request-reviews-oo/size",
+      "48653",
+      "GET /mock/pulls/7/reviews?per_page=6 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReview] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(6) as PerPage
+          let pr = _ReviewCommentTestFixture.pr(base_url, creds)?
+          pr.get_reviews(size)
+        else
+          Promise[(PaginatedList[PullRequestReview] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReview](
+      "operation-request-line/get-pull-request-review",
+      "48654",
+      "GET /repos/a%2Fb/x%20y/pulls/7/reviews/401 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        GetPullRequestReview._apply_at(base_url, "a/b", "x y", 7, 401, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReview](
+      "operation-request-line/get-pull-request-review-oo",
+      "48655",
+      "GET /mock/pulls/7/reviews/401 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        try
+          let pr = _ReviewCommentTestFixture.pr(base_url, creds)?
+          pr.get_review(401)
+        else
+          Promise[PullRequestReviewOrError]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReviewComment]](
+      "operation-request-line/get-review-comments-for-review",
+      "48656",
+      "GET /repos/a%2Fb/x%20y/pulls/7/reviews/401/comments HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+      =>
+        GetPullRequestReviewCommentsForReview._apply_at(
+          base_url, "a/b", "x y", 7, 401, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReviewComment]](
+      "operation-request-line/get-review-comments-for-review/size",
+      "48657",
+      "GET /repos/a%2Fb/x%20y/pulls/7/reviews/401/comments?per_page=6 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(6) as PerPage
+          GetPullRequestReviewCommentsForReview._apply_at(
+            base_url, "a/b", "x y", 7, 401, creds, size)
+        else
+          Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReviewComment]](
+      "operation-request-line/get-review-comments-for-review-oo",
+      "48658",
+      "GET /mock/pulls/7/reviews/401/comments HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+      =>
+        try
+          let review = _ReviewFixture.review(base_url, creds)?
+          review.get_comments()
+        else
+          Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReviewComment]](
+      "operation-request-line/get-review-comments-for-review-oo/size",
+      "48659",
+      "GET /mock/pulls/7/reviews/401/comments?per_page=6 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(6) as PerPage
+          let review = _ReviewFixture.review(base_url, creds)?
+          review.get_comments(size)
+        else
+          Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+
     test(_TestOperationRequestLine[PaginatedList[PullRequestReviewComment]](
       "operation-request-line/get-repository-pr-review-comments",
       "48590",

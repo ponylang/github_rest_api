@@ -126,6 +126,17 @@ The pull request creation and update examples write to GitHub. Set `GITHUB_TOKEN
 
 The functional examples `get-issue-comments` and `create-issue-comment` also work with pull request numbers. The `create-pull-request-comment-oo` example posts a real comment. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, pull request number, and comment text as positional arguments.
 
+## Pull Request Reviews
+
+| Example | Style | Description |
+|---------|-------|-------------|
+| `get-pull-request-reviews` | Functional | List the first page of reviews on `ponylang/ponyc` pull request #5787 with `GetPullRequestReviews` |
+| `get-pull-request-reviews-oo` | OO | List the first page of reviews on `ponylang/ponyc` pull request #5787 with `PullRequest.get_reviews` |
+| `get-pull-request-review` | Functional | Fetch review 5612643745 and print the reviewer and state with `GetPullRequestReview` |
+| `get-pull-request-review-oo` | OO | Fetch review 5612643745 and print the reviewer and state with `PullRequest.get_review` |
+| `get-pull-request-review-comments-for-review` | Functional | List the first page of inline comments for review 5612643745 with `GetPullRequestReviewCommentsForReview` |
+| `get-pull-request-review-comments-for-review-oo` | OO | List the first page of inline comments for review 5612643745 with `PullRequestReview.get_comments` |
+
 ## Pull Request Review Comments
 
 | Example | Style | Description |

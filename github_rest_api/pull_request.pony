@@ -8,8 +8,8 @@ type PullRequestOrError is (PullRequest | req.RequestError)
 class val PullRequest
   """
   A GitHub pull request. You can update it, check whether it has been merged,
-  list commits and changed files, and read or post conversation and review
-  comments. To paginate or remove all labels on a pull request, call
+  list commits, changed files and reviews, and read or post conversation
+  and review comments. To paginate or remove all labels on a pull request, call
   `GetIssueLabels` or `RemoveAllIssueLabels` with `number`, or fetch the pull
   request through `GetIssue`. Each item in `labels` is a repository label:
   calling `update` or `delete` on it edits or permanently deletes the label
@@ -19,9 +19,12 @@ class val PullRequest
   for `url`, `comments_url`, `base.repo`'s API URLs, and each item's `url` in
   `labels`. If your credentials include a token, `update` sends it to `url`,
   `is_merged` sends it to `url + "/merge"`, and `get_commits` sends it to
-  `url + "/commits"`. Calling `get_review_comments` or
-  `create_review_comment` sends it to `url + "/comments"`, `get_files` sends
-  it to `files_url` (derived from `url`), and `get_comments` or
+  `url + "/commits"`. The `get_reviews` method sends the token to
+  `url + "/reviews"`. The `get_review` method sends the token to
+  `url + "/reviews/"` followed by the review ID.
+  Calling `get_review_comments` or `create_review_comment` sends it to
+  `url + "/comments"`. The `get_files` method sends it to `files_url`
+  (derived from `url`), and `get_comments` or
   `create_comment` sends it to `comments_url`. Methods on `base.repo` send
   that token to that repository's API URLs, and `update` or `delete` on an
   item in `labels` sends it to that label's `url`.
@@ -100,6 +103,22 @@ class val PullRequest
     `create_review_comment` for inline code review comments.
     """
     CreateIssueComment.by_url(comments_url, comment, _creds)
+
+  fun get_reviews(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[PullRequestReview] | req.RequestError)]
+  =>
+    """
+    Lists reviews of this pull request. A null reviewer causes
+    `ConversionFailed` for the page. Use `next_page()` to fetch later reviews.
+    """
+    GetPullRequestReviews._list(url + "/reviews", _creds, per_page)
+
+  fun get_review(review_id: I64): Promise[PullRequestReviewOrError] =>
+    """
+    Fetches a review by ID. Call `get_comments` on the review to read its
+    inline comments. A null reviewer causes `ConversionFailed`.
+    """
+    GetPullRequestReview._get(url + "/reviews", review_id, _creds)
 
   fun get_review_comments(
     sort: PullRequestReviewCommentSort = SortByCreated,
@@ -427,7 +446,7 @@ primitive PullRequestJSONConverter is
   Use trusted JSON when supplying credentials with a token. Calling methods
   on the returned `PullRequest` sends that token to `url`, `url + "/merge"`,
   `url + "/commits"`, `url + "/comments"`, `files_url` (derived from `url`),
-  or `comments_url`.
+  `comments_url`, `url + "/reviews"`, or a review URL under it.
   Methods on `base.repo` send it to that repository's API URLs. Calling
   `update` or `delete` on any item in `labels` sends it to that label's `url`.
   """
