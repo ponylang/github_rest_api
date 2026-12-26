@@ -569,3 +569,9 @@ Use `GetCommitStatuses` to list reports from CI services, newest first. Use `Get
 
 The combined state covers all contexts, even when the first page holds only some of them. GitHub reports `pending` when no service has posted a status. A commit with successful check runs can still have no statuses. Use `GetCommitCheckRuns` to read those checks.
 
+## Post commit statuses
+
+Use `CreateCommitStatus` or `Repository.create_commit_status` to report a CI result. For example, call `repo.create_commit_status(sha, StatePending, "ci/build")` when a build starts. Wait for that request to succeed so a late pending report cannot replace the result. Use the same SHA and context with `StateSuccess`, `StateFailure` or `StateError` when the build finishes.
+
+GitHub creates a new report each time it accepts a request. Check the history with `GetCommitStatuses` before retrying a failed request. GitHub can accept the report even if the response never reaches you.
+
