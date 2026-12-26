@@ -29,6 +29,7 @@ All notable changes to this project will be documented in this file. This projec
 - Compare commits ([PR #281](https://github.com/ponylang/github_rest_api/pull/281))
 - List and inspect pull request reviews ([PR #282](https://github.com/ponylang/github_rest_api/pull/282))
 - Create and submit pull request reviews ([PR #283](https://github.com/ponylang/github_rest_api/pull/283))
+- Merge pull requests ([PR #284](https://github.com/ponylang/github_rest_api/pull/284))
 
 ### Changed
 
