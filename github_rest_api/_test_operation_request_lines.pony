@@ -29,6 +29,31 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    test(_TestOperationRequestLine[WorkflowDispatch](
+      "operation-request-line/dispatch-workflow",
+      "48780",
+      "POST /repos/a%2Fb/x%20y/actions/workflows/a%2Fb%20%23.yml/dispatches " +
+        "HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowDispatchOrError]
+      =>
+        DispatchWorkflow._apply_at(
+          base_url, "a/b", "x y", "a/b #.yml", "main", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[WorkflowDispatch](
+      "operation-request-line/dispatch-workflow-oo",
+      "48781",
+      "POST /mock/actions/workflows/65516903/dispatches HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowDispatchOrError]
+      =>
+        try
+          _WorkflowDispatchTests.repo(base_url, creds)?.dispatch_workflow(
+            "65516903", "tag")
+        else
+          Promise[WorkflowDispatchOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[CommitComparison](
       "operation-request-line/compare-commits",
       "48640",

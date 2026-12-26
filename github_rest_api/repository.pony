@@ -11,7 +11,8 @@ class val Repository
   starring, unstarring, and checking star status; checking assignees; and
   fetching branches, tags, commits, forks, assignees, issues, labels,
   milestones, pull requests, conversation comments, pull request review
-  comments, releases, and release assets. You can also compare two refs.
+  comments, releases, and release assets. You can also compare two refs
+  and start workflows.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -801,6 +802,26 @@ class val Repository
         req.InvalidURL(e.message))
     end
 
+  fun dispatch_workflow(
+    workflow: String,
+    git_ref: String,
+    inputs: (Array[(String, (String | Bool | I64))] val | None) = None)
+    : Promise[WorkflowDispatchOrError]
+  =>
+    """
+    Starts a GitHub Actions workflow on a branch or tag. Pass the workflow
+    file name or its decimal ID as a string. See `DispatchWorkflow` for
+    input handling and retry precautions.
+
+    Supply a token with Actions write access when fetching the repository.
+    For a classic personal access token, use the `repo` scope.
+
+    Use a trusted repository `url`. A query or fragment in that URL causes
+    `InvalidURL`. This method sends the ref, inputs and any bearer token to
+    the workflow dispatch endpoint under that URL.
+    """
+    DispatchWorkflow._dispatch(url, workflow, git_ref, _creds, inputs)
+
   fun star(): Promise[req.DeletedOrError] =>
     """
     Stars this repository on `https://api.github.com` for the authenticated
@@ -1375,7 +1396,8 @@ primitive RepositoryJSONConverter
 
   Use trusted JSON when supplying credentials with a token. Calling
   URL-backed methods on the returned `Repository` sends that token to its
-  parsed API URLs.
+  parsed API URLs. Calling `dispatch_workflow` sends the ref, inputs and
+  any token to a workflow endpoint under `url`.
   """
   fun apply(
     json: JSONNav,
