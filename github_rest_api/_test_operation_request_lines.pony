@@ -847,6 +847,27 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val))
     test(_TestOperationRequestLine[Asset](
+      "operation-request-line/upload-release-asset",
+      "48770",
+      "POST /repos/a%2Fb/x%20y/releases/5/assets?name=a%2Bb%20%23%3F" +
+        "&label=x%26y%3Dz HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[AssetOrError] =>
+        UploadReleaseAsset._apply_at(
+          base_url, "a/b", "x y", 5, "a+b #?", [U8(1)], creds, "x&y=z")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Asset](
+      "operation-request-line/upload-release-asset-oo",
+      "48771",
+      "POST /mock/releases/5/assets?name=x%2Fy%25 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[AssetOrError] =>
+        try
+          _UploadAssetTests.release(base_url, creds)?
+            .upload_asset("x/y%", [U8(1)])
+        else
+          Promise[AssetOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Asset](
       "operation-request-line/update-release-asset",
       "48360",
       "PATCH /repos/a%2Fb/x%20y/releases/assets/456 HTTP/1.1",

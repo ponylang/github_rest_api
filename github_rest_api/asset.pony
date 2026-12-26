@@ -5,8 +5,8 @@ use ut = "uri/template"
 
 type AssetOrError is (Asset | req.RequestError)
   """
-  Fetching or updating a release asset returns an `Asset` on success or a
-  `RequestError` on failure.
+  Fetching, uploading or updating a release asset returns an `Asset` on
+  success or a `RequestError` on failure.
   """
 
 class val Asset
