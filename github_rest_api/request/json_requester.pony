@@ -8,7 +8,8 @@ actor JSONRequester is
   """
   Issues an HTTP request that expects a JSON response. GET, PUT, DELETE and
   PATCH expect status 200. For POST, use `post` when the endpoint returns 201
-  and `post_ok` when it returns 200.
+  and `post_ok` when it returns 200. Use `post_binary` for a binary body and
+  a 201 JSON response.
 
   Use `delete_with_body` for DELETE endpoints that require a request body.
   Use `delete` for DELETE endpoints that take no body.
@@ -34,7 +35,7 @@ actor JSONRequester is
   let _receiver: JSONRequesterResultReceiver
   let _method: http_client.Method
   let _expected_status: U16
-  let _body: (String | None)
+  let _body: (String | Array[U8] val | None)
   let _remaining_redirects: USize
   var _request_path: String = ""
   let _deadline: U64
@@ -99,7 +100,7 @@ actor JSONRequester is
     url: String,
     method: http_client.Method,
     expected_status: U16,
-    body: (String | None),
+    body: (String | Array[U8] val | None),
     receiver: JSONRequesterResultReceiver,
     remaining_redirects: USize,
     deadline: U64)
@@ -120,6 +121,26 @@ actor JSONRequester is
   =>
     """
     Issues an HTTP POST request expecting a 201 response with a JSON body.
+    """
+    _creds = creds
+    _receiver = receiver
+    _method = http_client.POST
+    _expected_status = 201
+    _body = body
+    _remaining_redirects = _MaxRedirects()
+    _deadline = _RequestDeadline.from_now()
+    _connect(url)
+
+  new post_binary(creds: Credentials,
+    url: String,
+    body: Array[U8] val,
+    receiver: JSONRequesterResultReceiver)
+  =>
+    """
+    Sends the bytes as `application/octet-stream` and expects a 201 JSON
+    response. Allow memory for several file-sized buffers per upload.
+    The 60-second deadline includes the upload. A timeout does not
+    guarantee that the upload stopped.
     """
     _creds = creds
     _receiver = receiver
@@ -225,6 +246,9 @@ actor JSONRequester is
     if _done then return end
     let hdrs = _GitHubRequestHeaders(_creds)
     match _body
+    | let data: Array[U8] val =>
+      hdrs.set("Content-Type", "application/octet-stream")
+      hdrs.set("Content-Length", data.size().string())
     | let b: String =>
       hdrs.set("Content-Length", b.size().string())
     end
@@ -235,6 +259,7 @@ actor JSONRequester is
         consume hdrs,
         match \exhaustive\ _body
         | let b: String => b.array()
+        | let data: Array[U8] val => data
         | None => None
         end)
     match \exhaustive\ _http.send_request(request)

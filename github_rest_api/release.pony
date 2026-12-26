@@ -9,13 +9,15 @@ class val Release
   """
   A GitHub release, containing its tag, target commit, release
   notes body, draft/prerelease status, and associated assets.
-  You can list its assets, update it, or delete it through its methods.
+  You can list or upload assets and update or delete the release.
 
   If you construct a release or convert JSON yourself, use trusted values for
   `url`, `assets_url`, and each item's `url` in `assets`. If your credentials
   include a token, calling `update` or `delete` sends it to `url`, calling
   `get_assets` sends it to `assets_url`, and calling `update` or `delete` on
   an item in `assets` sends it to that asset's `url`.
+  Use a trusted `upload_url`. Calling `upload_asset` sends the file name,
+  data, optional label and any token to that URL.
 
   `name`, `body`, `published_at`, `tarball_url`, and `zipball_url` are `None`
   when their value is null. `body` is also `None` when the response omits it.
@@ -95,6 +97,24 @@ class val Release
     for the page.
     """
     GetReleaseAssets._list(assets_url, _creds, per_page)
+
+  fun upload_asset(
+    asset_name: String,
+    data: Array[U8] val,
+    label: (String | None) = None)
+    : Promise[AssetOrError]
+  =>
+    """
+    Uploads a file to this release and returns its metadata. Pass the file
+    name without a path. The optional label is the display text. The
+    `assets` array stays unchanged.
+
+    The upload URL must end in `/releases/{id}/assets{?name,label}` with
+    this release's numeric ID in place of `{id}`. Otherwise the operation
+    returns `InvalidURL`. See `UploadReleaseAsset` for memory use, the
+    deadline and how to check a failed upload.
+    """
+    UploadReleaseAsset._upload(upload_url, id, asset_name, data, _creds, label)
 
   fun update(
     new_tag_name: (String | None) = None,
@@ -559,6 +579,9 @@ primitive ReleaseJSONConverter
   or `delete` on the returned `Release` sends that token to `url`, calling
   `get_assets` sends it to `assets_url`, and calling `update` or `delete` on
   any item in `assets` sends it to that asset's `url`.
+  Calling `upload_asset` sends the file name, data, optional label and any
+  token to the destination in `upload_url`. Use a trusted upload URL even
+  without a token.
   """
   fun apply(
     json: JSONNav,

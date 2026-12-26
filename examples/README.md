@@ -267,12 +267,16 @@ Passing a pull request number to `remove-all-issue-labels` or `remove-all-issue-
 | `get-release-assets-oo` | OO | List the same release assets with `Release.get_assets` |
 | `get-release-asset` | Functional | Fetch metadata for `ponylang/ponyc` asset `740854251` with `GetReleaseAsset` |
 | `get-release-asset-oo` | OO | Fetch metadata for the same asset with `Repository.get_release_asset` |
+| `upload-release-asset` | Functional | Upload text as a release asset with `UploadReleaseAsset` |
+| `upload-release-asset-oo` | OO | Upload text as a release asset with `Release.upload_asset` |
 | `update-release-asset` | Functional | Rename a release asset with `UpdateReleaseAsset` |
 | `update-release-asset-oo` | OO | Rename a release asset with `Asset.update` |
 | `delete-release-asset` | Functional | Permanently delete a release asset with `DeleteReleaseAsset` |
 | `delete-release-asset-oo` | OO | Permanently delete a release asset with `Asset.delete` |
 
 The release update and delete examples change real GitHub releases. Set `GITHUB_TOKEN` to a personal access token with write access. For `update-release` and `update-release-oo`, pass the owner, repository name, release ID, and replacement name as positional arguments. For `delete-release` and `delete-release-oo`, pass the owner, repository name, and release ID. Obtain the numeric release ID from `Release.id` or the end of the release's API `url` (the web URL uses the tag name instead). Deleting a release leaves the Git tag in the repository.
+
+The upload examples add a file to a real release. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, numeric release ID, file name and text to upload. Use a new file name. The examples upload the text itself and print the browser download URL. Use public sample text because the command line and release can expose it.
 
 The release asset update and delete examples change real GitHub release assets. Set `GITHUB_TOKEN` to a personal access token with write access. For `update-release-asset` and `update-release-asset-oo`, pass the owner, repository name, asset ID, and replacement file name as positional arguments. For `delete-release-asset` and `delete-release-asset-oo`, pass the owner, repository name, and asset ID. Obtain the numeric asset ID from `Asset.id` or the end of `Asset.url`.
 

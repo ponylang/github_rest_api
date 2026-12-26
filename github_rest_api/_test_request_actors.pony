@@ -248,6 +248,11 @@ class \nodoc\ _TestJSONRequesterPostSuccess is UnitTest
       _TestJSONSuccessReceiver(h, "id", "42")
     let responder: _Responder =
       {(request: String): String =>
+        if request.contains("\r\ncontent-type: application/octet-stream") or
+          not _TestWriteBodyMatches(request, "{}")
+        then
+          return "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"
+        end
         let body = """{"id":"42"}"""
         "HTTP/1.1 201 Created\r\n" +
           "Content-Length: " + body.size().string() +
