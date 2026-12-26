@@ -6,11 +6,14 @@ use "time"
 actor JSONRequester is
   (http_client.HTTPClientConnectionActor & _DeadlineTarget)
   """
-  Issues an HTTP request that expects a JSON response. Supports GET (200), POST
-  (201), and PATCH (200) methods. GET requests follow up to 5 same-origin 301,
-  302, 307, or 308 redirects. POST and PATCH requests follow up to 5
-  same-origin 307 or 308 redirects, resending the same method and body. For
-  POST and PATCH, the requester does not follow 301, 302, or 303 responses and
+  Issues an HTTP request that expects a JSON response. GET and PATCH expect
+  status 200. For POST, use `post` when the endpoint returns 201 and `post_ok`
+  when it returns 200.
+
+  GET requests follow up to 5 same-origin 301, 302, 307, or 308 redirects.
+  POST and PATCH requests follow up to 5 same-origin 307 or 308 redirects,
+  resending the same method and body. For POST and PATCH, the requester
+  does not follow 301, 302, or 303 responses and
   reports them as failures. The requester resolves relative `Location` values
   against the request URL. If a redirect crosses origins, has an invalid
   `Location`, or exceeds the 5-redirect limit, the requester stops and reports
@@ -82,6 +85,23 @@ actor JSONRequester is
     _receiver = receiver
     _method = http_client.POST
     _expected_status = 201
+    _body = body
+    _remaining_redirects = _MaxRedirects()
+    _deadline = _RequestDeadline.from_now()
+    _connect(url)
+
+  new post_ok(creds: Credentials,
+    url: String,
+    body: String,
+    receiver: JSONRequesterResultReceiver)
+  =>
+    """
+    Issues an HTTP POST request expecting a 200 response with a JSON body.
+    """
+    _creds = creds
+    _receiver = receiver
+    _method = http_client.POST
+    _expected_status = 200
     _body = body
     _remaining_redirects = _MaxRedirects()
     _deadline = _RequestDeadline.from_now()

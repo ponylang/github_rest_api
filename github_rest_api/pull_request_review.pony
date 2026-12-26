@@ -5,7 +5,8 @@ use ut = "uri/template"
 
 type PullRequestReviewOrError is (PullRequestReview | req.RequestError)
   """
-  Fetching one review returns a `PullRequestReview` or a `RequestError`.
+  The promise resolves to this result when you fetch, create or submit
+  one pull request review.
   """
 
 class val PullRequestReview
@@ -46,7 +47,7 @@ class val PullRequestReview
   =>
     """
     Supply a trusted `pull_request_url'`. If `creds` includes a token,
-    `get_comments` sends it to the review comments endpoint under that URL.
+    `get_comments` and `submit` send it to endpoints under that URL.
     """
     _creds = creds
     id = id'
@@ -59,6 +60,15 @@ class val PullRequestReview
     pull_request_url = pull_request_url'
     author_association = author_association'
     submitted_at = submitted_at'
+
+  fun submit(action: ReviewAction): Promise[PullRequestReviewOrError] =>
+    """
+    Submits this pending review. GitHub checks the review state. Use the
+    returned review for the new state. Check GitHub before retrying a failed
+    request. GitHub can accept the review even if the response fails to convert.
+    """
+    SubmitPullRequestReview._submit(
+      pull_request_url + "/reviews", id, action, _creds)
 
   fun get_comments(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[PullRequestReviewComment] | req.RequestError)]
@@ -75,7 +85,7 @@ class val PullRequestReview
 primitive PullRequestReviewJSONConverter is req.JSONConverter[PullRequestReview]
   """
   Converts a GitHub pull request review. Use trusted JSON when supplying a
-  token. The review's `get_comments` method sends it to a URL derived from
+  token. Both `get_comments` and `submit` send it to URLs derived from
   `pull_request_url`.
   """
   fun apply(json: JSONNav, creds: req.Credentials): PullRequestReview ? =>

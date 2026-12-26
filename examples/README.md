@@ -136,6 +136,15 @@ The functional examples `get-issue-comments` and `create-issue-comment` also wor
 | `get-pull-request-review-oo` | OO | Fetch review 5612643745 and print the reviewer and state with `PullRequest.get_review` |
 | `get-pull-request-review-comments-for-review` | Functional | List the first page of inline comments for review 5612643745 with `GetPullRequestReviewCommentsForReview` |
 | `get-pull-request-review-comments-for-review-oo` | OO | List the first page of inline comments for review 5612643745 with `PullRequestReview.get_comments` |
+| `create-pull-request-review` | Functional | Post a new review at a specific commit with `CreatePullRequestReview` |
+| `create-pull-request-review-oo` | OO | Post a new review at a specific commit with `PullRequest.create_review` |
+| `submit-pull-request-review` | Functional | Submit a pending review and its inline comments with `SubmitPullRequestReview` |
+| `submit-pull-request-review-oo` | OO | Submit a pending review and its inline comments with `PullRequestReview.submit` |
+
+The create and submit examples publish real reviews on GitHub. Run only one example per review. Set `GITHUB_TOKEN` to a personal access token with write access. Both pairs use `CommentOnReview`.
+
+- For `create-pull-request-review` and `create-pull-request-review-oo`, pass the owner, repository name, pull request number, reviewed commit SHA and summary.
+- For `submit-pull-request-review` and `submit-pull-request-review-oo`, pass the owner, repository name, pull request number, pending review ID and summary. This also publishes the pending inline comments.
 
 ## Pull Request Review Comments
 
