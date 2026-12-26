@@ -29,6 +29,47 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-organization-package",
+      "48811",
+      "DELETE /orgs/a%20b/packages/npm/%40a%2Fb%23%25 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        DeleteOrganizationPackage._apply_at(
+          base_url, "a b", NpmPackage, "@a/b#%", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-organization-package-oo",
+      "48812",
+      "DELETE /stored%2Fpkg HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        let pkg = _PackageVersionTests.pkg(base_url + "/stored%2Fpkg", creds)
+        pkg.delete()
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-organization-package-version",
+      "48813",
+      "DELETE /orgs/a%20b/packages/npm/nightly%2Fpkg%252F" +
+        "/versions/4700500002 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        DeleteOrganizationPackageVersion._apply_at(
+          base_url, "a b", NpmPackage, "nightly/pkg%2F", 4700500002, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-organization-package-version-oo",
+      "48814",
+      "DELETE /stored%2Fpkg/versions/4700500002 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        let pkg = _PackageVersionTests.pkg(base_url + "/stored%2Fpkg", creds)
+        pkg.delete_version(4700500002)
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[PackageVersion]](
       "operation-request-line/get-organization-package-versions",
       "48800",

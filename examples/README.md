@@ -81,10 +81,21 @@ The repository starring examples (`star-repository`, `unstar-repository`, `check
 | `get-organization-package-versions-oo` | OO | List IDs and creation dates on the first page of versions with `OrganizationPackage.get_versions` |
 | `get-organization-package-version` | Functional | Fetch a version by ID and print its name and container tags with `GetOrganizationPackageVersion` |
 | `get-organization-package-version-oo` | OO | Fetch a version by ID and print its name and container tags with `OrganizationPackage.get_version` |
+| `delete-organization-package` | Functional | Delete a container package and all its versions with `DeleteOrganizationPackage` |
+| `delete-organization-package-oo` | OO | Delete a container package and all its versions with `OrganizationPackage.delete` |
+| `delete-organization-package-version` | Functional | Delete one container package version with `DeleteOrganizationPackageVersion` |
+| `delete-organization-package-version-oo` | OO | Delete one container package version with `OrganizationPackage.delete_version` |
 
-Set `GITHUB_TOKEN` to a classic personal access token with the `read:packages` scope.
+For the read examples, set `GITHUB_TOKEN` to a classic personal access token with the `read:packages` scope.
 
-The version examples use the `ponylang` container package `nightly/ponyup-x86-64-unknown-linux`. Run either list example to get a current version ID. Pass that ID as the only argument to `get-organization-package-version` or `get-organization-package-version-oo`.
+The four `get-organization-package-version*` examples read from the `ponylang` container package `nightly/ponyup-x86-64-unknown-linux`. Run `get-organization-package-versions` or `get-organization-package-versions-oo` to get a current version ID. Pass that ID as the only argument to `get-organization-package-version` or `get-organization-package-version-oo`.
+
+The deletion examples change real GitHub data. Use only disposable container packages. Set `GITHUB_TOKEN` to a classic personal access token with the `read:packages` and `delete:packages` scopes. You need admin access to the organization and the package. Pass the raw package name, including any slash. Use a version ID from your disposable package.
+
+The OO examples use one token for both requests. Use the exact spelling and case of the organization and package in the GitHub API URL. The examples stop if the URL that GitHub returns differs from the expected URL. To use a separate token for deletion, pass its credentials to the operation primitive.
+
+- To delete one version, pass `ORG NAME VERSION_ID --delete-version` to `delete-organization-package-version` or `delete-organization-package-version-oo`.
+- To delete the package and **all its versions**, pass `ORG NAME --delete-package` to `delete-organization-package` or `delete-organization-package-oo`.
 
 ## GitHub Actions
 
