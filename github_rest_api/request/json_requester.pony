@@ -6,17 +6,20 @@ use "time"
 actor JSONRequester is
   (http_client.HTTPClientConnectionActor & _DeadlineTarget)
   """
-  Issues an HTTP request that expects a JSON response. GET and PATCH expect
-  status 200. For POST, use `post` when the endpoint returns 201 and `post_ok`
-  when it returns 200.
+  Issues an HTTP request that expects a JSON response. GET, PUT and PATCH
+  expect status 200. For POST, use `post` when the endpoint returns 201 and
+  `post_ok` when it returns 200.
+
+  Supply a trusted URL. The destination receives the request body, if any,
+  and any bearer token in your credentials.
 
   GET requests follow up to 5 same-origin 301, 302, 307, or 308 redirects.
-  POST and PATCH requests follow up to 5 same-origin 307 or 308 redirects,
-  resending the same method and body. For POST and PATCH, the requester
-  does not follow 301, 302, or 303 responses and
-  reports them as failures. The requester resolves relative `Location` values
-  against the request URL. If a redirect crosses origins, has an invalid
-  `Location`, or exceeds the 5-redirect limit, the requester stops and reports
+  POST, PUT and PATCH requests follow up to 5 same-origin 307 or 308
+  redirects. They resend the same method and body. For these methods, the
+  requester reports 301, 302 and 303 responses as failures.
+  The requester resolves relative `Location` values against the request URL.
+  If a redirect crosses origins, has an invalid `Location`, or exceeds the
+  5-redirect limit, the requester stops and reports
   a `RedirectRefused` failure. On success, the requester parses the response
   body as JSON and delivers it, and the credentials it sent the request with,
   to the receiver; on failure, it delivers a `RequestError`.
@@ -101,6 +104,23 @@ actor JSONRequester is
     _creds = creds
     _receiver = receiver
     _method = http_client.POST
+    _expected_status = 200
+    _body = body
+    _remaining_redirects = _MaxRedirects()
+    _deadline = _RequestDeadline.from_now()
+    _connect(url)
+
+  new put(creds: Credentials,
+    url: String,
+    body: String,
+    receiver: JSONRequesterResultReceiver)
+  =>
+    """
+    Issues an HTTP PUT request expecting a 200 response with a JSON body.
+    """
+    _creds = creds
+    _receiver = receiver
+    _method = http_client.PUT
     _expected_status = 200
     _body = body
     _remaining_redirects = _MaxRedirects()

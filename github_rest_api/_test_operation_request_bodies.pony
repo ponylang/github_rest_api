@@ -898,6 +898,112 @@ primitive \nodoc\ _OperationRequestBodyTests
           Promise[MilestoneOrError] .> apply(req.ConversionFailed)
         end
       } val))
+    test(_TestOperationRequestBody[PullRequestMergeResult](
+      "operation-request-body/merge-pull-request",
+      "48692",
+      """{}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestMergeResultOrError]
+      =>
+        MergePullRequest._apply_at(base_url, "a/b", "x y", 42, creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestMergeResult](
+      "operation-request-body/merge-pull-request-oo",
+      "48693",
+      """{}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestMergeResultOrError]
+      =>
+        try
+          _PRMergeTestFixture.pr(base_url, 42, creds)?.merge()
+        else
+          Promise[PullRequestMergeResultOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequestMergeResult](
+      "operation-request-body/merge-pull-request-sha",
+      "48698",
+      """{"sha":"abc"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestMergeResultOrError]
+      =>
+        MergePullRequest._apply_at(base_url, "a/b", "x y", 42, creds, "abc")
+      } val))
+    test(_TestOperationRequestBody[PullRequestMergeResult](
+      "operation-request-body/merge-pull-request-oo-sha",
+      "48699",
+      """{"sha":"abc"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestMergeResultOrError]
+      =>
+        try
+          _PRMergeTestFixture.pr(base_url, 42, creds)?.merge("abc")
+        else
+          Promise[PullRequestMergeResultOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequestMergeResult](
+      "operation-request-body/merge-pull-request-squash",
+      "48694",
+      """
+      {"sha":"abc","merge_method":"squash",
+        "commit_title":"say \"hi\"","commit_message":"a\nb"}
+      """,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestMergeResultOrError]
+      =>
+        MergePullRequest._apply_at(
+          base_url,
+          "a/b",
+          "x y",
+          42,
+          creds,
+          "abc",
+          SquashMerge,
+          "say \"hi\"",
+          "a\nb")
+      } val))
+    test(_TestOperationRequestBody[PullRequestMergeResult](
+      "operation-request-body/merge-pull-request-oo-commit",
+      "48695",
+      """
+      {"sha":"def","merge_method":"merge",
+        "commit_title":"title","commit_message":"more"}
+      """,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestMergeResultOrError]
+      =>
+        try
+          _PRMergeTestFixture.pr(base_url, 42, creds)?.merge(
+            "def", MergeCommit, "title", "more")
+        else
+          Promise[PullRequestMergeResultOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequestMergeResult](
+      "operation-request-body/merge-pull-request-rebase",
+      "48696",
+      """{"merge_method":"rebase"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestMergeResultOrError]
+      =>
+        MergePullRequest._apply_at(
+          base_url, "a/b", "x y", 42, creds where merge_method = RebaseMerge)
+      } val))
+    test(_TestOperationRequestBody[PullRequestMergeResult](
+      "operation-request-body/merge-pull-request-oo-empty",
+      "48697",
+      """{"commit_message":""}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestMergeResultOrError]
+      =>
+        try
+          _PRMergeTestFixture.pr(base_url, 42, creds)?.merge(
+            where commit_message = "")
+        else
+          Promise[PullRequestMergeResultOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
     test(_TestOperationRequestBody[PullRequestReview](
       "operation-request-body/create-pull-request-review-oo-default",
       "48687",

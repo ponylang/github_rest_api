@@ -2222,6 +2222,28 @@ primitive \nodoc\ _OperationRequestLineTests
             .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestMergeResult](
+      "operation-request-line/merge-pull-request",
+      "48690",
+      "PUT /repos/a%2Fb/x%20y/pulls/42/merge HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestMergeResultOrError]
+      =>
+        MergePullRequest._apply_at(base_url, "a/b", "x y", 42, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestMergeResult](
+      "operation-request-line/merge-pull-request-oo",
+      "48691",
+      "PUT /repos/o/r/pulls/42/merge HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestMergeResultOrError]
+      =>
+        try
+          _PRMergeTestFixture.pr(base_url, 42, creds)?.merge()
+        else
+          Promise[PullRequestMergeResultOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PullRequestReview](
       "operation-request-line/get-pull-request-review",
       "48654",

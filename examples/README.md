@@ -121,6 +121,10 @@ The comment update and delete examples change real comments. Set `GITHUB_TOKEN` 
 | `create-pull-request-comment-oo` | OO | Post a conversation comment with `PullRequest.create_comment` |
 | `check-pull-request-merged` | Functional | Check whether `ponylang/github_rest_api` pull request #272 has been merged with `CheckPullRequestMerged` |
 | `check-pull-request-merged-oo` | OO | Check whether `ponylang/github_rest_api` pull request #272 has been merged with `PullRequest.is_merged` |
+| `merge-pull-request` | Functional | Squash a pull request with `MergePullRequest` |
+| `merge-pull-request-oo` | OO | Squash a pull request with `PullRequest.merge` |
+
+The merge examples merge a real pull request into its base branch. Run only one of the two examples. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, pull request number and the head SHA you reviewed. GitHub rejects a different head. The repository must allow squash merges.
 
 The pull request creation and update examples write to GitHub. Set `GITHUB_TOKEN` to a personal access token with write access. For `create-pull-request` and `create-pull-request-oo`, pass the owner, repository name, title, source branch, and target branch as positional arguments. For `update-pull-request` and `update-pull-request-oo`, pass the owner, repository name, pull request number, and replacement title.
 

@@ -5,7 +5,7 @@ Pass `Credentials` to configure authentication and TLS for any request actor.
 Build its token with `MakeGitHubToken`, which returns a `GitHubToken` for a
 valid string and a `ValidationFailure` otherwise. The request actors are:
 
-- `JSONRequester`: sends a GET, POST, or PATCH request and parses a JSON
+- `JSONRequester`: sends a GET, POST, PUT, or PATCH request and parses a JSON
   response.
 - `LinkedJSONRequester`: sends a GET request for a paginated JSON response
   and returns the HTTP `Link` header alongside the JSON body.
