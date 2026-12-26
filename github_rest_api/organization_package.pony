@@ -127,8 +127,9 @@ class val OrganizationPackage
   package for the count. A missing or null count gives `None`.
 
   If you construct a package or convert JSON yourself, use a trusted
-  package API URL. If your credentials include a token, `get_versions`
-  and `get_version` send it to the host in `url`.
+  package API URL. The version and deletion methods send your token, if
+  any, to the host in `url`. If the URL is wrong, you can delete a different
+  resource.
   """
   let _creds: req.Credentials
   let id: I64
@@ -154,9 +155,10 @@ class val OrganizationPackage
     version_count': (I64 | None))
   =>
     """
-    Records the package metadata and the credentials used to fetch it.
-    Supply a trusted package API URL. Version requests send the token,
-    if any, to that host. Pagination sends it to linked pages too.
+    Stores the package metadata and credentials for later requests.
+    Supply a trusted package API URL. Deletion uses this URL to select
+    the target. Version and deletion requests send the token, if any,
+    to this host. Pagination sends it to linked pages too.
     """
     _creds = creds
     id = id'
@@ -188,14 +190,35 @@ class val OrganizationPackage
     """
     GetOrganizationPackageVersion._get(url, version_id, _creds)
 
+  fun delete(): Promise[req.DeletedOrError] =>
+    """
+    Deletes the package at `url` and all its versions with the stored
+    credentials. GitHub selects the current package by name. The request
+    omits `id`. Before retrying, fetch the package again, compare its ID
+    with the original ID and check for new versions.
+
+    To delete only one version, use `delete_version`.
+    Use `DeleteOrganizationPackage` to supply different credentials.
+    A query or fragment in `url` causes `InvalidURL`.
+    """
+    _DeletePackageResource(_CheckedPackageURL(url), _creds)
+
+  fun delete_version(version_id: I64): Promise[req.DeletedOrError] =>
+    """
+    Deletes one version of this package with the stored credentials.
+    Use `DeleteOrganizationPackageVersion` to supply different
+    credentials. A query or fragment in `url` causes `InvalidURL`.
+    """
+    _DeletePackageResource(_PackageVersionsURL.single(url, version_id), _creds)
+
 primitive OrganizationPackageJSONConverter is
   req.JSONConverter[OrganizationPackage]
   """
   Converts a GitHub Packages entry for an organization.
 
-  Use trusted JSON when supplying credentials with a token. The version
-  methods on the returned package send the token to the host in `url`.
-  Follow pagination links only from a trusted source.
+  Use trusted JSON. The version and deletion methods send the token,
+  if any, to the host in `url`. If the URL is wrong, you can delete a different
+  resource. Follow pagination links only from a trusted source.
   """
   fun apply(json: JSONNav, creds: req.Credentials): OrganizationPackage ? =>
     """
@@ -332,4 +355,18 @@ primitive _OrganizationPackageURL
       base_url + "/orgs{/org}/packages" + suffix)
     | let tpl: ut.URITemplate => tpl.expand(vars)
     | let e: ut.URITemplateParseError => req.InvalidURL(e.message)
+    end
+
+primitive _CheckedPackageURL
+  fun apply(package_url: (String | req.InvalidURL))
+    : (String | req.InvalidURL)
+  =>
+    match \exhaustive\ package_url
+    | let url: String =>
+      if url.contains("?") or url.contains("#") then
+        req.InvalidURL("Expected a package URL without a query or fragment")
+      else
+        url
+      end
+    | let e: req.InvalidURL => e
     end

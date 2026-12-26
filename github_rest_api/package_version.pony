@@ -227,10 +227,10 @@ primitive GetOrganizationPackageVersion
     : Promise[PackageVersionOrError]
   =>
     let p = Promise[PackageVersionOrError]
-    match \exhaustive\ _PackageVersionsURL(package_url)
+    match \exhaustive\ _PackageVersionsURL.single(package_url, version_id)
     | let url: String =>
       let r = req.ResultReceiver[PackageVersion](p, PackageVersionJSONConverter)
-      req.JSONRequester.get(creds, url + "/" + version_id.string(), r)
+      req.JSONRequester.get(creds, url, r)
     | let e: req.InvalidURL => p(e)
     end
     p
@@ -239,12 +239,15 @@ primitive _PackageVersionsURL
   fun apply(package_url: (String | req.InvalidURL))
     : (String | req.InvalidURL)
   =>
-    match \exhaustive\ package_url
-    | let url: String =>
-      if url.contains("?") or url.contains("#") then
-        req.InvalidURL("Expected a package URL without a query or fragment")
-      else
-        url + "/versions"
-      end
+    match \exhaustive\ _CheckedPackageURL(package_url)
+    | let url: String => url + "/versions"
+    | let e: req.InvalidURL => e
+    end
+
+  fun single(package_url: (String | req.InvalidURL), version_id: I64)
+    : (String | req.InvalidURL)
+  =>
+    match \exhaustive\ apply(package_url)
+    | let url: String => url + "/" + version_id.string()
     | let e: req.InvalidURL => e
     end
