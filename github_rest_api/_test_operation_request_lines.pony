@@ -29,6 +29,115 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    test(_TestOperationRequestLine[WorkflowJob](
+      "operation-request-line/get-workflow-job",
+      "48834",
+      "GET /repos/a%2Fb/r%20x/actions/jobs/160449565654 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowJobOrError]
+      =>
+        GetWorkflowJob._apply_at(base_url, "a/b", "r x", 160449565654, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[WorkflowJob](
+      "operation-request-line/get-workflow-job-oo",
+      "48835",
+      "GET /mock/actions/jobs/160449565656 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowJobOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_workflow_job(160449565656)
+        else
+          Promise[WorkflowJobOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowJob]](
+      "operation-request-line/get-workflow-run-jobs",
+      "48836",
+      "GET /repos/a%2Fb/r%20x/actions/runs/51896431005/jobs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        GetWorkflowRunJobs._apply_at(base_url, "a/b", "r x", 51896431005, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowJob]](
+      "operation-request-line/get-workflow-run-jobs/latest",
+      "48837",
+      "GET /repos/a%2Fb/r%20x/actions/runs/51896431005/jobs" +
+        "?filter=latest HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        GetWorkflowRunJobs._apply_at(
+          base_url, "a/b", "r x", 51896431005, creds
+          where filter = LatestWorkflowJobs)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowJob]](
+      "operation-request-line/get-workflow-run-jobs/size",
+      "48838",
+      "GET /repos/a%2Fb/r%20x/actions/runs/51896431005/jobs" +
+        "?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetWorkflowRunJobs._apply_at(
+            base_url, "a/b", "r x", 51896431005, creds, size)
+        else
+          Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowJob]](
+      "operation-request-line/get-workflow-run-jobs-oo",
+      "48839",
+      "GET /custom/jobs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        try
+          let obj = _WorkflowRunTests.data("run")
+            .update("jobs_url", base_url + "/custom/jobs")
+          let runs = JSONObject.update("workflow_runs", JSONArray.push(obj))
+          let convert =
+            _ActionsPage[WorkflowRun]("workflow_runs", WorkflowRunJSONConverter)
+          let page = convert(JSONNav(runs), "", creds)?
+          page.results(0)?.get_jobs()
+        else
+          Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowJob]](
+      "operation-request-line/get-workflow-run-jobs-oo/all",
+      "48844",
+      "GET /custom/jobs?per_page=9&filter=all HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let run = _WorkflowJobTests.run(base_url + "/custom/jobs", creds)?
+          run.get_jobs(size, AllWorkflowJobs)
+        else
+          Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowJob]](
+      "operation-request-line/get-workflow-run-jobs/all",
+      "48845",
+      "GET /repos/a%2Fb/r%20x/actions/runs/51896431005/jobs" +
+        "?filter=all HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        GetWorkflowRunJobs._apply_at(
+          base_url, "a/b", "r x", 51896431005, creds
+          where filter = AllWorkflowJobs)
+      } val where authenticated = true))
     test(_TestOperationRequestLine[WorkflowRun](
       "operation-request-line/get-workflow-run",
       "48820",

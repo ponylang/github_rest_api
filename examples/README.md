@@ -105,10 +105,16 @@ The OO examples use one token for both requests. Use the exact spelling and case
 | `get-repository-workflow-runs-oo` | OO | List recent workflow runs with `Repository.get_workflow_runs` |
 | `get-workflow-run` | Functional | Fetch a workflow run by ID with `GetWorkflowRun` |
 | `get-workflow-run-oo` | OO | Fetch a workflow run by ID with `Repository.get_workflow_run` |
+| `get-workflow-run-jobs` | Functional | List jobs with `GetWorkflowRunJobs` |
+| `get-workflow-run-jobs-oo` | OO | List jobs with `WorkflowRun.get_jobs` |
+| `get-workflow-job` | Functional | Show a job and its steps with `GetWorkflowJob` |
+| `get-workflow-job-oo` | OO | Show a job and its steps with `Repository.get_workflow_job` |
 | `dispatch-workflow` | Functional | Start a workflow with `DispatchWorkflow` |
 | `dispatch-workflow-oo` | OO | Start a workflow with `Repository.dispatch_workflow` |
 
-The four read examples use `ponylang/github_rest_api` without a token. Run `get-repository-workflow-runs` or `get-repository-workflow-runs-oo` to see recent run IDs. Pass one of these IDs to `get-workflow-run` or `get-workflow-run-oo`.
+The read examples use `ponylang/github_rest_api` without a token. Run `get-repository-workflow-runs` or `get-repository-workflow-runs-oo` to see recent run IDs. Pass one of these IDs to `get-workflow-run` or `get-workflow-run-oo`.
+
+Pass a run ID to `get-workflow-run-jobs` or `get-workflow-run-jobs-oo`. Each example lists the first page of jobs. Pass a job ID from that page to `get-workflow-job` or `get-workflow-job-oo` to see the step results.
 
 Both dispatch examples start a real workflow. Run only one of the two examples to avoid starting the workflow twice. Set `GITHUB_TOKEN` to a fine-grained personal access token with Actions write access or a classic token with the `repo` scope. Pass the owner, repository name, workflow file name or decimal ID, and branch or tag name. Choose a workflow that accepts `workflow_dispatch` without required inputs. Each example prints the run ID and a link to the run.
 

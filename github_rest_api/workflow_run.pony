@@ -19,6 +19,7 @@ class val WorkflowRun
   These fields then hold `None`.
 
   The model omits nested objects such as commits and pull requests.
+  Use a trusted `jobs_url`. `get_jobs` sends your token to that host.
   Use `html_url` to view the run in a browser.
   """
   let _creds: req.Credentials
@@ -63,8 +64,8 @@ class val WorkflowRun
     run_attempt': (I64 | None))
   =>
     """
-    Supply the credentials for this run and trusted API URLs. Use
-    `None` for a result that GitHub has yet to report.
+    Supply trusted URLs. `get_jobs` sends your token, if any, to the
+    host in `jobs_url`. Use `None` for a result GitHub has yet to report.
     """
     _creds = creds
     id = id'
@@ -86,9 +87,25 @@ class val WorkflowRun
     run_started_at = run_started_at'
     run_attempt = run_attempt'
 
+  fun get_jobs(
+    per_page: (PerPage | None) = None,
+    filter: (WorkflowJobFilter | None) = None)
+    : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+  =>
+    """
+    Lists jobs for this run. GitHub applies the `latest` filter by
+    default. After a rerun, the jobs can come from a later attempt
+    than the stored `run_attempt`.
+    See `GetWorkflowRunJobs` for filters. Use a trusted `jobs_url`.
+    This method sends your token, if any, to that host. A query or
+    fragment causes `InvalidURL`.
+    """
+    GetWorkflowRunJobs._get(jobs_url, _creds, per_page, filter)
+
 primitive WorkflowRunJSONConverter is req.JSONConverter[WorkflowRun]
   """
   Converts a workflow run. Use trusted JSON when supplying a token.
+  `get_jobs` sends that token to the host in `jobs_url`.
   """
   fun apply(json: JSONNav, creds: req.Credentials): WorkflowRun ? =>
     """
@@ -227,7 +244,6 @@ primitive GetRepositoryWorkflowRuns
     per_page: (PerPage | None))
     : Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
   =>
-    let p = Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
     match \exhaustive\ repository_url
     | let url: String =>
       let params = recover trn Array[(String, String)] end
@@ -237,23 +253,10 @@ primitive GetRepositoryWorkflowRuns
       match per_page
       | let n: PerPage => params.push(("per_page", n().string()))
       end
-      let r =
-        PaginatedResultReceiver[WorkflowRun]._with_page_converter(
-          p, _WorkflowRunsPage)
       let target: String =
         url + "/actions/runs" + req.QueryParams(consume params)
-      req.LinkedJSONRequester(creds, target, r)
-    | let e: req.InvalidURL => p(e)
+      _ActionsPage[WorkflowRun]("workflow_runs", WorkflowRunJSONConverter)
+        .fetch(target, creds)
+    | let e: req.InvalidURL =>
+      Promise[(PaginatedList[WorkflowRun] | req.RequestError)] .> apply(e)
     end
-    p
-
-primitive _WorkflowRunsPage is _PageJSONConverter[WorkflowRun]
-  fun apply(json: JSONNav, link_header: String, creds: req.Credentials)
-    : PaginatedList[WorkflowRun] ?
-  =>
-    let runs = recover trn Array[WorkflowRun] end
-    for item in json("workflow_runs").as_array()?.values() do
-      runs.push(WorkflowRunJSONConverter(JSONNav(item), creds)?)
-    end
-    (let prev, let next) = _ExtractPaginationLinks(link_header)
-    PaginatedList[WorkflowRun]._from_page(creds, this, consume runs, prev, next)
