@@ -3054,6 +3054,25 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[GitTag](
+      "operation-request-line/get-git-tag",
+      "49900",
+      "GET /repos/a%2Fb/x%20y/git/tags/heads%2Fa%3F%23%25 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[GitTagOrError] =>
+        GetGitTag._apply_at(base_url, "a/b", "x y", "heads/a?#%", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitTag](
+      "operation-request-line/get-git-tag-oo",
+      "49901",
+      "GET /mock/git/tags/tags%2Fv1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[GitTagOrError] =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_git_tag("tags/v1")
+        else
+          Promise[GitTagOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[GitReference](
       "operation-request-line/get-git-reference",
       "49300",

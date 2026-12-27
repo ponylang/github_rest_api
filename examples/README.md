@@ -357,6 +357,8 @@ The three list examples print the first page of checks for a commit in `ponylang
 | `get-repository-tags` | Functional | List tags in `ponylang/github_rest_api` with `GetRepositoryTags` |
 | `get-repository-tags-oo` | OO | List the same tags with `Repository.get_tags` |
 | `get-tag-commit-oo` | OO | Fetch the commit for the first listed tag with `Tag.get_commit` |
+| `get-git-tag` | Functional | Read the annotated tag `0.16.0` with `GetGitTag` |
+| `get-git-tag-oo` | OO | Read the annotated tag `0.16.0` with `Repository.get_git_tag` |
 | `get-git-reference` | Functional | Look up the target of `tags/0.16.0` with `GetGitReference` |
 | `get-git-reference-oo` | OO | Look up the target of `tags/0.16.0` with `Repository.get_git_reference` |
 | `get-matching-git-references` | Functional | List branch references with `GetMatchingGitReferences` |
@@ -368,7 +370,7 @@ The three list examples print the first page of checks for a commit in `ponylang
 | `delete-git-reference` | Functional | Delete a branch with `DeleteGitReference` |
 | `delete-git-reference-oo` | OO | Delete a branch with `Repository.delete_git_reference` |
 
-The `get-git-reference` and `get-matching-git-references` examples and their `-oo` versions read `ponylang/github_rest_api`. An annotated tag points to a tag object. Its SHA can differ from the commit SHA that `get-repository-tags` prints.
+The `get-git-tag`, `get-git-reference` and `get-matching-git-references` examples and their `-oo` versions read `ponylang/github_rest_api`. For an annotated tag, the Git reference points to a tag object. Pass that object’s SHA to `GetGitTag`. The `get-repository-tags` example prints the commit SHA.
 
 The six Git reference write examples change branches. Set `GITHUB_TOKEN` to a token with write access to Contents. Some changes also need write access to Workflows. Use a disposable branch in a test repository.
 

@@ -3,7 +3,7 @@ use req = "request"
 
 class val GitPerson
   """
-  A git author or committer identity with a name and email address.
+  A Git author, committer or tagger identity with a name and email address.
   """
   let name: String
   let email: String

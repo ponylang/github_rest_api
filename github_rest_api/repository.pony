@@ -30,6 +30,7 @@ class val Repository
   `create_commit_status` method sends the report to `statuses_url`.
   Git reference operations send reference names, any target SHA and any
   token to endpoints under `url`.
+  Annotated tag lookups send the tag SHA and any token under `url`.
   Content and README lookups send any supplied path, Git reference and
   token to endpoints under `url`.
   """
@@ -479,6 +480,16 @@ class val Repository
     """
     DeleteGitReference._send(
       _RepositoryURL.from_repository(url), git_ref, _creds)
+
+  fun get_git_tag(tag_sha: String): Promise[GitTagOrError] =>
+    """
+    Fetch an annotated tag object. Pass the `object_sha` from a
+    `GitReference` whose `object_type` is `"tag"`. See `GetGitTag`
+    for permissions and errors. Use a trusted `url`. The request sends
+    the SHA and any token to an endpoint under that URL. A query or
+    fragment in `url` causes `InvalidURL`.
+    """
+    GetGitTag._get(_RepositoryURL.from_repository(url), tag_sha, _creds)
 
   fun get_tags(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Tag] | req.RequestError)]
@@ -1638,7 +1649,8 @@ primitive RepositoryJSONConverter
   sends the event name, payload and any token to `url + "/dispatches"`.
   Calling `create_commit_status` sends the report and any token to the
   expanded `statuses_url`. Git reference writes send names, any target
-  SHA and any token to endpoints under `url`.
+  SHA and any token to endpoints under `url`. Annotated tag lookups
+  send the tag SHA and any token to an endpoint under `url`.
   """
   fun apply(
     json: JSONNav,
