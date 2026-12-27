@@ -3136,6 +3136,25 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val where authenticated = true))
     test(_TestOperationRequestLine[GitTag](
+      "operation-request-line/create-git-tag",
+      "50100",
+      "POST /repos/a%2Fb/r%20x/git/tags HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[GitTagOrError] =>
+        CreateGitTag._apply_at(base, "a/b", "r x", "v1", "msg", "id", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitTag](
+      "operation-request-line/create-git-tag-oo",
+      "50105",
+      "POST /mock/git/tags HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[GitTagOrError] =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.create_git_tag("v1", "msg", "id")
+        else
+          Promise[GitTagOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitTag](
       "operation-request-line/get-git-tag",
       "49900",
       "GET /repos/a%2Fb/x%20y/git/tags/heads%2Fa%3F%23%25 HTTP/1.1",

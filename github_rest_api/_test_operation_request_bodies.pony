@@ -450,6 +450,126 @@ primitive \nodoc\ _OperationRequestBodyTests
       =>
         UpdateGistComment._apply_at(base_url, "g", 5, "edited", creds)
       } val))
+    test(_TestOperationRequestBody[GitTag](
+      "operation-request-body/create-git-tag",
+      "50101",
+      """{"tag":"v\"1","message":"msg\nline","object":"id","type":"commit"}""",
+      {(base: String, creds: req.Credentials): Promise[GitTagOrError] =>
+        CreateGitTag._apply_at(
+          base, "a/b", "r x", "v\"1", "msg\nline", "id", creds)
+      } val))
+    test(_TestOperationRequestBody[GitTag](
+      "operation-request-body/create-git-tag/tree",
+      "50102",
+      """{"tag":"v\"1","message":"msg\nline","object":"id",""" +
+        """"type":"tree","tagger":{"name":"a\"b","email":"a@example.com"}}""",
+      {(base: String, creds: req.Credentials): Promise[GitTagOrError] =>
+        CreateGitTag._apply_at(
+          base,
+          "a/b",
+          "r x",
+          "v\"1",
+          "msg\nline",
+          "id",
+          creds,
+          TagTree,
+          GitTagger("a\"b", "a@example.com"))
+      } val))
+    test(_TestOperationRequestBody[GitTag](
+      "operation-request-body/create-git-tag/blob",
+      "50103",
+      """{"tag":"v\"1","message":"msg\nline","object":"id","type":"blob",""" +
+        """"tagger":{"name":"n","email":"e","date":"2026-01-01T00:00:00Z"}}""",
+      {(base: String, creds: req.Credentials): Promise[GitTagOrError] =>
+        CreateGitTag._apply_at(
+          base,
+          "a/b",
+          "r x",
+          "v\"1",
+          "msg\nline",
+          "id",
+          creds,
+          TagBlob,
+          GitTagger("n", "e", "2026-01-01T00:00:00Z"))
+      } val))
+    test(_TestOperationRequestBody[GitTag](
+      "operation-request-body/create-git-tag/empty",
+      "50104",
+      """{"tag":"","message":"","object":"",""" +
+        """"type":"commit","tagger":{"name":"","email":"","date":""}}""",
+      {(base: String, creds: req.Credentials): Promise[GitTagOrError] =>
+        CreateGitTag._apply_at(
+          base,
+          "a/b",
+          "r x",
+          "",
+          "",
+          "",
+          creds,
+          TagCommit,
+          GitTagger("", "", ""))
+      } val))
+    test(_TestOperationRequestBody[GitTag](
+      "operation-request-body/create-git-tag-oo",
+      "50106",
+      """{"tag":"v\"1","message":"msg\nline","object":"id","type":"commit"}""",
+      {(base: String, creds: req.Credentials): Promise[GitTagOrError] =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.create_git_tag("v\"1", "msg\nline", "id")
+        else
+          Promise[GitTagOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[GitTag](
+      "operation-request-body/create-git-tag-oo/tree",
+      "50107",
+      """{"tag":"v\"1","message":"msg\nline","object":"id",""" +
+        """"type":"tree","tagger":{"name":"a\"b","email":"a@example.com"}}""",
+      {(base: String, creds: req.Credentials): Promise[GitTagOrError] =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.create_git_tag(
+            "v\"1",
+            "msg\nline",
+            "id",
+            TagTree,
+            GitTagger("a\"b", "a@example.com"))
+        else
+          Promise[GitTagOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[GitTag](
+      "operation-request-body/create-git-tag-oo/blob",
+      "50108",
+      """{"tag":"v\"1","message":"msg\nline","object":"id","type":"blob",""" +
+        """"tagger":{"name":"n","email":"e","date":"2026-01-01T00:00:00Z"}}""",
+      {(base: String, creds: req.Credentials): Promise[GitTagOrError] =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.create_git_tag(
+            "v\"1",
+            "msg\nline",
+            "id",
+            TagBlob,
+            GitTagger("n", "e", "2026-01-01T00:00:00Z"))
+        else
+          Promise[GitTagOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[GitTag](
+      "operation-request-body/create-git-tag-oo/empty",
+      "50109",
+      """{"tag":"","message":"","object":"",""" +
+        """"type":"commit","tagger":{"name":"","email":"","date":""}}""",
+      {(base: String, creds: req.Credentials): Promise[GitTagOrError] =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.create_git_tag("", "", "", TagCommit, GitTagger("", "", ""))
+        else
+          Promise[GitTagOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
     test(_TestOperationRequestBody[GitReference](
       "operation-request-body/create-git-reference",
       "49401",

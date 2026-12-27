@@ -365,6 +365,8 @@ The three list examples print the first page of checks for a commit in `ponylang
 | `get-git-reference-oo` | OO | Look up the target of `tags/0.16.0` with `Repository.get_git_reference` |
 | `get-matching-git-references` | Functional | List branch references with `GetMatchingGitReferences` |
 | `get-matching-git-references-oo` | OO | List branch references with `Repository.get_matching_git_references` |
+| `create-git-tag` | Functional | Create a tag object for a commit with `CreateGitTag` |
+| `create-git-tag-oo` | OO | Create a tag object for a commit with `Repository.create_git_tag` |
 | `create-git-reference` | Functional | Create a branch with `CreateGitReference` |
 | `create-git-reference-oo` | OO | Create a branch with `Repository.create_git_reference` |
 | `update-git-reference` | Functional | Fast-forward a branch with `UpdateGitReference` |
@@ -373,6 +375,8 @@ The three list examples print the first page of checks for a commit in `ponylang
 | `delete-git-reference-oo` | OO | Delete a branch with `Repository.delete_git_reference` |
 
 The `get-git-tag`, `get-git-reference` and `get-matching-git-references` examples and their `-oo` versions read `ponylang/github_rest_api`. For an annotated tag, the Git reference points to a tag object. Pass that object’s SHA to `GetGitTag`. The `get-repository-tags` example prints the commit SHA.
+
+The `create-git-tag` and `create-git-tag-oo` examples write a real tag object to a test repository. Set `GITHUB_TOKEN` to a token with write access to Contents. Pass `OWNER REPO NAME SHA MESSAGE create`. Use a name such as `v1`, the full 40-digit hexadecimal commit SHA and a nonempty message. Use public sample text. The command line and tag object can expose the message. The last word confirms the write. Use the exact case of the owner and repository names. The OO example stops if the repository URL differs. Each example prints the new object SHA. Neither publishes a reference.
 
 The six Git reference write examples change branches. Set `GITHUB_TOKEN` to a token with write access to Contents. Some changes also need write access to Workflows. Use a disposable branch in a test repository.
 
