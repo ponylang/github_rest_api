@@ -117,6 +117,12 @@ The OO examples use one token for both requests. Use the exact spelling and case
 | `get-repository-workflow-runs-oo` | OO | List recent workflow runs with `Repository.get_workflow_runs` |
 | `get-workflow-run` | Functional | Fetch a workflow run by ID with `GetWorkflowRun` |
 | `get-workflow-run-oo` | OO | Fetch a workflow run by ID with `Repository.get_workflow_run` |
+| `rerun-workflow-run` | Functional | Rerun all jobs in a workflow run with `RerunWorkflowRun` |
+| `rerun-workflow-run-oo` | OO | Rerun all jobs in a workflow run with `WorkflowRun.rerun` |
+| `rerun-failed-workflow-jobs` | Functional | Rerun the failed jobs and their dependent jobs with `RerunFailedWorkflowJobs` |
+| `rerun-failed-workflow-jobs-oo` | OO | Rerun the failed jobs and their dependent jobs with `WorkflowRun.rerun_failed_jobs` |
+| `cancel-workflow-run` | Functional | Request cancellation of a workflow run with `CancelWorkflowRun` |
+| `cancel-workflow-run-oo` | OO | Request cancellation of a workflow run with `WorkflowRun.cancel` |
 | `get-workflow-run-jobs` | Functional | List jobs with `GetWorkflowRunJobs` |
 | `get-workflow-run-jobs-oo` | OO | List jobs with `WorkflowRun.get_jobs` |
 | `get-workflow-job` | Functional | Show a job and its steps with `GetWorkflowJob` |
@@ -131,6 +137,14 @@ Run `get-repository-workflow-runs` or `get-repository-workflow-runs-oo` to see r
 Pass a run ID to `get-workflow-run-jobs` or `get-workflow-run-jobs-oo`. Each example lists the first page of jobs. Pass a job ID from that page to `get-workflow-job` or `get-workflow-job-oo` to see the step results.
 
 Both dispatch examples start a real workflow. Run only one of the two examples to avoid starting the workflow twice. Set `GITHUB_TOKEN` to a fine-grained personal access token with Actions write access or a classic token with the `repo` scope. Pass the owner, repository name, workflow file name or decimal ID, and branch or tag name. Choose a workflow that accepts `workflow_dispatch` without required inputs. Each example prints the run ID and a link to the run.
+
+The rerun and cancellation examples change real runs. Set `GITHUB_TOKEN` to a token with write access to Actions. Use a test repository and a workflow you can safely rerun or cancel. Reruns can repeat side effects. Supply the last argument to confirm the operation.
+
+- `rerun-workflow-run OWNER REPO RUN_ID rerun` reruns all jobs.
+- `rerun-failed-workflow-jobs OWNER REPO RUN_ID rerun-failed-jobs` reruns failed jobs and their dependent jobs.
+- `cancel-workflow-run OWNER REPO RUN_ID cancel` requests cancellation.
+
+The `-oo` versions take the same arguments. Use the exact case of the owner and repository names. The `-oo` examples stop if the lookup returns a different run URL or ID. All six examples print GitHub's confirmation or a request error. After a timeout or a lost connection, GitHub may have accepted the request. Check the run before you retry.
 
 ## Workflow artifacts
 

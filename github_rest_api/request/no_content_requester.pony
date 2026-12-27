@@ -29,9 +29,10 @@ primitive Deleted
 actor NoContentRequester is
   (http_client.HTTPClientConnectionActor & _DeadlineTarget)
   """
-  Issues an HTTP request that expects a 204 No Content response. Supports
-  DELETE, PUT and POST. Supply a trusted URL. The destination receives
-  any token and request body.
+  Check the response status without interpreting the success body.
+  `delete`, `put` and `post` expect 204. `post_created` expects 201.
+  `post_accepted` expects 202. Supply a trusted URL. The destination
+  receives any token and request body.
 
   For 307 and 308 responses with a `Location` header, the requester
   resolves the target against the request URL. It resends the method
@@ -48,6 +49,7 @@ actor NoContentRequester is
   let _creds: Credentials
   let _receiver: DeleteResultReceiver
   let _method: http_client.Method
+  let _expected_status: U16
   let _body: (String | None)
   let _remaining_redirects: USize
   var _request_path: String = ""
@@ -67,6 +69,7 @@ actor NoContentRequester is
     """
     _creds = creds
     _receiver = receiver
+    _expected_status = 204
     _method = http_client.DELETE
     _body = None
     _remaining_redirects = _MaxRedirects()
@@ -83,6 +86,7 @@ actor NoContentRequester is
     """
     _creds = creds
     _receiver = receiver
+    _expected_status = 204
     _method = http_client.PUT
     _body = None
     _remaining_redirects = _MaxRedirects()
@@ -102,8 +106,47 @@ actor NoContentRequester is
     """
     _creds = creds
     _receiver = receiver
+    _expected_status = 204
     _method = http_client.POST
     _body = body
+    _remaining_redirects = _MaxRedirects()
+    _deadline = _RequestDeadline.from_now()
+    _connect(url)
+
+  new post_created(
+    creds: Credentials,
+    url: String,
+    body: String,
+    receiver: DeleteResultReceiver)
+  =>
+    """
+    Pass serialized JSON as `body`. The requester sends it unchanged
+    with POST and expects 201 Created. Supply a trusted URL.
+    The destination receives the body and any token.
+    """
+    _creds = creds
+    _receiver = receiver
+    _expected_status = 201
+    _method = http_client.POST
+    _body = body
+    _remaining_redirects = _MaxRedirects()
+    _deadline = _RequestDeadline.from_now()
+    _connect(url)
+
+  new post_accepted(
+    creds: Credentials,
+    url: String,
+    receiver: DeleteResultReceiver)
+  =>
+    """
+    Send a POST without a request body and expect 202 Accepted.
+    Supply a trusted URL. The destination receives any token.
+    """
+    _creds = creds
+    _receiver = receiver
+    _expected_status = 202
+    _method = http_client.POST
+    _body = None
     _remaining_redirects = _MaxRedirects()
     _deadline = _RequestDeadline.from_now()
     _connect(url)
@@ -112,6 +155,7 @@ actor NoContentRequester is
     creds: Credentials,
     url: String,
     method: http_client.Method,
+    expected_status: U16,
     body: (String | None),
     receiver: DeleteResultReceiver,
     remaining_redirects: USize,
@@ -120,6 +164,7 @@ actor NoContentRequester is
     _creds = creds
     _receiver = receiver
     _method = method
+    _expected_status = expected_status
     _body = body
     _remaining_redirects = remaining_redirects
     _deadline = deadline
@@ -218,6 +263,7 @@ actor NoContentRequester is
             _creds,
             next.url,
             _method,
+            _expected_status,
             _body,
             _receiver,
             next.remaining,
@@ -233,17 +279,16 @@ actor NoContentRequester is
 
   fun ref on_body_chunk(data: Array[U8] val) =>
     if _done then return end
-    _collector.add_chunk(data)
+    if _status != _expected_status then _collector.add_chunk(data) end
 
   fun ref on_response_complete() =>
     """
-    Reports success to the receiver for a 204 response, and a failure
-    otherwise.
+    Report success only for the status that the constructor specifies.
     """
     if _done then return end
     _finish()
     _http.close()
-    if _status == 204 then
+    if _status == _expected_status then
       _receiver.success()
     else
       try
