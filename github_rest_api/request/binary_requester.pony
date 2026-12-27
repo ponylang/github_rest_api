@@ -160,8 +160,8 @@ actor BinaryRequester is
     let request =
       http_client.HTTPRequest(
         http_client.GET, _path, consume headers, None)
-    match \exhaustive\ _http.send_request(request)
-    | http_client.SendRequestOK => _sent = true
+    match \exhaustive\ _SendFailure(_http.send_request(request))
+    | None => _sent = true
     | let _: (http_client.ConnectionClosed | http_client.ResponsePending) =>
       _finish(RequestNotSent)
     end

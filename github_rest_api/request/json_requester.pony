@@ -262,11 +262,10 @@ actor JSONRequester is
         | let data: Array[U8] val => data
         | None => None
         end)
-    match \exhaustive\ _http.send_request(request)
-    | http_client.SendRequestOK =>
-      // After a write error, on_closed can run inside send_request and still
-      // be followed by SendRequestOK. It then reads _sent as false and reports
-      // RequestNotSent; _done makes this assignment harmless.
+    match \exhaustive\ _SendFailure(_http.send_request(request))
+    | None =>
+      // If on_closed ran inside send_request, _done already prevents a
+      // second result.
       _sent = true
     | http_client.ConnectionClosed =>
       if not _done then

@@ -719,8 +719,8 @@ class \nodoc\ iso _TestRequestDeadlineAlreadyPassed is UnitTest
 class \nodoc\ iso _TestClosedFailure is UnitTest
   """
   A closed connection gives `RequestTimedOut` once the deadline has passed,
-  and otherwise `ConnectionClosedEarly` or `RequestNotSent` by whether the
-  request was sent.
+  and otherwise `ConnectionClosedEarly` or `RequestNotSent` according to
+  whether the client accepted the request.
   """
   fun name(): String => "request/request-deadline/closed-failure"
 

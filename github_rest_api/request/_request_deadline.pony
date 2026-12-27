@@ -36,8 +36,8 @@ primitive _ClosedFailure
   Once the deadline has passed it is `RequestTimedOut`, because the idle
   timeout can close the connection just after the deadline passed and before
   the deadline's timer message arrives. Otherwise it is
-  `ConnectionClosedEarly` when the request was sent and `RequestNotSent`
-  when it was not.
+  `ConnectionClosedEarly` if the client accepted the request, or
+  `RequestNotSent` if it did not.
   """
   fun apply(deadline: U64, now: U64, sent: Bool)
     : (RequestTimedOut | ConnectionClosedEarly | RequestNotSent)
