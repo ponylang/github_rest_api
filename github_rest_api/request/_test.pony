@@ -76,6 +76,7 @@ actor \nodoc\ Main is TestList
     test(_TestRequestDeadlineDuringHandshake)
     test(_TestRequestDeadlineAlreadyPassed)
     test(_TestClosedFailure)
+    test(_TestSendFailure)
     test(_TestRequestErrorSharedAccessors)
     test(_TestStatusFailureRateLimits)
     test(_TestStatusFailureOtherStatuses)
