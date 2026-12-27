@@ -3211,6 +3211,24 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[GitTagOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[GitBlob](
+      "operation-request-line/get-git-blob",
+      "50300",
+      "GET /repos/a%2Fb/x%20y/git/blobs/heads%2Fa%3F%23%25 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[GitBlobOrError] =>
+        GetGitBlob._apply_at(base_url, "a/b", "x y", "heads/a?#%", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitBlob](
+      "operation-request-line/get-git-blob-oo",
+      "50301",
+      "GET /mock/git/blobs/tags%2Fv1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[GitBlobOrError] =>
+        try
+          _WorkflowDispatchTests.repo(base_url, creds)?.get_git_blob("tags/v1")
+        else
+          Promise[GitBlobOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[GitReference](
       "operation-request-line/get-git-reference",
       "49300",
