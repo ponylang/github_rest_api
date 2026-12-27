@@ -46,6 +46,7 @@ All notable changes to this project will be documented in this file. This projec
 - Read the merge timestamp on a pull request ([PR #299](https://github.com/ponylang/github_rest_api/pull/299))
 - Download release assets to a file ([PR #301](https://github.com/ponylang/github_rest_api/pull/301))
 - Inspect GitHub Actions artifacts ([PR #302](https://github.com/ponylang/github_rest_api/pull/302))
+- Find GitHub Actions workflows and their runs ([PR #305](https://github.com/ponylang/github_rest_api/pull/305))
 
 ### Changed
 
