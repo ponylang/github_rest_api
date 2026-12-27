@@ -174,6 +174,7 @@ actor \nodoc\ Main is TestList
     _WorkflowDispatchTests.tests(test)
     _WorkflowRunTests.tests(test)
     _WorkflowJobTests.tests(test)
+    _WorkflowArtifactTests.tests(test)
     _CheckRunTests.tests(test)
     _CommitStatusTests.tests(test)
     _CreateStatusTests.tests(test)

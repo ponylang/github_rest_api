@@ -12,8 +12,8 @@ class val Repository
   tags, commits, forks, assignees, issues, labels, milestones, pull requests,
   conversation comments, pull request review comments, releases and release
   assets. You can also compare two refs and start workflows. List workflow
-  runs or fetch a workflow run, job or check run by ID. Send events with
-  `create_dispatch`.
+  runs and artifacts or fetch a workflow run, job, artifact or check run
+  by ID. Send events with `create_dispatch`.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -824,6 +824,31 @@ class val Repository
     fragment in `url` causes `InvalidURL`.
     """
     GetCheckRun._get(_RepositoryURL.from_repository(url), check_run_id, _creds)
+
+  fun get_workflow_artifact(artifact_id: I64)
+    : Promise[WorkflowArtifactOrError]
+  =>
+    """
+    Fetches metadata for one artifact by ID. Use a trusted repository
+    `url`. This method sends your token, if any, to that host. A query
+    or fragment in `url` causes `InvalidURL`.
+    """
+    GetWorkflowArtifact._get(
+      _RepositoryURL.from_repository(url), artifact_id, _creds)
+
+  fun get_workflow_artifacts(
+    per_page: (PerPage | None) = None,
+    artifact_name: String = "")
+    : Promise[(PaginatedList[WorkflowArtifact] | req.RequestError)]
+  =>
+    """
+    Lists artifact metadata across workflow runs. Use `artifact_name`
+    to filter by name. Use a trusted repository `url`. This method
+    sends your token, if any, to that host. A query or fragment in
+    `url` causes `InvalidURL`.
+    """
+    GetRepositoryWorkflowArtifacts._get(
+      _RepositoryURL.from_repository(url), _creds, per_page, artifact_name)
 
   fun get_workflow_job(job_id: I64): Promise[WorkflowJobOrError] =>
     """

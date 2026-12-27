@@ -118,6 +118,21 @@ Pass a run ID to `get-workflow-run-jobs` or `get-workflow-run-jobs-oo`. Each exa
 
 Both dispatch examples start a real workflow. Run only one of the two examples to avoid starting the workflow twice. Set `GITHUB_TOKEN` to a fine-grained personal access token with Actions write access or a classic token with the `repo` scope. Pass the owner, repository name, workflow file name or decimal ID, and branch or tag name. Choose a workflow that accepts `workflow_dispatch` without required inputs. Each example prints the run ID and a link to the run.
 
+## Workflow artifacts
+
+| Example | Style | Description |
+|---------|-------|-------------|
+| `get-workflow-artifact` | Functional | Fetch metadata for one artifact with `GetWorkflowArtifact` |
+| `get-workflow-artifact-oo` | OO | Fetch metadata for one artifact with `Repository.get_workflow_artifact` |
+| `get-repository-workflow-artifacts` | Functional | List repository artifacts with `GetRepositoryWorkflowArtifacts` |
+| `get-repository-workflow-artifacts-oo` | OO | List repository artifacts with `Repository.get_workflow_artifacts` |
+| `get-workflow-run-artifacts` | Functional | List artifacts for one run with `GetWorkflowRunArtifacts` |
+| `get-workflow-run-artifacts-oo` | OO | List artifacts for one run with `WorkflowRun.get_artifacts` |
+
+These examples read the first page of a list or one artifact from `ponylang/ponyc` without a token. Run `get-repository-workflow-artifacts` first. Each line shows the artifact ID, run ID, size in bytes, expiration time and name. A dash means the run ID is unavailable.
+
+Pass a run ID to `get-workflow-run-artifacts` or its OO version. Pass an artifact ID to `get-workflow-artifact` or its OO version. Use recent IDs because artifacts expire. The examples fetch metadata only.
+
 ## Repository dispatch
 
 | Example | Style | Description |

@@ -101,7 +101,8 @@ primitive SortDescending
 
 type SortDirection is (SortAscending | SortDescending)
   """
-  Sets the sort direction for issues, pull requests, comments, or milestones.
+  Sets the sort direction for issues, pull requests, comments, milestones
+  or workflow run artifacts.
   """
 
 class val Issue
