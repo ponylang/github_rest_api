@@ -2805,6 +2805,62 @@ primitive \nodoc\ _OperationRequestLineTests
           creds, "main", "abc123", base_url + "/mock/commits/abc123", true)
           .get_commit()
       } val where authenticated = true))
+    test(_TestOperationRequestLine[GitReference](
+      "operation-request-line/get-git-reference",
+      "49300",
+      "GET /repos/a%2Fb/x%20y/git/ref/heads%2Fa%3F%23%25 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        GetGitReference._apply_at(base_url, "a/b", "x y", "heads/a?#%", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitReference](
+      "operation-request-line/get-git-reference-oo",
+      "49301",
+      "GET /mock/git/ref/tags%2Fv1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_git_reference("tags/v1")
+        else
+          Promise[GitReferenceOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[GitReference] val](
+      "operation-request-line/get-matching-git-references",
+      "49302",
+      "GET /repos/a%2Fb/x%20y/git/matching-refs/heads%2Fa%3F%23%25 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferencesOrError]
+      =>
+        GetMatchingGitReferences._apply_at(
+          base_url, "a/b", "x y", "heads/a?#%", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[GitReference] val](
+      "operation-request-line/get-matching-git-references-oo",
+      "49303",
+      "GET /mock/git/matching-refs/tags%2F HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferencesOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_matching_git_references("tags/")
+        else
+          Promise[GitReferencesOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[GitReference] val](
+      "operation-request-line/get-matching-git-references/all",
+      "49304",
+      "GET /repos/a%2Fb/x%20y/git/matching-refs/ HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferencesOrError]
+      =>
+        GetMatchingGitReferences._apply_at(base_url, "a/b", "x y", "", creds)
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[Tag]](
       "operation-request-line/get-repository-tags",
       "48458",
