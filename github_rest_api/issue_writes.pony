@@ -23,7 +23,8 @@ primitive CreateIssue
     Creates an issue with the given title. `None` omits an optional field.
     Use label names, assignee logins, an issue type name, and a milestone
     number. GitHub can silently ignore these fields without push access.
-    The returned `Issue` exposes labels but omits assignees, type, and
+    Check `labels` and `assignees` on the returned `Issue`. If `assignees`
+    is `None`, the assignments are unknown. The result omits the type and
     milestone.
     """
     _apply_at(
@@ -128,7 +129,8 @@ primitive UpdateIssue
 
     Use label names, assignee logins, an issue type name, and a milestone
     number. GitHub can silently ignore these fields without push access.
-    The returned `Issue` exposes labels but omits assignees, type, and
+    Check `labels` and `assignees` on the returned `Issue`. If `assignees`
+    is `None`, the assignments are unknown. The result omits the type and
     milestone. You can set the type and milestone but cannot clear them.
     """
     _apply_at(

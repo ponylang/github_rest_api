@@ -158,6 +158,10 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `create-issue-oo` | OO | Create an issue with `Repository.create_issue` |
 | `update-issue` | Functional | Change an issue title with `UpdateIssue` |
 | `update-issue-oo` | OO | Change an issue title with `Issue.update` |
+| `add-issue-assignees` | Functional | Assign a user to an issue or pull request with `AddIssueAssignees` |
+| `add-issue-assignees-oo` | OO | Assign a user to an issue or pull request with `Issue.add_assignees` |
+| `remove-issue-assignees` | Functional | Remove an assignee from an issue or pull request with `RemoveIssueAssignees` |
+| `remove-issue-assignees-oo` | OO | Remove an assignee from an issue or pull request with `Issue.remove_assignees` |
 | `get-issue` | Functional | Fetch an issue by number |
 | `get-issue-oo` | OO | Same as `get-issue`, chaining through `Repository.get_issue()` |
 | `get-issues` | Functional | List issues in a repository with sort, direction, and filter options |
@@ -176,7 +180,9 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `delete-issue-comment` | Functional | Permanently delete a comment with `DeleteIssueComment` |
 | `delete-issue-comment-oo` | OO | Permanently delete a comment with `IssueComment.delete` |
 
-Both pairs of issue write examples change real GitHub data. Set `GITHUB_TOKEN` to a personal access token with write access. For `create-issue` and `create-issue-oo`, pass the owner, repository name, title, and body as positional arguments. For `update-issue` and `update-issue-oo`, pass the owner, repository name, issue number, and replacement title. A pull request number changes that pull request’s title.
+The issue creation and update examples change real GitHub data. Set `GITHUB_TOKEN` to a personal access token with write access. For `create-issue` and `create-issue-oo`, pass the owner, repository name, title, and body as positional arguments. For `update-issue` and `update-issue-oo`, pass the owner, repository name, issue number, and replacement title. A pull request number changes that pull request’s title.
+
+The assignee examples change real assignments. Use a repository where you have push access. Set `GITHUB_TOKEN` to a personal access token with write access to Issues or Pull requests. Pass the owner, repository name, issue or pull request number, and one login. Check the returned list. GitHub can ignore a change.
 
 The comment update and delete examples change real comments. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, and comment ID as positional arguments. For updates, pass the replacement text as the fourth argument. Use the comment ID from the end of the comment’s API URL. In the links that the list examples print, the comment ID follows `#issuecomment-`.
 

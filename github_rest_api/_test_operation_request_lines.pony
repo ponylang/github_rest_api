@@ -3591,6 +3591,46 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[PullRequestOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/add-issue-assignees",
+      "49200",
+      "POST /repos/a%2Fb/x%20y/issues/5000000000/assignees HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        AddIssueAssignees._apply_at(
+          base_url, "a/b", "x y", 5000000000, ["amy"], creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/add-issue-assignees-oo",
+      "49201",
+      "POST /custom/issues/42/assignees HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        try
+          _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+            .add_assignees(["amy"])
+        else
+          Promise[IssueOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/remove-issue-assignees",
+      "49202",
+      "DELETE /repos/a%2Fb/x%20y/issues/5000000000/assignees HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        RemoveIssueAssignees._apply_at(
+          base_url, "a/b", "x y", 5000000000, ["amy"], creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/remove-issue-assignees-oo",
+      "49203",
+      "DELETE /custom/issues/42/assignees HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        try
+          _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+            .remove_assignees(["amy"])
+        else
+          Promise[IssueOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[Array[Label] val](
       "operation-request-line/add-issue-labels",
       "48710",

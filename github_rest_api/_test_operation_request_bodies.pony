@@ -1308,6 +1308,38 @@ primitive \nodoc\ _OperationRequestBodyTests
           creds,
           ["docs"])
       } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/add-issue-assignees",
+      "49211",
+      """{"assignees":["a\"b","x\ny"]}""",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        AddIssueAssignees._apply_at(
+          base_url, "a/b", "x y", 7, ["a\"b"; "x\ny"], creds)
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/add-issue-assignees/empty",
+      "49212",
+      """{"assignees":[]}""",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        AddIssueAssignees._apply_at(
+          base_url, "a/b", "x y", 7, [], creds)
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/remove-issue-assignees",
+      "49213",
+      """{"assignees":["a\"b","x\ny"]}""",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        RemoveIssueAssignees._apply_at(
+          base_url, "a/b", "x y", 7, ["a\"b"; "x\ny"], creds)
+      } val))
+    test(_TestOperationRequestBody[Issue](
+      "operation-request-body/remove-issue-assignees/empty",
+      "49214",
+      """{"assignees":[]}""",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        RemoveIssueAssignees._apply_at(
+          base_url, "a/b", "x y", 7, [], creds)
+      } val))
     test(_TestOperationRequestBody[Array[Label] val](
       "operation-request-body/add-issue-labels",
       "48716",
