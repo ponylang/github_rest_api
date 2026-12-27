@@ -740,3 +740,13 @@ pr.update_branch(reviewed_sha)
 
 Pass the head SHA you reviewed to reject a changed head. If you omit it, GitHub uses the current head. A `PullRequestBranchUpdate` means GitHub accepted the request. Check the branch to see whether the update finished.
 
+## Lock and unlock issue conversations
+
+Use `LockIssue` or `Issue.lock` to lock an issue or pull request conversation. You can supply a reason or omit it.
+
+```pony
+issue.lock(LockResolved)
+```
+
+Use `UnlockIssue` or `Issue.unlock` to allow comments again. Both operations return a promise that resolves to `Deleted` on success. The issue stays in place.
+
