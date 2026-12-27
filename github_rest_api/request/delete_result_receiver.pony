@@ -1,8 +1,8 @@
 interface tag DeleteResultReceiver
   """
-  Receives the result of an HTTP request that expects no response body (204 No
-  Content). Examples include deleting a label, starring a gist and sending
-  a repository dispatch event.
+  Receive the result of a request that needs only a success status.
+  Examples include deleting a label, starring a gist, sending a repository
+  dispatch event and requesting a workflow rerun.
   The requester calls exactly one of `success` and `failure`, one time.
   """
   be success()

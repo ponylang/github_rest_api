@@ -10,6 +10,101 @@ primitive \nodoc\ _OperationRequestBodyTests
   covering each optional argument both set and left out.
   """
   fun tests(test: PonyTest) =>
+    test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
+      "operation-request-body/rerun-workflow-run",
+      "49606",
+      """{"enable_debug_logging":false}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        RerunWorkflowRun._apply_at(base_url, "a/b", "r x", 52053764139, creds)
+      } val))
+    test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
+      "operation-request-body/rerun-workflow-run/debug",
+      "49607",
+      """{"enable_debug_logging":true}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        RerunWorkflowRun._apply_at(
+          base_url, "a/b", "r x", 52053764139, creds, true)
+      } val))
+    test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
+      "operation-request-body/rerun-workflow-run-oo",
+      "49608",
+      """{"enable_debug_logging":false}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        try
+          let run = _WorkflowArtifactTests.run(base_url + "/mock", creds)?
+          run.rerun()
+        else
+          Promise[WorkflowRunRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
+      "operation-request-body/rerun-workflow-run-oo/debug",
+      "49609",
+      """{"enable_debug_logging":true}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        try
+          let run = _WorkflowArtifactTests.run(base_url + "/mock", creds)?
+          run.rerun(true)
+        else
+          Promise[WorkflowRunRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
+      "operation-request-body/rerun-failed-workflow-jobs",
+      "49610",
+      """{"enable_debug_logging":false}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        RerunFailedWorkflowJobs._apply_at(
+          base_url, "a/b", "r x", 52053764139, creds)
+      } val))
+    test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
+      "operation-request-body/rerun-failed-workflow-jobs/debug",
+      "49611",
+      """{"enable_debug_logging":true}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        RerunFailedWorkflowJobs._apply_at(
+          base_url, "a/b", "r x", 52053764139, creds, true)
+      } val))
+    test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
+      "operation-request-body/rerun-failed-workflow-jobs-oo",
+      "49612",
+      """{"enable_debug_logging":false}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        try
+          let run = _WorkflowArtifactTests.run(base_url + "/mock", creds)?
+          run.rerun_failed_jobs()
+        else
+          Promise[WorkflowRunRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
+      "operation-request-body/rerun-failed-workflow-jobs-oo/debug",
+      "49613",
+      """{"enable_debug_logging":true}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        try
+          let run = _WorkflowArtifactTests.run(base_url + "/mock", creds)?
+          run.rerun_failed_jobs(true)
+        else
+          Promise[WorkflowRunRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
     test(_TestOperationRequestBody[CommitStatus](
       "operation-request-body/create-commit-status",
       "48932",

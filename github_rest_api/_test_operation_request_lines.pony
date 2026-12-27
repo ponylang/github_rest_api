@@ -39,6 +39,77 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    test(_TestOperationRequestLine[WorkflowRunRequestAccepted](
+      "operation-request-line/rerun-workflow-run",
+      "49600",
+      "POST /repos/a%2Fb/r%20x/actions/runs/52053764139/rerun HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        RerunWorkflowRun._apply_at(base_url, "a/b", "r x", 52053764139, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[WorkflowRunRequestAccepted](
+      "operation-request-line/rerun-workflow-run-oo",
+      "49601",
+      "POST /mock/rerun HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        try
+          let run = _WorkflowArtifactTests.run(base_url + "/mock", creds)?
+          run.rerun()
+        else
+          Promise[WorkflowRunRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[WorkflowRunRequestAccepted](
+      "operation-request-line/rerun-failed-workflow-jobs",
+      "49602",
+      "POST /repos/a%2Fb/r%20x/actions/runs/52053764139/" +
+        "rerun-failed-jobs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        RerunFailedWorkflowJobs._apply_at(
+          base_url, "a/b", "r x", 52053764139, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[WorkflowRunRequestAccepted](
+      "operation-request-line/rerun-failed-workflow-jobs-oo",
+      "49603",
+      "POST /mock/rerun-failed-jobs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        try
+          let run = _WorkflowArtifactTests.run(base_url + "/mock", creds)?
+          run.rerun_failed_jobs()
+        else
+          Promise[WorkflowRunRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[WorkflowRunRequestAccepted](
+      "operation-request-line/cancel-workflow-run",
+      "49604",
+      "POST /repos/a%2Fb/r%20x/actions/runs/52053764139/cancel HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        CancelWorkflowRun._apply_at(base_url, "a/b", "r x", 52053764139, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[WorkflowRunRequestAccepted](
+      "operation-request-line/cancel-workflow-run-oo",
+      "49605",
+      "POST /mock/cancel HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        try
+          let run = _WorkflowArtifactTests.run(base_url + "/mock", creds)?
+          run.cancel()
+        else
+          Promise[WorkflowRunRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[WorkflowArtifact](
       "operation-request-line/get-workflow-artifact",
       "48950",

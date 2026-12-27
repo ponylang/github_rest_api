@@ -12,8 +12,9 @@ valid string and a `ValidationFailure` otherwise. The request actors are:
   returns the byte count, a `RequestError` or `DownloadWriteFailed`.
 - `LinkedJSONRequester`: sends a GET request for a paginated JSON response
   and returns the HTTP `Link` header alongside the JSON body.
-- `NoContentRequester`: sends a POST, PUT or DELETE request that expects
-  a `204 No Content` response. Use `post` to send a JSON body.
+- `NoContentRequester` checks the response status and ignores any success
+  body. `post`, `put` and `delete` expect 204. `post_created` expects 201.
+  `post_accepted` expects 202. Both `post` and `post_created` send JSON.
 - `CheckRequester`: sends a GET request for a boolean membership or status
   check that returns `204 No Content` (true) or `404 Not Found` (false).
 

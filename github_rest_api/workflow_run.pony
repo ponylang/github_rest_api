@@ -20,7 +20,12 @@ class val WorkflowRun
 
   The model omits nested objects such as commits and pull requests.
   Use trusted URLs. `get_jobs` sends your token to the host in `jobs_url`.
-  `get_artifacts` sends it to the host in `url`.
+  `get_artifacts`, `rerun`, `rerun_failed_jobs` and `cancel` send it to
+  the host in `url`. Both rerun methods also send the debug setting.
+  The three write methods act on the run at `url`. A newer attempt
+  can start between the lookup and the write. If you share this object
+  with other code, that code can use its credentials to request reruns
+  and cancellation. Use read-only credentials for inspection.
   Use `html_url` to view the run in a browser.
   """
   let _creds: req.Credentials
@@ -66,7 +71,9 @@ class val WorkflowRun
   =>
     """
     Supply trusted URLs. `get_jobs` sends your token, if any, to the
-    host in `jobs_url`. `get_artifacts` sends it to the host in `url`.
+    host in `jobs_url`. The other operations send it to the host in `url`.
+    Check that `url` identifies the intended run. The write methods
+    use that URL even if `id` identifies another run.
     Use `None` for a result GitHub has yet to report.
     """
     _creds = creds
@@ -88,6 +95,46 @@ class val WorkflowRun
     name = name'
     run_started_at = run_started_at'
     run_attempt = run_attempt'
+
+  fun rerun(enable_debug_logging: Bool = false)
+    : Promise[WorkflowRunRequestOrError]
+  =>
+    """
+    Rerun all jobs in a workflow run.
+    A rerun can repeat side effects. Set `enable_debug_logging` to
+    `true` to include runner and step diagnostics in the logs.
+    Verify that `url` identifies the run you intend to change.
+    This method sends any token to that host. It can affect a newer attempt.
+    A query or fragment causes `InvalidURL`. See `RerunWorkflowRun`
+    for permissions. Check the run before you retry a failed request.
+    """
+    _WorkflowRunControl(url, RerunWorkflowRun, _creds, enable_debug_logging)
+
+  fun rerun_failed_jobs(enable_debug_logging: Bool = false)
+    : Promise[WorkflowRunRequestOrError]
+  =>
+    """
+    Rerun the failed jobs and their dependent jobs.
+    A rerun can repeat side effects. Set `enable_debug_logging` to
+    `true` to include runner and step diagnostics in the logs.
+    Verify that `url` identifies the run you intend to change.
+    This method sends any token to that host. It can affect a newer attempt.
+    A query or fragment causes `InvalidURL`. See `RerunFailedWorkflowJobs`
+    for permissions. Check the run before you retry a failed request.
+    """
+    _WorkflowRunControl(
+      url, RerunFailedWorkflowJobs, _creds, enable_debug_logging)
+
+  fun cancel(): Promise[WorkflowRunRequestOrError] =>
+    """
+    Request cancellation of a workflow run.
+    GitHub can finish the run before cancellation takes effect.
+    Verify that `url` identifies the run you intend to change.
+    This method sends any token to that host. It can affect a newer attempt.
+    A query or fragment causes `InvalidURL`. See `CancelWorkflowRun`
+    for permissions. Check the run before you retry a failed request.
+    """
+    _WorkflowRunControl(url, CancelWorkflowRun, _creds)
 
   fun get_artifacts(
     per_page: (PerPage | None) = None,
@@ -123,7 +170,8 @@ primitive WorkflowRunJSONConverter is req.JSONConverter[WorkflowRun]
   """
   Converts a workflow run. Use trusted JSON when supplying a token.
   `get_jobs` sends that token to the host in `jobs_url`.
-  `get_artifacts` sends it to the host in `url`.
+  `get_artifacts`, `rerun`, `rerun_failed_jobs` and `cancel` send it to
+  the host in `url`. Both rerun methods also send the debug setting.
   """
   fun apply(json: JSONNav, creds: req.Credentials): WorkflowRun ? =>
     """
