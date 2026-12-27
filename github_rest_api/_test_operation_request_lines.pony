@@ -4002,6 +4002,29 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[IssueLabelsOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestBranchUpdate](
+      "operation-request-line/update-pull-request-branch",
+      "49700",
+      "PUT /repos/a%2Fb/r%20x/pulls/306/update-branch HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestBranchUpdateOrError]
+      =>
+        UpdatePullRequestBranch._apply_at(base_url, "a/b", "r x", 306, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestBranchUpdate](
+      "operation-request-line/update-pull-request-branch-oo",
+      "49701",
+      "PUT /mock/update-branch HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestBranchUpdateOrError]
+      =>
+        try
+          let pr = _BranchUpdateTests.pr(base_url + "/mock", creds)?
+          pr.update_branch()
+        else
+          Promise[PullRequestBranchUpdateOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PullRequestMergeResult](
       "operation-request-line/merge-pull-request",
       "48690",

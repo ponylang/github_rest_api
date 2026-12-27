@@ -1578,6 +1578,77 @@ primitive \nodoc\ _OperationRequestBodyTests
           Promise[IssueLabelsOrError] .> apply(req.ConversionFailed)
         end
       } val))
+    test(_TestOperationRequestBody[PullRequestBranchUpdate](
+      "operation-request-body/update-pull-request-branch",
+      "49702",
+      "{}",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestBranchUpdateOrError]
+      =>
+        UpdatePullRequestBranch._apply_at(base_url, "a/b", "r x", 306, creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestBranchUpdate](
+      "operation-request-body/update-pull-request-branch/sha",
+      "49703",
+      """{"expected_head_sha":"a\"b\nc"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestBranchUpdateOrError]
+      =>
+        UpdatePullRequestBranch._apply_at(
+          base_url, "a/b", "r x", 306, creds, "a\"b\nc")
+      } val))
+    test(_TestOperationRequestBody[PullRequestBranchUpdate](
+      "operation-request-body/update-pull-request-branch/empty",
+      "49704",
+      """{"expected_head_sha":""}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestBranchUpdateOrError]
+      =>
+        UpdatePullRequestBranch._apply_at(
+          base_url, "a/b", "r x", 306, creds, "")
+      } val))
+    test(_TestOperationRequestBody[PullRequestBranchUpdate](
+      "operation-request-body/update-pull-request-branch-oo",
+      "49705",
+      "{}",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestBranchUpdateOrError]
+      =>
+        try
+          let pr = _BranchUpdateTests.pr(base_url + "/mock", creds)?
+          pr.update_branch()
+        else
+          Promise[PullRequestBranchUpdateOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequestBranchUpdate](
+      "operation-request-body/update-pull-request-branch-oo/sha",
+      "49706",
+      """{"expected_head_sha":"a\"b\nc"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestBranchUpdateOrError]
+      =>
+        try
+          let pr = _BranchUpdateTests.pr(base_url + "/mock", creds)?
+          pr.update_branch("a\"b\nc")
+        else
+          Promise[PullRequestBranchUpdateOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequestBranchUpdate](
+      "operation-request-body/update-pull-request-branch-oo/empty",
+      "49707",
+      """{"expected_head_sha":""}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestBranchUpdateOrError]
+      =>
+        try
+          let pr = _BranchUpdateTests.pr(base_url + "/mock", creds)?
+          pr.update_branch("")
+        else
+          Promise[PullRequestBranchUpdateOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
     test(_TestOperationRequestBody[PullRequestMergeResult](
       "operation-request-body/merge-pull-request",
       "48692",
