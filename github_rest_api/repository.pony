@@ -27,7 +27,8 @@ class val Repository
   `https://api.github.com`. The `create_dispatch` method also sends the
   event name and payload to an endpoint under `url`. The
   `create_commit_status` method sends the report to `statuses_url`.
-  Both Git reference lookups use endpoints under `url`.
+  Git reference operations send reference names, any target SHA and any
+  token to endpoints under `url`.
   """
   let _creds: req.Credentials
   let id: I64
@@ -395,6 +396,50 @@ class val Repository
     """
     GetMatchingGitReferences._get(
       _RepositoryURL.from_repository(url), prefix, _creds)
+
+  fun create_git_reference(git_ref: String, sha: String)
+    : Promise[GitReferenceOrError]
+  =>
+    """
+    Create a Git reference at `sha`. Pass `heads/topic` or `tags/v1`.
+    Passing `GitReference.reference` unchanged can select a different name.
+    Omit the leading `refs/`. See `CreateGitReference` for permissions.
+    GitHub cannot create a reference in an empty repository.
+    For `heads/topic`, the request body contains `refs/heads/topic`.
+    Use a trusted `url`. This method sends the name, SHA and any token
+    to an endpoint under that URL. Check the reference before retrying.
+    """
+    CreateGitReference._send(
+      _RepositoryURL.from_repository(url), git_ref, sha, _creds)
+
+  fun update_git_reference(git_ref: String, sha: String, force: Bool = false)
+    : Promise[GitReferenceOrError]
+  =>
+    """
+    Move a Git reference to `sha`. Pass `heads/topic` or `tags/v1`.
+    Passing `GitReference.reference` unchanged can select a different name.
+    Omit the leading `refs/`. See `UpdateGitReference` for permissions.
+    By default, GitHub requires a fast-forward update. Setting `force` to
+    `true` can discard work, including changes since you read the reference.
+    Use a trusted `url`. This method sends the name, SHA and any token
+    to an endpoint under that URL. Check the reference before retrying.
+    """
+    UpdateGitReference._send(
+      _RepositoryURL.from_repository(url), git_ref, sha, _creds, force)
+
+  fun delete_git_reference(git_ref: String): Promise[req.DeletedOrError] =>
+    """
+    Delete a Git reference. Pass `heads/topic` or `tags/v1`.
+    Passing `GitReference.reference` unchanged can select a different name.
+    Omit the leading `refs/`. See `DeleteGitReference` for permissions.
+    GitHub does not check the current SHA before deletion. You can delete
+    a reference that someone else just moved. GitHub rejects attempts to
+    delete the default branch.
+    Use a trusted `url`. This method sends the name and any token
+    to an endpoint under that URL. Check the reference before retrying.
+    """
+    DeleteGitReference._send(
+      _RepositoryURL.from_repository(url), git_ref, _creds)
 
   fun get_tags(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Tag] | req.RequestError)]
@@ -1553,7 +1598,8 @@ primitive RepositoryJSONConverter
   any token to a workflow endpoint under `url`. Calling `create_dispatch`
   sends the event name, payload and any token to `url + "/dispatches"`.
   Calling `create_commit_status` sends the report and any token to the
-  expanded `statuses_url`.
+  expanded `statuses_url`. Git reference writes send names, any target
+  SHA and any token to endpoints under `url`.
   """
   fun apply(
     json: JSONNav,

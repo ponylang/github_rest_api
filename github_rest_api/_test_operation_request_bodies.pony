@@ -355,6 +355,89 @@ primitive \nodoc\ _OperationRequestBodyTests
       =>
         UpdateGistComment._apply_at(base_url, "g", 5, "edited", creds)
       } val))
+    test(_TestOperationRequestBody[GitReference](
+      "operation-request-body/create-git-reference",
+      "49401",
+      """{"ref":"refs/heads/a\"b","sha":"id\nx"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        CreateGitReference._apply_at(
+          base_url, "a/b", "r x", "heads/a\"b", "id\nx", creds)
+      } val))
+    test(_TestOperationRequestBody[GitReference](
+      "operation-request-body/create-git-reference/prefix",
+      "49423",
+      """{"ref":"refs/refs/heads/topic","sha":"id"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        CreateGitReference._apply_at(
+          base_url, "o", "r", "refs/heads/topic", "id", creds)
+      } val))
+    test(_TestOperationRequestBody[GitReference](
+      "operation-request-body/create-git-reference-oo",
+      "49403",
+      """{"ref":"refs/heads/a\"b","sha":"id\nx"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.create_git_reference("heads/a\"b", "id\nx")
+        else
+          Promise[GitReferenceOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[GitReference](
+      "operation-request-body/update-git-reference",
+      "49405",
+      """{"sha":"id\nx","force":false}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        UpdateGitReference._apply_at(
+          base_url, "a/b", "r x", "heads/a\"b", "id\nx", creds)
+      } val))
+    test(_TestOperationRequestBody[GitReference](
+      "operation-request-body/update-git-reference/force",
+      "49406",
+      """{"sha":"id\nx","force":true}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        UpdateGitReference._apply_at(
+          base_url, "a/b", "r x", "heads/a\"b", "id\nx", creds
+          where force = true)
+      } val))
+    test(_TestOperationRequestBody[GitReference](
+      "operation-request-body/update-git-reference-oo",
+      "49408",
+      """{"sha":"id\nx","force":false}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.update_git_reference("heads/a\"b", "id\nx")
+        else
+          Promise[GitReferenceOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[GitReference](
+      "operation-request-body/update-git-reference-oo/force",
+      "49409",
+      """{"sha":"id\nx","force":true}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.update_git_reference("heads/a\"b", "id\nx" where force = true)
+        else
+          Promise[GitReferenceOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
     test(_TestOperationRequestBody[Issue](
       "operation-request-body/create-issue",
       "48311",

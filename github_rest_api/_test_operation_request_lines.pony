@@ -2806,6 +2806,98 @@ primitive \nodoc\ _OperationRequestLineTests
           .get_commit()
       } val where authenticated = true))
     test(_TestOperationRequestLine[GitReference](
+      "operation-request-line/create-git-reference",
+      "49400",
+      "POST /repos/a%2Fb/r%20x/git/refs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        CreateGitReference._apply_at(
+          base_url, "a/b", "r x", "heads/a+#?%", "id\nx", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitReference](
+      "operation-request-line/create-git-reference-oo",
+      "49402",
+      "POST /mock/git/refs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.create_git_reference("heads/a+#?%", "id\nx")
+        else
+          Promise[GitReferenceOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitReference](
+      "operation-request-line/update-git-reference",
+      "49404",
+      "PATCH /repos/a%2Fb/r%20x/git/refs/heads%2Fa%2B%23%3F%25 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        UpdateGitReference._apply_at(
+          base_url, "a/b", "r x", "heads/a+#?%", "id\nx", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitReference](
+      "operation-request-line/update-git-reference/prefix",
+      "49424",
+      "PATCH /repos/o/r/git/refs/refs%2Fheads%2Ftopic HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        UpdateGitReference._apply_at(
+          base_url, "o", "r", "refs/heads/topic", "id", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitReference](
+      "operation-request-line/update-git-reference-oo",
+      "49407",
+      "PATCH /mock/git/refs/tags%2Fv1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[GitReferenceOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.update_git_reference("tags/v1", "id\nx")
+        else
+          Promise[GitReferenceOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-git-reference",
+      "49410",
+      "DELETE /repos/a%2Fb/r%20x/git/refs/heads%2Fa%2B%23%3F%25 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        DeleteGitReference._apply_at(
+          base_url, "a/b", "r x", "heads/a+#?%", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-git-reference/prefix",
+      "49425",
+      "DELETE /repos/o/r/git/refs/refs%2Fheads%2Ftopic HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        DeleteGitReference._apply_at(
+          base_url, "o", "r", "refs/heads/topic", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-git-reference-oo",
+      "49411",
+      "DELETE /mock/git/refs/heads%2Fa%2B%23%3F%25 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.delete_git_reference("heads/a+#?%")
+        else
+          Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitReference](
       "operation-request-line/get-git-reference",
       "49300",
       "GET /repos/a%2Fb/x%20y/git/ref/heads%2Fa%3F%23%25 HTTP/1.1",
