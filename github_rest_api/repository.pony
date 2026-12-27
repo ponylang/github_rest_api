@@ -31,6 +31,8 @@ class val Repository
   Git reference operations send reference names, any target SHA and any
   token to endpoints under `url`.
   Annotated tag lookups send the tag SHA and any token under `url`.
+  The `create_git_tag` method sends the tag name, message, target type
+  and SHA, any tagger details and any token to `url + "/git/tags"`.
   Content and README lookups send any supplied path, Git reference and
   token to endpoints under `url`.
   """
@@ -493,6 +495,29 @@ class val Repository
     """
     DeleteGitReference._send(
       _RepositoryURL.from_repository(url), git_ref, _creds)
+
+  fun create_git_tag(
+    tag_name: String,
+    message: String,
+    object_sha: String,
+    object_type: GitTagTarget = TagCommit,
+    tagger: (GitTagger | None) = None)
+    : Promise[GitTagOrError]
+  =>
+    """
+    Create a tag object without publishing a reference. See `CreateGitTag`
+    for permissions and retries. Use a trusted `url`. The request sends
+    all arguments and any token to `url + "/git/tags"`. A query or fragment
+    in `url` causes `InvalidURL`.
+    """
+    CreateGitTag._send(
+      _RepositoryURL.from_repository(url),
+      tag_name,
+      message,
+      object_sha,
+      _creds,
+      object_type,
+      tagger)
 
   fun get_git_tag(tag_sha: String): Promise[GitTagOrError] =>
     """
@@ -1664,6 +1689,8 @@ primitive RepositoryJSONConverter
   expanded `statuses_url`. Git reference writes send names, any target
   SHA and any token to endpoints under `url`. Annotated tag lookups
   send the tag SHA and any token to an endpoint under `url`.
+  The `create_git_tag` method sends the tag name, message, target type
+  and SHA, any tagger details and any token to `url + "/git/tags"`.
   """
   fun apply(
     json: JSONNav,

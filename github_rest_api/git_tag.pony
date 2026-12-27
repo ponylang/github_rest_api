@@ -4,7 +4,7 @@ use req = "request"
 
 type GitTagOrError is (GitTag | req.RequestError)
   """
-  An annotated tag or the reason the lookup failed.
+  The result of fetching or creating an annotated tag object.
   """
 
 class val GitTagVerification
