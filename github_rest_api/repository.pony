@@ -13,7 +13,8 @@ class val Repository
   conversation comments, pull request review comments, releases and release
   assets. You can compare refs and list, fetch or start workflows. List workflow
   runs and artifacts or fetch a workflow run, job, artifact or check run
-  by ID. Send events with `create_dispatch`.
+  by ID. Send events with `create_dispatch`. Read repository contents
+  and the preferred README.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -28,6 +29,8 @@ class val Repository
   event name and payload to an endpoint under `url`. The
   `create_commit_status` method sends the report to `statuses_url`.
   Git reference operations send reference names, any target SHA and any
+  token to endpoints under `url`.
+  Content and README lookups send any supplied path, Git reference and
   token to endpoints under `url`.
   """
   let _creds: req.Credentials
@@ -334,6 +337,42 @@ class val Repository
     | let u: String => CheckRepositoryAssignee._by_url(u, _creds)
     | let e: req.InvalidURL => Promise[req.BoolOrError] .> apply(e)
     end
+
+  fun get_content(path: String, git_ref: (String | None) = None)
+    : Promise[RepositoryContentOrError]
+  =>
+    """
+    Fetch a repository file, directory listing, symlink or submodule.
+    Pass an unencoded path relative to the repository root.
+    Use `""` for the root. An empty component, `.` or `..` gives
+    `InvalidURL`. A directory listing has at most 1,000 entries.
+    For larger directories, the list can be incomplete.
+
+    Pass a branch, tag or commit SHA as `git_ref`. Omit it to use
+    the default branch. An empty `git_ref` gives `InvalidURL`.
+    A fine-grained token needs read access to Contents. GitHub supports
+    full file content up to 1 MB with this response format.
+    Check `RepositoryFile.encoding` before decoding the content.
+    Use a trusted `url`. This method sends any token to an endpoint
+    under that URL.
+    """
+    GetRepositoryContent._get(
+      _RepositoryURL.from_repository(url), path, _creds, git_ref)
+
+  fun get_readme(git_ref: (String | None) = None)
+    : Promise[RepositoryFileOrError]
+  =>
+    """
+    Fetch the preferred README for a repository.
+    Pass a branch, tag or commit SHA as `git_ref`. Omit it to use
+    the default branch. An empty `git_ref` gives `InvalidURL`.
+    A fine-grained token needs read access to Contents.
+    Check `RepositoryFile.encoding` before decoding the content.
+    Use a trusted `url`. This method sends any token to an endpoint
+    under that URL.
+    """
+    GetRepositoryReadme._get(
+      _RepositoryURL.from_repository(url), _creds, git_ref)
 
   fun get_branches(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Branch] | req.RequestError)]

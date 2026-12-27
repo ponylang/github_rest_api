@@ -2805,6 +2805,92 @@ primitive \nodoc\ _OperationRequestLineTests
           creds, "main", "abc123", base_url + "/mock/commits/abc123", true)
           .get_commit()
       } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryContent](
+      "operation-request-line/get-repository-content",
+      "49500",
+      "GET /repos/a%2Fb/x%20y/contents/a%2Fb%20%23%2B%25%3F%26 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryContentOrError]
+      =>
+        GetRepositoryContent._apply_at(
+          base_url, "a/b", "x y", "a/b #+%?&", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryContent](
+      "operation-request-line/get-repository-content-oo",
+      "49501",
+      "GET /mock/contents/a%2Fb?ref=t%2Fx%20%23%2B%25%3F%26 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryContentOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_content("a/b", "t/x #+%?&")
+        else
+          Promise[RepositoryContentOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryContent](
+      "operation-request-line/get-repository-content/root",
+      "49502",
+      "GET /repos/a%2Fb/x%20y/contents?ref=main HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryContentOrError]
+      =>
+        GetRepositoryContent._apply_at(
+          base_url, "a/b", "x y", "", creds, "main")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryContent](
+      "operation-request-line/get-repository-content-oo/root",
+      "49503",
+      "GET /mock/contents HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryContentOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_content("")
+        else
+          Promise[RepositoryContentOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryFile](
+      "operation-request-line/get-repository-readme",
+      "49504",
+      "GET /repos/a%2Fb/x%20y/readme?ref=t%2Fx%20%23%2B%25%3F%26 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryFileOrError]
+      =>
+        GetRepositoryReadme._apply_at(
+          base_url, "a/b", "x y", creds, "t/x #+%?&")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryFile](
+      "operation-request-line/get-repository-readme-oo",
+      "49505",
+      "GET /mock/readme HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryFileOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_readme()
+        else
+          Promise[RepositoryFileOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryFile](
+      "operation-request-line/get-repository-readme-oo/ref",
+      "49506",
+      "GET /mock/readme?ref=v1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryFileOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_readme("v1")
+        else
+          Promise[RepositoryFileOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[GitReference](
       "operation-request-line/create-git-reference",
       "49400",

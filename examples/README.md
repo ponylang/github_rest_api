@@ -54,6 +54,10 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 |---------|-------|-------------|
 | `get-repository` | Functional | Fetch a repository by owner and name, and handle a failure by its kind |
 | `get-repository-oo` | OO | Same as `get-repository`, using `GitHub.get_repo()` |
+| `get-repository-content` | Functional | List the files in `examples/get-branch` with `GetRepositoryContent` |
+| `get-repository-content-oo` | OO | List the files in `examples/get-branch` with `Repository.get_content` |
+| `get-repository-readme` | Functional | Read the preferred README with `GetRepositoryReadme` |
+| `get-repository-readme-oo` | OO | Read the preferred README with `Repository.get_readme` |
 | `get-repository-labels` | Functional | List labels for a repository with pagination |
 | `get-repository-labels-oo` | OO | List the first page of labels for `ponylang/github_rest_api` with `Repository.get_labels` |
 | `get-repository-forks` | Functional | List forks of `ponylang/ponyc` with `GetRepositoryForks` |
@@ -68,6 +72,8 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `unstar-repository-oo` | OO | Unstar a repository for the authenticated user with `Repository.unstar` |
 | `check-repository-star` | Functional | Check whether a repository is starred by the authenticated user with `CheckRepositoryStar` |
 | `check-repository-star-oo` | OO | Check whether a repository is starred by the authenticated user with `Repository.is_starred` |
+
+The content and README examples read `ponylang/github_rest_api` without a token. The content examples list a directory on `main`. The README examples print the path, byte count and encoding of the preferred README on the default branch.
 
 The repository starring examples (`star-repository`, `unstar-repository`, `check-repository-star`, and their `-oo` variants) require `GITHUB_TOKEN` set to a personal access token and take the owner and repository name as positional arguments. `star-repository`, `star-repository-oo`, `unstar-repository`, and `unstar-repository-oo` change real GitHub star state.
 
