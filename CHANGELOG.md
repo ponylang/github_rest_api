@@ -46,6 +46,7 @@ All notable changes to this project will be documented in this file. This projec
 
 ### Changed
 
+- Read the status of each file in a pull request ([PR #298](https://github.com/ponylang/github_rest_api/pull/298))
 
 ## [0.16.0] - 2026-12-10
 
