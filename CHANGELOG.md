@@ -52,6 +52,7 @@ All notable changes to this project will be documented in this file. This projec
 - Create, update and delete Git references ([PR #309](https://github.com/ponylang/github_rest_api/pull/309))
 - Read repository files, directories and READMEs ([PR #310](https://github.com/ponylang/github_rest_api/pull/310))
 - Rerun or cancel GitHub Actions workflow runs ([PR #311](https://github.com/ponylang/github_rest_api/pull/311))
+- Update a pull request branch from its base ([PR #312](https://github.com/ponylang/github_rest_api/pull/312))
 
 ### Changed
 
