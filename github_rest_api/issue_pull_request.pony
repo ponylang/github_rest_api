@@ -40,9 +40,8 @@ primitive IssuePullRequestJSONConverter is
     creds: req.Credentials): IssuePullRequest ?
   =>
     """
-    Builds an IssuePullRequest from its JSON representation. Treats both a
-    `null` value and an absent `merged_at` key as `None`, and raises an error
-    if `merged_at` has any other JSON type.
+    Builds an IssuePullRequest from its JSON representation. A missing or
+    null `merged_at` gives `None`. Any other value must be a string.
     """
     let url = json("url").as_string()?
     let html_url = json("html_url").as_string()?

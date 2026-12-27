@@ -2080,7 +2080,10 @@ class \nodoc\ _TestPullRequestJSONConverterPreservesValues is UnitTest
             _TestPullRequestJSON(b)
           end
         try
-          let pr = PullRequestJSONConverter(JSONNav(obj), creds)?
+          let merged_at: String val = "merged_" + b
+          let json = JSONNav(obj.update("merged_at", merged_at))
+          let pr = PullRequestJSONConverter(json, creds)?
+          _TestAssertOptionalString(h, merged_at, pr.merged_at, "merged_at")
           h.assert_eq[I64](12, pr.number)
           h.assert_eq[String]("ptitle_" + b, pr.title)
           match \exhaustive\ pr.body
@@ -2102,6 +2105,43 @@ class \nodoc\ _TestPullRequestJSONConverterPreservesValues is UnitTest
           h.fail("converter raised an error")
         end
       })?
+
+class \nodoc\ _TestPullRequestMergeTimestamp is UnitTest
+  fun name(): String => "pull-request-json-converter/merge-timestamp"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    let obj = _TestPullRequestJSON("test")
+    let pr = PullRequestJSONConverter(JSONNav(obj), creds)?
+    h.assert_true(pr.merged_at is None, "absent merged_at")
+    let json = JSONNav(obj.update("merged_at", None))
+    let unmerged = PullRequestJSONConverter(json, creds)?
+    h.assert_true(unmerged.merged_at is None, "null merged_at")
+    let empty = JSONNav(obj.update("merged_at", ""))
+    let result = PullRequestJSONConverter(empty, creds)?
+    _TestAssertOptionalString(h, "", result.merged_at, "empty merged_at")
+    let manual =
+      PullRequest(
+        creds,
+        pr.number,
+        pr.title,
+        pr.body,
+        pr.state,
+        pr.labels,
+        pr.base,
+        pr.url,
+        pr.html_url,
+        pr.comments_url)
+    h.assert_true(manual.merged_at is None, "default merged_at")
+
+    let invalid: Array[JSONValue] val =
+      [I64(123); F64(1.5); true; JSONObject; JSONArray]
+    for bad in invalid.values() do
+      try
+        PullRequestJSONConverter(JSONNav(obj.update("merged_at", bad)), creds)?
+        h.fail("converter should raise for invalid merged_at type")
+      end
+    end
 
 class \nodoc\ _TestPullRequestJSONConverterMissingField is UnitTest
   fun name(): String => "pull-request-json-converter/missing-field"

@@ -254,8 +254,8 @@ The create, reply, update, and delete pull request review comment examples chang
 | `compare-commits-oo` | OO | Compare the same revisions with `Repository.compare_commits` |
 | `get-commit-summary-commit-oo` | OO | Fetch the full `Commit` and changed file count for a listed commit with `CommitSummary.get_commit` |
 | `get-commit-summary-pull-requests-oo` | OO | List pull requests associated with a listed commit with `CommitSummary.get_pull_requests` |
-| `get-commit-pull-requests` | Functional | List pull requests associated with a commit on `ponylang/github_rest_api` with `GetCommitPullRequests` |
-| `get-commit-pull-requests-oo` | OO | List the same pull requests with `Commit.get_pull_requests` |
+| `get-commit-pull-requests` | Functional | Show pull requests for a commit and their merge timestamps with `GetCommitPullRequests` |
+| `get-commit-pull-requests-oo` | OO | Show the same pull requests and merge timestamps with `Commit.get_pull_requests` |
 
 ## Commit statuses
 

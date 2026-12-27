@@ -11,6 +11,10 @@ class val PullRequest
   status. You can list commits, changed files and reviews. You can also read
   or post comments and manage review requests.
 
+  `merged_at` holds the merge timestamp from this response. It is `None`
+  if GitHub returned null or omitted the timestamp. Call `is_merged()` to
+  check the current merge status.
+
   Use `number` with `GetIssueLabels`, `AddIssueLabels`, `SetIssueLabels`,
   `RemoveIssueLabel` or `RemoveAllIssueLabels`. You can also fetch the pull
   request through `GetIssue`. Each item in `labels` is a repository label:
@@ -45,6 +49,7 @@ class val PullRequest
   let html_url: String
   let files_url: String
   let comments_url: String
+  let merged_at: (String | None)
 
   new val create(
     creds: req.Credentials,
@@ -56,7 +61,8 @@ class val PullRequest
     base': PullRequestBase,
     url': String,
     html_url': String,
-    comments_url': String)
+    comments_url': String,
+    merged_at': (String | None) = None)
   =>
     _creds = creds
     number = number'
@@ -68,6 +74,7 @@ class val PullRequest
     url = url'
     html_url = html_url'
     comments_url = comments_url'
+    merged_at = merged_at'
     files_url = url + "/files"
 
   fun update(
@@ -536,7 +543,8 @@ primitive PullRequestJSONConverter is
     creds: req.Credentials): PullRequest ?
   =>
     """
-    Builds a PullRequest from its JSON representation.
+    Builds a PullRequest from its JSON representation. A missing or null
+    `merged_at` gives `None`. Any other value must be a string.
     """
     let number = json("number").as_i64()?
     let title = json("title").as_string()?
@@ -560,6 +568,14 @@ primitive PullRequestJSONConverter is
     let comments_url =
       json("comments_url").as_string()?
 
+    let merged_at_json = json("merged_at")
+    let merged_at =
+      if _JSONAbsentOrNull(merged_at_json) then
+        None
+      else
+        merged_at_json.as_string()?
+      end
+
     PullRequest(
       creds,
       number,
@@ -570,4 +586,5 @@ primitive PullRequestJSONConverter is
       base,
       url,
       html_url,
-      comments_url)
+      comments_url,
+      merged_at)
