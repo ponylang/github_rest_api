@@ -4,7 +4,7 @@ use req = "request"
 
 type GitReferenceOrError is (GitReference | req.RequestError)
   """
-  The result of looking up one Git reference.
+  The result of fetching, creating or updating a Git reference.
   """
 
 type GitReferencesOrError is (Array[GitReference] val | req.RequestError)

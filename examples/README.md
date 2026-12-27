@@ -331,8 +331,21 @@ The three list examples print the first page of checks for a commit in `ponylang
 | `get-git-reference-oo` | OO | Look up the target of `tags/0.16.0` with `Repository.get_git_reference` |
 | `get-matching-git-references` | Functional | List branch references with `GetMatchingGitReferences` |
 | `get-matching-git-references-oo` | OO | List branch references with `Repository.get_matching_git_references` |
+| `create-git-reference` | Functional | Create a branch with `CreateGitReference` |
+| `create-git-reference-oo` | OO | Create a branch with `Repository.create_git_reference` |
+| `update-git-reference` | Functional | Fast-forward a branch with `UpdateGitReference` |
+| `update-git-reference-oo` | OO | Fast-forward a branch with `Repository.update_git_reference` |
+| `delete-git-reference` | Functional | Delete a branch with `DeleteGitReference` |
+| `delete-git-reference-oo` | OO | Delete a branch with `Repository.delete_git_reference` |
 
-The Git reference examples read `ponylang/github_rest_api`. An annotated tag points to a tag object. Its SHA can differ from the commit SHA that `get-repository-tags` prints.
+The `get-git-reference` and `get-matching-git-references` examples and their `-oo` versions read `ponylang/github_rest_api`. An annotated tag points to a tag object. Its SHA can differ from the commit SHA that `get-repository-tags` prints.
+
+The six Git reference write examples change branches. Set `GITHUB_TOKEN` to a token with write access to Contents. Some changes also need write access to Workflows. Use a disposable branch in a test repository.
+
+- Pass `OWNER REPO heads/BRANCH SHA` to `create-git-reference` or `update-git-reference`. Supply the full 40-digit hexadecimal commit SHA. The update example only permits a fast-forward.
+- Pass `OWNER REPO heads/BRANCH heads/BRANCH` to `delete-git-reference`. Repeat the branch name to confirm deletion. GitHub does not check the current SHA. You can delete a branch that someone else just moved.
+
+The `-oo` versions take the same arguments. Use the exact case of the owner and repository names. The `-oo` examples stop if the lookup returns a different repository URL. Check the branch before you retry a failed request.
 
 ## Labels
 
