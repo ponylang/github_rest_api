@@ -29,12 +29,17 @@ If a connection does not finish the TCP connect and the TLS handshake within
 seconds. Each redirect hop gets its own 30 seconds. If the connect timer cannot
 be started, `reason()` is `ConnectionFailedTimerError`.
 
-A request must complete within 60 seconds of starting. The time spent on the DNS
-lookup, the TCP connect, the TLS handshake, every redirect hop, and the response
-all counts, so a server that keeps sending a little data cannot hold a request
-open. When the 60 seconds run out, the request actor reports
-`RequestTimedOut`. A DNS lookup that hangs delays the failure until the lookup
-returns; a lookup that then fails gives `ConnectionFailed`.
+`JSONRequester.post_binary` has a 300-second deadline. Other requests have
+60 seconds. The deadline covers the DNS lookup, TCP connect, TLS handshake,
+redirects, request and response. Activity does not extend it. When time runs
+out, the request actor reports `RequestTimedOut`. A DNS lookup that hangs
+delays the failure until the lookup returns. A lookup that then fails gives
+`ConnectionFailed`.
+
+The connection has a 60-second idle timeout. If the connection accepts the
+request and closes before the response completes, the requester reports
+`ConnectionClosedEarly` while time remains. GitHub might have received
+only part of the request.
 
 Every failure reaches the caller as a `RequestError`, a union with one type for
 each kind of failure. Match on the kind to decide what to do. A request that

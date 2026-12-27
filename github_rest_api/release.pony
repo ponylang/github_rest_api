@@ -107,7 +107,7 @@ class val Release
     """
     Uploads a file to this release and returns its metadata. Pass the file
     name without a path. The optional label is the display text. The
-    `assets` array stays unchanged.
+    `assets` array stays unchanged. The upload has a 300-second deadline.
 
     The upload URL must end in `/releases/{id}/assets{?name,label}` with
     this release's numeric ID in place of `{id}`. Otherwise the operation

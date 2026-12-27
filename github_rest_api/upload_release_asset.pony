@@ -7,10 +7,12 @@ primitive UploadReleaseAsset
   Uploads a file to a GitHub release and returns the asset metadata.
 
   Allow memory for several file-sized buffers per upload, including TLS
-  buffers. The 60-second deadline includes the upload and the response.
+  buffers. The 300-second deadline includes the upload and the response.
   Preparing a large request can delay the timeout notification.
   If the server rejects a large upload and stops reading, you can get
-  `RequestTimedOut` instead of the HTTP error.
+  a connection error instead of the HTTP error. After 60 seconds without
+  activity, the connection can close with `ConnectionClosedEarly`. If the
+  deadline expires first, you get `RequestTimedOut`.
 
   Check the release assets before retrying. GitHub can still process a
   request after a timeout. GitHub can store the file even if a null

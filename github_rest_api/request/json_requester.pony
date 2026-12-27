@@ -139,7 +139,7 @@ actor JSONRequester is
     """
     Sends the bytes as `application/octet-stream` and expects a 201 JSON
     response. Allow memory for several file-sized buffers per upload.
-    The 60-second deadline includes the upload. A timeout does not
+    The 300-second deadline includes the upload. A timeout does not
     guarantee that the upload stopped.
     """
     _creds = creds
@@ -148,7 +148,7 @@ actor JSONRequester is
     _expected_status = 201
     _body = body
     _remaining_redirects = _MaxRedirects()
-    _deadline = _RequestDeadline.from_now()
+    _deadline = _RequestDeadline.binary_from_now()
     _connect(url)
 
   new post_ok(creds: Credentials,

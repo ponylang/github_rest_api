@@ -110,17 +110,17 @@ primitive ConnectionClosedEarly
 
 primitive RequestTimedOut
   """
-  The request did not complete within 60 seconds of starting. The time spent
-  on the DNS lookup, the TCP connect, the TLS handshake, every redirect hop,
-  and the response all counts toward the 60 seconds. The request may have
-  been sent, and GitHub may have acted on it, so retrying a request that
+  The request exceeded its deadline. Binary uploads have 300 seconds.
+  Other requests have 60 seconds. The deadline covers the DNS lookup,
+  TCP connect, TLS handshake, redirects, request and response. The request
+  may have reached GitHub. If GitHub acted on it, retrying a request that
   changes something, such as a POST, can repeat the change.
   """
   fun message(): String =>
     """
-    Returns "Request did not complete within 60 seconds".
+    Returns "Request deadline exceeded".
     """
-    "Request did not complete within 60 seconds"
+    "Request deadline exceeded"
 
 primitive InvalidHTTPResponse
   """
