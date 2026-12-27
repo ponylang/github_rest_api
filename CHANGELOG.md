@@ -58,6 +58,7 @@ All notable changes to this project will be documented in this file. This projec
 - List repository contributors ([PR #315](https://github.com/ponylang/github_rest_api/pull/315))
 - Create annotated Git tag objects ([PR #316](https://github.com/ponylang/github_rest_api/pull/316))
 - List paths in a Git tree ([PR #318](https://github.com/ponylang/github_rest_api/pull/318))
+- Read a Git blob by SHA ([PR #319](https://github.com/ponylang/github_rest_api/pull/319))
 
 ### Changed
 
