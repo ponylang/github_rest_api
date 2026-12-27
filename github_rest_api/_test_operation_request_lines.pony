@@ -2615,6 +2615,87 @@ primitive \nodoc\ _OperationRequestLineTests
             .> apply(req.InvalidURL("Invalid repository test fixture"))
         end
       } val))
+    test(_TestOperationRequestLine[PaginatedList[Contributor]](
+      "operation-request-line/get-repository-contributors",
+      "50000",
+      "GET /repos/a%2Fb/x%20y/contributors HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Contributor] | req.RequestError)]
+      =>
+        GetRepositoryContributors._apply_at(base, "a/b", "x y", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Contributor]](
+      "operation-request-line/get-repository-contributors-oo",
+      "50001",
+      "GET /mock HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Contributor] | req.RequestError)]
+      =>
+        try
+          let repo = _ContributorTests.repo(base, creds)?
+          repo.get_contributors()
+        else
+          Promise[(PaginatedList[Contributor] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Contributor]](
+      "operation-request-line/get-repository-contributors/anonymous",
+      "50002",
+      "GET /repos/a%2Fb/x%20y/contributors?anon=1 HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Contributor] | req.RequestError)]
+      =>
+        GetRepositoryContributors._apply_at(base, "a/b", "x y", creds, true)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Contributor]](
+      "operation-request-line/get-repository-contributors-oo/size",
+      "50003",
+      "GET /mock?per_page=13 HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Contributor] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(13) as PerPage
+          let repo = _ContributorTests.repo(base, creds)?
+          repo.get_contributors(where per_page = size)
+        else
+          Promise[(PaginatedList[Contributor] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Contributor]](
+      "operation-request-line/get-repository-contributors/both",
+      "50004",
+      "GET /repos/a%2Fb/x%20y/contributors?anon=1&per_page=13 HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Contributor] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(13) as PerPage
+          GetRepositoryContributors._apply_at(
+            base, "a/b", "x y", creds, true, size)
+        else
+          Promise[(PaginatedList[Contributor] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Contributor]](
+      "operation-request-line/get-repository-contributors-oo/both",
+      "50005",
+      "GET /mock?anon=1&per_page=13 HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Contributor] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(13) as PerPage
+          let repo = _ContributorTests.repo(base, creds)?
+          repo.get_contributors(true, size)
+        else
+          Promise[(PaginatedList[Contributor] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[User]](
       "operation-request-line/get-repository-assignees",
       "48410",

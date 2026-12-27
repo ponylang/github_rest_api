@@ -62,6 +62,8 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `get-repository-labels-oo` | OO | List the first page of labels for `ponylang/github_rest_api` with `Repository.get_labels` |
 | `get-repository-forks` | Functional | List forks of `ponylang/ponyc` with `GetRepositoryForks` |
 | `get-repository-forks-oo` | OO | List forks of `ponylang/ponyc` with `Repository.get_forks` |
+| `get-repository-contributors` | Functional | Print logins and commit counts from the first page of contributors to `ponylang/github_rest_api` with `GetRepositoryContributors` |
+| `get-repository-contributors-oo` | OO | Print logins and commit counts from the first page of contributors to `ponylang/github_rest_api` with `Repository.get_contributors` |
 | `get-repository-assignees` | Functional | List assignees for `ponylang/github_rest_api` with `GetRepositoryAssignees` |
 | `get-repository-assignees-oo` | OO | List assignees for `ponylang/github_rest_api` with `Repository.get_assignees` |
 | `check-repository-assignee` | Functional | Check whether `SeanTAllen` can be assigned to issues in `ponylang/github_rest_api` with `CheckRepositoryAssignee` |
