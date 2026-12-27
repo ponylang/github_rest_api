@@ -169,7 +169,7 @@ The comment update and delete examples change real comments. Set `GITHUB_TOKEN` 
 | `get-repository-pull-requests-oo` | OO | List the same pull requests with `Repository.get_pull_requests` |
 | `get-pull-request` | Functional | Fetch a pull request by number |
 | `get-pull-request-oo` | OO | Same as `get-pull-request`, chaining through `Repository.get_pull_request()` |
-| `get-pull-request-files` | Functional | List files changed in a pull request with pagination |
+| `get-pull-request-files` | Functional | List the status and name of each file returned by `GetPullRequestFiles` across all pages |
 | `get-pull-request-files-oo` | OO | Same as `get-pull-request-files`, chaining through `PullRequest.get_files()` |
 | `get-pull-request-commits` | Functional | List commits on `ponylang/github_rest_api` pull request #274 with `GetPullRequestCommits` |
 | `get-pull-request-commits-oo` | OO | List the same commits with `PullRequest.get_commits` |

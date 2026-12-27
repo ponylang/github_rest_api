@@ -5,14 +5,17 @@ use ut = "uri/template"
 
 class val PullRequestFile
   """
-  A file changed in a pull request. Currently only captures the filename.
+  A file changed in a pull request. The `status` field describes the
+  change, such as `added`, `modified` or `removed`.
   """
   let _creds: req.Credentials
   let filename: String
+  let status: String
 
-  new val create(creds: req.Credentials, filename': String) =>
+  new val create(creds: req.Credentials, filename': String, status': String) =>
     _creds = creds
     filename = filename'
+    status = status'
 
 primitive GetPullRequestFiles
   """
@@ -76,4 +79,5 @@ primitive PullRequestFileJSONConverter is req.JSONConverter[PullRequestFile]
     """
     Builds a PullRequestFile from its JSON representation.
     """
-    PullRequestFile(creds, json("filename").as_string()?)
+    PullRequestFile(
+      creds, json("filename").as_string()?, json("status").as_string()?)

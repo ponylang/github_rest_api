@@ -37,6 +37,7 @@ actor \nodoc\ Main is TestList
     test(_TestCommitFileJSONConverterMissingField)
     test(_TestPullRequestFileJSONConverterPreservesValues)
     test(_TestPullRequestFileJSONConverterMissingField)
+    test(_TestPullRequestFileJSONConverterInvalidStatus)
     test(_TestGistChangeStatusJSONConverterPreservesValues)
     test(_TestGistChangeStatusJSONConverterMissingField)
     test(_TestLabelJSONConverterPreservesValues)

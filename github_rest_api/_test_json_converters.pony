@@ -164,10 +164,16 @@ class \nodoc\ _TestPullRequestFileJSONConverterPreservesValues is UnitTest
     h.for_all[String](
       recover val Generators.ascii_printable(1, 20) end)(
       {(base, h)(creds) =>
-        let filename_val: String val = "filename_" + base.clone()
-        let json = JSONNav(JSONObject.update("filename", filename_val))
+        let b: String val = base.clone()
+        let filename_val: String val = "filename_" + b
+        let status_val: String val = "status_" + b
+        let obj = JSONObject
+          .update("filename", filename_val)
+          .update("status", status_val)
+        let json = JSONNav(obj)
         try
           let file = PullRequestFileJSONConverter(json, creds)?
+          h.assert_eq[String](status_val, file.status)
           h.assert_eq[String](filename_val, file.filename)
         else
           h.fail("converter raised an error")
@@ -178,9 +184,23 @@ class \nodoc\ _TestPullRequestFileJSONConverterMissingField is UnitTest
   fun name(): String => "pull-request-file-json-converter/missing-field"
 
   fun ref apply(h: TestHelper) =>
-    let base = JSONObject.update("filename", "filename_test")
-    let required: Array[String] val = ["filename"]
+    let base = JSONObject
+      .update("filename", "filename_test")
+      .update("status", "added")
+    let required: Array[String] val = ["filename"; "status"]
     _TestRequiredFields(h, PullRequestFileJSONConverter, base, required)
+
+class \nodoc\ _TestPullRequestFileJSONConverterInvalidStatus is UnitTest
+  fun name(): String => "pull-request-file-json-converter/invalid-status"
+
+  fun ref apply(h: TestHelper) =>
+    let base = JSONObject
+      .update("filename", "a.pony")
+      .update("status", "added")
+    let invalid: Array[(String, JSONValue)] val =
+      [ ("status", None); ("status", I64(123)); ("status", F64(1.5))
+        ("status", true); ("status", JSONObject); ("status", JSONArray) ]
+    _TestRejectsMalformed(h, PullRequestFileJSONConverter, base, invalid)
 
 class \nodoc\ _TestCommitFileJSONConverterMissingField is UnitTest
   fun name(): String => "commit-file-json-converter/missing-field"
