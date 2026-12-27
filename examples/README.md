@@ -178,6 +178,10 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `create-issue-oo` | OO | Create an issue with `Repository.create_issue` |
 | `update-issue` | Functional | Change an issue title with `UpdateIssue` |
 | `update-issue-oo` | OO | Change an issue title with `Issue.update` |
+| `lock-issue` | Functional | Lock an issue or pull request conversation with `LockIssue` |
+| `lock-issue-oo` | OO | Lock an issue or pull request conversation with `Issue.lock` |
+| `unlock-issue` | Functional | Unlock an issue or pull request conversation with `UnlockIssue` |
+| `unlock-issue-oo` | OO | Unlock an issue or pull request conversation with `Issue.unlock` |
 | `add-issue-assignees` | Functional | Assign a user to an issue or pull request with `AddIssueAssignees` |
 | `add-issue-assignees-oo` | OO | Assign a user to an issue or pull request with `Issue.add_assignees` |
 | `remove-issue-assignees` | Functional | Remove an assignee from an issue or pull request with `RemoveIssueAssignees` |
@@ -201,6 +205,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `delete-issue-comment-oo` | OO | Permanently delete a comment with `IssueComment.delete` |
 
 The issue creation and update examples change real GitHub data. Set `GITHUB_TOKEN` to a personal access token with write access. For `create-issue` and `create-issue-oo`, pass the owner, repository name, title, and body as positional arguments. For `update-issue` and `update-issue-oo`, pass the owner, repository name, issue number, and replacement title. A pull request number changes that pull request’s title.
+
+The lock and unlock examples change who can comment on a real issue or pull request. Use a repository where you have push access. Set `GITHUB_TOKEN` to a personal access token with write access to Issues or Pull requests. Pass the owner, repository name, number and the word `lock` or `unlock` to confirm the operation. The lock examples use `resolved` as the reason. The OO examples check that the repository URL and number match the input exactly. Use the same case as GitHub.
 
 The assignee examples change real assignments. Use a repository where you have push access. Set `GITHUB_TOKEN` to a personal access token with write access to Issues or Pull requests. Pass the owner, repository name, issue or pull request number, and one login. Use the exact case of the owner and repository names. The `-oo` examples check the repository URL and issue number after lookup. They stop if either differs. Check the returned list. GitHub can ignore a change.
 

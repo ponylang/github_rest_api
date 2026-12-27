@@ -3896,6 +3896,46 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[PullRequestOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/lock-issue",
+      "49800",
+      "PUT /repos/a%2Fb/x%20y/issues/5000000000/lock HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.DeletedOrError]
+      =>
+        LockIssue._apply_at(base_url, "a/b", "x y", 5000000000, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/lock-issue-oo",
+      "49801",
+      "PUT /custom/issues/42/lock HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.DeletedOrError]
+      =>
+        try
+          _IssueAssigneeTests.issue(base_url + "/custom", creds)?.lock(LockSpam)
+        else
+          Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/unlock-issue",
+      "49802",
+      "DELETE /repos/a%2Fb/x%20y/issues/5000000000/lock HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.DeletedOrError]
+      =>
+        UnlockIssue._apply_at(base_url, "a/b", "x y", 5000000000, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/unlock-issue-oo",
+      "49803",
+      "DELETE /custom/issues/42/lock HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[req.DeletedOrError]
+      =>
+        try
+          _IssueAssigneeTests.issue(base_url + "/custom", creds)?.unlock()
+        else
+          Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[Issue](
       "operation-request-line/add-issue-assignees",
       "49200",
