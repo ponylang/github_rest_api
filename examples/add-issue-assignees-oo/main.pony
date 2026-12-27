@@ -26,8 +26,15 @@ actor Main
               .next[None]({(result: IssueOrError) =>
                 match \exhaustive\ result
                 | let issue: Issue =>
-                  issue.add_assignees([login])
-                    .next[None](PrintResult~apply(env))
+                  if not _MatchesTarget(
+                    owner, repo, issue.repository_url, number, issue.number)
+                  then
+                    env.err.print("The lookup returned a different target.")
+                    env.exitcode(1)
+                  else
+                    issue.add_assignees([login])
+                      .next[None](PrintResult~apply(env))
+                  end
                 | let e: RequestError =>
                   env.err.print(e.message())
                   env.exitcode(1)
@@ -47,6 +54,20 @@ actor Main
         "Usage: add-issue-assignees-oo OWNER REPO ISSUE_NUMBER LOGIN")
       env.exitcode(1)
     end
+
+primitive _MatchesTarget
+  fun apply(
+    owner: String,
+    repo: String,
+    url: String,
+    requested: I64,
+    returned: I64)
+    : Bool
+  =>
+    if requested != returned then return false end
+    let expected: String val =
+      "https://api.github.com/repos/" + owner + "/" + repo
+    url == expected
 
 primitive PrintResult
   """
