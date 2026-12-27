@@ -44,6 +44,7 @@ All notable changes to this project will be documented in this file. This projec
 - Read commit status history and combined status ([PR #296](https://github.com/ponylang/github_rest_api/pull/296))
 - Post commit statuses ([PR #297](https://github.com/ponylang/github_rest_api/pull/297))
 - Read the merge timestamp on a pull request ([PR #299](https://github.com/ponylang/github_rest_api/pull/299))
+- Download release assets to a file ([PR #301](https://github.com/ponylang/github_rest_api/pull/301))
 
 ### Changed
 
