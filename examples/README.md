@@ -1,6 +1,6 @@
 # Examples
 
-Examples come in two styles: **functional** (calling operation primitives directly) and **OO** (chaining through `GitHub` and model convenience methods). Both styles produce the same results; use whichever fits your application's structure.
+Examples come in two styles: **functional** (calling operation primitives directly) and **OO** (chaining through `GitHub` and model convenience methods).
 
 Each example has its own `Makefile`. Build with `make ssl=3.0.x` (or the SSL version matching your system), which puts the binary in `build/release/`. Add `config=debug` for a debug build in `build/debug/`. The examples share their build rules in `example.mk`.
 
@@ -158,6 +158,10 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `create-issue-oo` | OO | Create an issue with `Repository.create_issue` |
 | `update-issue` | Functional | Change an issue title with `UpdateIssue` |
 | `update-issue-oo` | OO | Change an issue title with `Issue.update` |
+| `add-issue-assignees` | Functional | Assign a user to an issue or pull request with `AddIssueAssignees` |
+| `add-issue-assignees-oo` | OO | Assign a user to an issue or pull request with `Issue.add_assignees` |
+| `remove-issue-assignees` | Functional | Remove an assignee from an issue or pull request with `RemoveIssueAssignees` |
+| `remove-issue-assignees-oo` | OO | Remove an assignee from an issue or pull request with `Issue.remove_assignees` |
 | `get-issue` | Functional | Fetch an issue by number |
 | `get-issue-oo` | OO | Same as `get-issue`, chaining through `Repository.get_issue()` |
 | `get-issues` | Functional | List issues in a repository with sort, direction, and filter options |
@@ -176,7 +180,9 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `delete-issue-comment` | Functional | Permanently delete a comment with `DeleteIssueComment` |
 | `delete-issue-comment-oo` | OO | Permanently delete a comment with `IssueComment.delete` |
 
-Both pairs of issue write examples change real GitHub data. Set `GITHUB_TOKEN` to a personal access token with write access. For `create-issue` and `create-issue-oo`, pass the owner, repository name, title, and body as positional arguments. For `update-issue` and `update-issue-oo`, pass the owner, repository name, issue number, and replacement title. A pull request number changes that pull request’s title.
+The issue creation and update examples change real GitHub data. Set `GITHUB_TOKEN` to a personal access token with write access. For `create-issue` and `create-issue-oo`, pass the owner, repository name, title, and body as positional arguments. For `update-issue` and `update-issue-oo`, pass the owner, repository name, issue number, and replacement title. A pull request number changes that pull request’s title.
+
+The assignee examples change real assignments. Use a repository where you have push access. Set `GITHUB_TOKEN` to a personal access token with write access to Issues or Pull requests. Pass the owner, repository name, issue or pull request number, and one login. Use the exact case of the owner and repository names. The `-oo` examples check the repository URL and issue number after lookup. They stop if either differs. Check the returned list. GitHub can ignore a change.
 
 The comment update and delete examples change real comments. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, and comment ID as positional arguments. For updates, pass the replacement text as the fourth argument. Use the comment ID from the end of the comment’s API URL. In the links that the list examples print, the comment ID follows `#issuecomment-`.
 

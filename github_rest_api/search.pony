@@ -16,7 +16,9 @@ primitive SearchIssues
     : Promise[IssueSearchResultsOrError]
   =>
     """
-    Searches issues matching the given query string.
+    Searches issues matching the given query string. An issue can have
+    `None` for `assignees` if GitHub omits the list or returns `null`.
+    A malformed assignee fails conversion of the page.
     """
     _apply_at("https://api.github.com", query, creds)
 

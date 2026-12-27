@@ -108,7 +108,11 @@ type SortDirection is (SortAscending | SortDescending)
 class val Issue
   """
   A GitHub issue. You can update it, create or list its comments, and change
-  its labels. The `pull_request` field is present when the issue
+  its labels and assignees. The `assignees` array lists the users GitHub
+  returned. An empty array means no assignments. `None` means the response
+  omitted the list or set it to `null`.
+
+  The `pull_request` field is present when the issue
   is a pull request. Each item in `labels` is a repository label: calling
   `update` or `delete` on it edits or permanently deletes the label across
   the entire repository, not just on this issue.
@@ -121,13 +125,15 @@ class val Issue
   `remove_all_labels` sends it to a URL from `labels_url`. Both `add_labels`
   and `set_labels` send label names there even without a token. Calling
   `update` or `delete` on an item in `labels` sends that token to that
-  label's `url`.
+  label's `url`. Both `add_assignees` and `remove_assignees` send logins
+  and any token to a URL that starts with `repository_url`.
   """
   let _creds: req.Credentials
   let number: I64
   let title: String
   let user: User
   let labels: Array[Label] val
+  let assignees: (Array[User] val | None)
   let state: (String | None)
   let body: (String | None)
   let pull_request: (IssuePullRequest | None)
@@ -152,7 +158,8 @@ class val Issue
     labels': Array[Label] val,
     state': (String | None),
     body': (String | None),
-    pull_request': (IssuePullRequest | None) = None)
+    pull_request': (IssuePullRequest | None) = None,
+    assignees': (Array[User] val | None) = None)
   =>
     _creds = creds
     url = url'
@@ -168,6 +175,7 @@ class val Issue
     state = state'
     body = body'
     pull_request = pull_request'
+    assignees = assignees'
 
   fun update(
     new_title: (String | None) = None,
@@ -215,6 +223,34 @@ class val Issue
     Fetches the comments on this issue as a paginated list.
     """
     GetIssueComments.by_url(comments_url, _creds)
+
+  fun add_assignees(logins: Array[String] val): Promise[IssueOrError] =>
+    """
+    Assign users to an issue or pull request. Other assignments
+    stay in place. Use a trusted `repository_url`. This method sends the
+    logins and any token there. Check `assignees` on the new `Issue`.
+    See `AddIssueAssignees` for permissions and limits.
+    """
+    _IssueAssigneeWrite(
+      _RepositoryURL.from_repository(repository_url),
+      number,
+      AddIssueAssignees,
+      logins,
+      _creds)
+
+  fun remove_assignees(logins: Array[String] val): Promise[IssueOrError] =>
+    """
+    Remove users from an issue or pull request. Other assignments
+    stay in place. Use a trusted `repository_url`. This method sends the
+    logins and any token there. Check `assignees` on the new `Issue`.
+    See `RemoveIssueAssignees` for permissions and limits.
+    """
+    _IssueAssigneeWrite(
+      _RepositoryURL.from_repository(repository_url),
+      number,
+      RemoveIssueAssignees,
+      logins,
+      _creds)
 
   fun get_labels(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Label] | req.RequestError)]
@@ -481,7 +517,10 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
   `get_comments`, `create_comment`, `get_labels`, `add_labels`, `set_labels`,
   `remove_label` or `remove_all_labels` on the returned `Issue`, or `update`
   or `delete` on any item in `labels`, sends that token to the corresponding
-  parsed URL.
+  parsed URL. The assignee methods send logins and any token to a URL
+  based on `repository_url`. A non-null `assignees` field must be an array
+  of users. A malformed field or user fails conversion of the issue and
+  any page that contains it.
   """
   fun apply(
     json: JSONNav,
@@ -517,6 +556,18 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
       labels.push(l)
     end
 
+    let assigned = json("assignees")
+    let assignees: (Array[User] val | None) =
+      if _JSONAbsentOrNull(assigned) then
+        None
+      else
+        let users = recover trn Array[User] end
+        for item in assigned.as_array()?.values() do
+          users.push(UserJSONConverter(JSONNav(item), creds)?)
+        end
+        consume users
+      end
+
     let pr_json = json("pull_request")
     let pull_request =
       match pr_json.json()
@@ -541,4 +592,5 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
       consume labels,
       state,
       body,
-      pull_request)
+      pull_request,
+      assignees)
