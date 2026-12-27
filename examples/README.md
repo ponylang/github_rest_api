@@ -327,6 +327,12 @@ The three list examples print the first page of checks for a commit in `ponylang
 | `get-repository-tags` | Functional | List tags in `ponylang/github_rest_api` with `GetRepositoryTags` |
 | `get-repository-tags-oo` | OO | List the same tags with `Repository.get_tags` |
 | `get-tag-commit-oo` | OO | Fetch the commit for the first listed tag with `Tag.get_commit` |
+| `get-git-reference` | Functional | Look up the target of `tags/0.16.0` with `GetGitReference` |
+| `get-git-reference-oo` | OO | Look up the target of `tags/0.16.0` with `Repository.get_git_reference` |
+| `get-matching-git-references` | Functional | List branch references with `GetMatchingGitReferences` |
+| `get-matching-git-references-oo` | OO | List branch references with `Repository.get_matching_git_references` |
+
+The Git reference examples read `ponylang/github_rest_api`. An annotated tag points to a tag object. Its SHA can differ from the commit SHA that `get-repository-tags` prints.
 
 ## Labels
 

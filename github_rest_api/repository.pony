@@ -27,6 +27,7 @@ class val Repository
   `https://api.github.com`. The `create_dispatch` method also sends the
   event name and payload to an endpoint under `url`. The
   `create_commit_status` method sends the report to `statuses_url`.
+  Both Git reference lookups use endpoints under `url`.
   """
   let _creds: req.Credentials
   let id: I64
@@ -369,6 +370,31 @@ class val Repository
     | let u: String => GetBranch._by_url(u, _creds)
     | let e: req.InvalidURL => Promise[BranchOrError] .> apply(e)
     end
+
+  fun get_git_reference(git_ref: String): Promise[GitReferenceOrError] =>
+    """
+    Fetch one Git reference by name.
+    Pass `heads/main` or `tags/0.16.0` without the leading `refs/`.
+    A missing reference gives `UnexpectedStatus` with status 404.
+    Use a trusted `url`. This method sends any token to an endpoint
+    under that URL.
+    """
+    GetGitReference._get(_RepositoryURL.from_repository(url), git_ref, _creds)
+
+  fun get_matching_git_references(prefix: String)
+    : Promise[GitReferencesOrError]
+  =>
+    """
+    List references that start with `prefix`.
+    Pass a prefix such as `heads/feature` without the leading `refs/`.
+    GitHub returns an empty array if nothing matches. An empty prefix
+    requests all references in one response. Use a narrow prefix to
+    limit memory use.
+    Use a trusted `url`. This method sends any token to an endpoint
+    under that URL.
+    """
+    GetMatchingGitReferences._get(
+      _RepositoryURL.from_repository(url), prefix, _creds)
 
   fun get_tags(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Tag] | req.RequestError)]
