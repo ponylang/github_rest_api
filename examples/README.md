@@ -436,6 +436,8 @@ Passing a pull request number to `remove-all-issue-labels` or `remove-all-issue-
 | `get-release-oo` | OO | Fetch release `477082707` by ID with `Repository.get_release` |
 | `get-repository-releases` | Functional | List the first page of releases with `GetRepositoryReleases` |
 | `get-repository-releases-oo` | OO | List the first page of releases with `Repository.get_releases` |
+| `generate-release-notes` | Functional | Preview release notes with `GenerateReleaseNotes` |
+| `generate-release-notes-oo` | OO | Preview release notes with `Repository.generate_release_notes` |
 | `create-release` | Functional | Create a release on a repository |
 | `create-release-oo` | OO | Same as `create-release`, chaining through `Repository.create_release()` |
 | `update-release` | Functional | Change a release display name with `UpdateRelease` |
@@ -454,6 +456,8 @@ Passing a pull request number to `remove-all-issue-labels` or `remove-all-issue-
 | `update-release-asset-oo` | OO | Rename a release asset with `Asset.update` |
 | `delete-release-asset` | Functional | Permanently delete a release asset with `DeleteReleaseAsset` |
 | `delete-release-asset-oo` | OO | Permanently delete a release asset with `Asset.delete` |
+
+The `generate-release-notes` and `generate-release-notes-oo` examples print the size of the proposed Markdown body in bytes. GitHub does not save the notes or create a release. Set `GITHUB_TOKEN` to a token with write access to Contents. Pass `OWNER REPO TAG` for an existing tag. Match the case of the owner and repository names. The OO example stops if the release URL differs from the expected template.
 
 The release update and delete examples change real GitHub releases. Set `GITHUB_TOKEN` to a personal access token with write access. For `update-release` and `update-release-oo`, pass the owner, repository name, release ID, and replacement name as positional arguments. For `delete-release` and `delete-release-oo`, pass the owner, repository name, and release ID. Obtain the numeric release ID from `Release.id` or the end of the release's API `url` (the web URL uses the tag name instead). Deleting a release leaves the Git tag in the repository.
 

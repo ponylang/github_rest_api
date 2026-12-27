@@ -34,6 +34,8 @@ class val Repository
   endpoints under `url`.
   Tree lookups send the SHA or reference name and any token to an
   endpoint under `url`.
+  Release notes previews send tag names, any supplied options and any
+  token to an endpoint under `releases_url`.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
   Content and README lookups send any supplied path, Git reference and
@@ -641,6 +643,32 @@ class val Repository
       GetReleaseAsset.by_url(tpl.expand(vars), _creds)
     | let e: ut.URITemplateParseError =>
       Promise[AssetOrError] .> apply(req.InvalidURL(e.message))
+    end
+
+  fun generate_release_notes(
+    tag_name: String,
+    target_commitish: (String | None) = None,
+    previous_tag_name: (String | None) = None,
+    configuration_file_path: (String | None) = None)
+    : Promise[GeneratedReleaseNotesOrError]
+  =>
+    """
+    Preview a release name and body. See `GenerateReleaseNotes` for
+    options, permissions and errors. Use a trusted `releases_url`.
+    The request sends the options and any token to an endpoint under
+    that URL. A query or fragment in the expanded URL gives `InvalidURL`.
+    """
+    match \exhaustive\ ut.URITemplateParse(releases_url)
+    | let tpl: ut.URITemplate =>
+      GenerateReleaseNotes._generate(
+        tpl.expand(ut.URITemplateVariables),
+        tag_name,
+        _creds,
+        target_commitish,
+        previous_tag_name,
+        configuration_file_path)
+    | let e: ut.URITemplateParseError =>
+      Promise[GeneratedReleaseNotesOrError] .> apply(req.InvalidURL(e.message))
     end
 
   fun create_release(
@@ -1718,6 +1746,8 @@ primitive RepositoryJSONConverter
   lookups send the object SHA and any token to endpoints under `url`.
   Tree lookups send the SHA or reference name and any token to an
   endpoint under `url`.
+  Release notes previews send tag names, any supplied options and any
+  token to an endpoint under `releases_url`.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
   """
