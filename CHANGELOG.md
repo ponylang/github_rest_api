@@ -56,6 +56,7 @@ All notable changes to this project will be documented in this file. This projec
 - Lock and unlock issue conversations ([PR #313](https://github.com/ponylang/github_rest_api/pull/313))
 - Read annotated Git tags ([PR #314](https://github.com/ponylang/github_rest_api/pull/314))
 - List repository contributors ([PR #315](https://github.com/ponylang/github_rest_api/pull/315))
+- Create annotated Git tag objects ([PR #316](https://github.com/ponylang/github_rest_api/pull/316))
 
 ### Changed
 
