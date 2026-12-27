@@ -169,6 +169,7 @@ actor \nodoc\ Main is TestList
     _ReleaseWriteTests.tests(test)
     _ReleaseAssetTests.tests(test)
     _UploadAssetTests.tests(test)
+    _DownloadTests.tests(test)
     _RepositoryDispatchTests.tests(test)
     _WorkflowDispatchTests.tests(test)
     _WorkflowRunTests.tests(test)

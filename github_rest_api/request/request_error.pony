@@ -15,7 +15,8 @@ type RequestError is
   | ConversionFailed )
   """
   A failed GitHub API request. Every operation fulfills its promise with
-  either its result or a `RequestError`.
+  its result or a `RequestError`. A download can also return
+  `DownloadWriteFailed` for a file error.
 
   Each kind of failure is its own type and has methods for only the data that
   exists for it: `UnexpectedStatus` has `status()` and `response_body()`, and
@@ -110,7 +111,7 @@ primitive ConnectionClosedEarly
 
 primitive RequestTimedOut
   """
-  The request exceeded its deadline. Binary uploads have 300 seconds.
+  The request exceeded its deadline. Binary transfers have 300 seconds.
   Other requests have 60 seconds. The deadline covers the DNS lookup,
   TCP connect, TLS handshake, redirects, request and response. The request
   may have reached GitHub. If GitHub acted on it, retrying a request that
@@ -127,7 +128,8 @@ primitive InvalidHTTPResponse
   The response could not be read as HTTP or assembled after it was read, or
   it was larger than a limit: 8 KiB for the status line, 8 KiB for all header
   lines together, 8 KiB for all trailer lines together, 128 bytes for a
-  chunk-size line, and 10 MiB for the body. GitHub received the request and
+  chunk-size line, and 10 MiB for the body. A successful release asset
+  download has a 2 GiB body limit instead. GitHub received the request and
   may have acted on it, so retrying a request that changes something, such as
   a POST, can repeat the change.
   """
@@ -152,7 +154,8 @@ class val UnexpectedStatus
 
   new val create(status': U16, response_body': String) =>
     """
-    The response had status `status'` and body `response_body'`.
+    The response had status `status'`. The caller receives `response_body'`,
+    which is empty after a download redirect.
     """
     _status = status'
     _response_body = response_body'
@@ -166,14 +169,16 @@ class val UnexpectedStatus
   fun response_body(): String =>
     """
     The body of the response. It can include the caller's IP address.
+    After a download redirect this returns an empty string to avoid
+    exposing a signed URL.
     """
     _response_body
 
   fun message(): String =>
     """
     Returns "Unexpected HTTP status " followed by the status, such as
-    "Unexpected HTTP status 404". The response body is in `response_body()`,
-    not in the message.
+    "Unexpected HTTP status 404". See `response_body()` for when the
+    response body is available.
     """
     "Unexpected HTTP status " + _status.string()
 
@@ -182,8 +187,8 @@ class val RateLimited
   GitHub refused the request because the caller exceeded a rate limit.
   GitHub's documentation asks clients to wait before retrying and warns that
   requests made while rate limited can get an integration banned. It does not
-  say whether a refused request was carried out. `status()` is 403 or 429,
-  and `response_body()` returns the body.
+  say whether a refused request was carried out. `status()` is 403 or 429.
+  See `response_body()` for when the response body is available.
 
   A 403 or 429 is a rate limit when it has a `retry-after` header or when
   GitHub's error message says "rate limit"; any other 403 or 429 is an
@@ -210,9 +215,10 @@ class val RateLimited
     retry_at': (I64 | None))
   =>
     """
-    A rate limit response with status `status'` and body `response_body'`,
-    which says the caller can retry at `retry_at'`, in UTC epoch seconds, or
-    gives no time when `retry_at'` is `None`.
+    The rate limit response had status `status'`. The caller receives
+    `response_body'`, which is empty after a download redirect.
+    `retry_at'` is the retry time in UTC epoch seconds, or `None` when
+    GitHub gives no time.
     """
     _status = status'
     _response_body = response_body'
@@ -227,6 +233,8 @@ class val RateLimited
   fun response_body(): String =>
     """
     The body of the response. It can include the caller's IP address.
+    After a download redirect this returns an empty string to avoid
+    exposing a signed URL.
     """
     _response_body
 
@@ -260,10 +268,10 @@ class val RateLimited
 class val RedirectRefused
   """
   The response was a redirect of a kind the requester follows for this
-  method, and the requester refused it because the target is on another
-  origin, the `Location` is present but not valid, or the request already
-  used up its redirects. GitHub answered with a redirect, so it did not act on
-  the request, and retrying it fails the same way.
+  method. The requester disallows the target origin, the `Location` is
+  present but invalid, or the request already used up its redirects.
+  GitHub answered with a redirect, so it did not act on the request.
+  Retrying it fails the same way.
   """
   let _status: U16
   let _message: String

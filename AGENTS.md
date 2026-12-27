@@ -23,9 +23,9 @@ make clean                              # clean build artifacts + corral deps
 
 ## Architecture
 
-Every API operation returns `Promise[(T | RequestError)]`. An operation primitive (for example `GetRepository`) builds the URL by RFC 6570 template expansion, then hands off to a short-lived request actor in the `request/` subpackage that owns an HTTP connection; a converter turns the response into a model, and the promise is fulfilled with the model or a `RequestError`. Paginated results come back as `PaginatedList[A]`, whose `prev_page()`/`next_page()` fetch through `LinkedJSONRequester`, also in `request/`, following the HTTP `Link` header.
+Operation primitives build URLs and pass work to short-lived actors in `request/`. Each actor owns one HTTP connection. Callers receive results through promises.
 
-The `request/` subpackage is self-contained HTTP infrastructure — it imports nothing from the parent package.
+Keep HTTP infrastructure in `request/`. Do not import the parent package from it.
 
 ## Conventions
 

@@ -2,7 +2,7 @@ use "time"
 
 primitive _RequestDeadline
   """
-  A binary upload has 300 seconds. Other requests have 60 seconds. The time
+  Binary transfers have 300 seconds. Other requests have 60 seconds. The time
   spent on the DNS lookup, the TCP connect, the TLS handshake, every redirect
   hop, and the response all counts. When it runs out, the request fails with
   `RequestTimedOut`.

@@ -442,12 +442,8 @@ class val Repository
   fun get_release_asset(asset_id: I64): Promise[AssetOrError] =>
     """
     Fetches metadata for a release asset by its numeric ID. Returns an
-    `Asset` rather than the file bytes. Use `Asset.browser_download_url` for
-    public repositories, or request `Asset.url` with
-    `Accept: application/octet-stream` outside this library for private
-    repositories. GitHub responds with a redirect to a download URL; do not
-    forward the `Authorization` header across that redirect. A null asset
-    uploader causes `ConversionFailed`.
+    `Asset`. Use `Asset.download` or `DownloadReleaseAsset` to get the file
+    bytes. A null asset uploader causes `ConversionFailed`.
 
     If you construct a repository or convert JSON yourself, use a trusted
     `releases_url`. If your credentials include a token, `get_release_asset`

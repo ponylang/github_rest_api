@@ -132,7 +132,7 @@ GetReleaseAssets(owner, repo, release_id, creds)
 release.get_assets()
 ```
 
-Use `GetReleaseAsset` or `Repository.get_release_asset()` to fetch metadata for a single asset by its numeric ID. Both return an `Asset` rather than the file bytes. Use `Asset.browser_download_url` to download public release assets. For private repositories, request `Asset.url` with `Accept: application/octet-stream` outside this library. GitHub responds with a redirect to a download URL; do not forward the `Authorization` header across that redirect.
+Use `GetReleaseAsset` or `Repository.get_release_asset()` to fetch metadata for a single asset by its numeric ID. Both return an `Asset`. Use `Asset.download` or `DownloadReleaseAsset` to download the file bytes.
 
 ```pony
 GetReleaseAsset(owner, repo, asset_id, creds)

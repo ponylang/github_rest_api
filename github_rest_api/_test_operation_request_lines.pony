@@ -14,6 +14,16 @@ primitive \nodoc\ _OperationRequestLineTests
   fun tests(test: PonyTest) =>
     test(_TestIssueCommentsURLDefaultHost)
     test(_TestAuthenticatedUser)
+    test(_TestAssetDownload(
+      "operation-request-line/download-release-asset",
+      "49000",
+      _DownloadTests._reply(200, "a\x00b"),
+      "a\x00b"))
+    test(_TestAssetDownload(
+      "operation-request-line/download-release-asset-oo",
+      "49001",
+      _DownloadTests._reply(200, "b\x00a"),
+      "b\x00a" where oo = true))
 
     test(_TestFollowsNextPage[User](
       "user/followers/follows-next-page",
