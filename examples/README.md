@@ -226,8 +226,12 @@ The comment update and delete examples change real comments. Set `GITHUB_TOKEN` 
 | `create-pull-request-comment-oo` | OO | Post a conversation comment with `PullRequest.create_comment` |
 | `check-pull-request-merged` | Functional | Check whether `ponylang/github_rest_api` pull request #272 has been merged with `CheckPullRequestMerged` |
 | `check-pull-request-merged-oo` | OO | Check whether `ponylang/github_rest_api` pull request #272 has been merged with `PullRequest.is_merged` |
+| `update-pull-request-branch` | Functional | Merge the base tip into the pull request branch with `UpdatePullRequestBranch` |
+| `update-pull-request-branch-oo` | OO | Merge the base tip into the pull request branch with `PullRequest.update_branch` |
 | `merge-pull-request` | Functional | Squash a pull request with `MergePullRequest` |
 | `merge-pull-request-oo` | OO | Squash a pull request with `PullRequest.merge` |
+
+The branch update examples ask GitHub to merge the base tip into a real pull request branch. Run only one. Set `GITHUB_TOKEN` to a token with write access to Pull requests. Pass `OWNER REPO NUMBER EXPECTED_HEAD_SHA`. Supply the full 40-digit hexadecimal head SHA you reviewed. GitHub rejects a changed head. Use the exact case of the owner and repository names. The `-oo` example checks the returned pull request URL and number before the write. Check the branch before you retry.
 
 The merge examples merge a real pull request into its base branch. Run only one of the two examples. Set `GITHUB_TOKEN` to a personal access token with write access. Pass the owner, repository name, pull request number and the head SHA you reviewed. GitHub rejects a different head. The repository must allow squash merges.
 

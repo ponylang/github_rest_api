@@ -8,7 +8,8 @@ type PullRequestOrError is (PullRequest | req.RequestError)
 class val PullRequest
   """
   A GitHub pull request. You can update it, merge it or check its merge
-  status. You can list commits, changed files and reviews. You can also read
+  status. Use `update_branch` to bring the base changes into the pull
+  request branch. You can list commits, changed files and reviews. You can read
   or post comments and manage review requests.
 
   `merged_at` holds the merge timestamp from this response. It is `None`
@@ -28,6 +29,8 @@ class val PullRequest
   sends it to `url + "/commits"`. Both `get_reviews` and `create_review`
   send it to `url + "/reviews"`. The `get_review` method sends the token to
   `url + "/reviews/"` followed by the review ID.
+  The `update_branch` method sends any expected head SHA and token to
+  `url + "/update-branch"`.
   The reviewer methods send the token to `url + "/requested_reviewers"`
   or its `/rerequest` endpoint. Writes send the user logins and any team
   slugs to the same destinations.
@@ -267,6 +270,19 @@ class val PullRequest
     """
     _GetPaginatedList[CommitSummary](
       url + "/commits", CommitSummaryJSONConverter, _creds, per_page)
+
+  fun update_branch(expected_head_sha: (String | None) = None)
+    : Promise[PullRequestBranchUpdateOrError]
+  =>
+    """
+    Ask GitHub to merge the base tip into this pull request branch.
+    Pass the reviewed head SHA to reject a changed head. With `None`,
+    GitHub uses the current head. The base branch can still change.
+    See `UpdatePullRequestBranch` for permissions and retry guidance.
+    Use a trusted `url`. This method sends any token and expected SHA
+    to an endpoint under that URL. A query or fragment causes `InvalidURL`.
+    """
+    UpdatePullRequestBranch._send(url, _creds, expected_head_sha)
 
   fun merge(
     sha: (String | None) = None,
@@ -535,7 +551,9 @@ primitive PullRequestJSONConverter is
   `url + "/commits"`, `url + "/comments"`, `files_url` (derived from `url`),
   `comments_url`, `url + "/reviews"`, `url + "/requested_reviewers"` or
   endpoints under those review and reviewer URLs.
-  Methods on `base.repo` send it to that repository's API URLs. Calling
+  The `update_branch` method sends any expected head SHA and token to
+  `url + "/update-branch"`.
+  Methods on `base.repo` send the token to that repository's API URLs. Calling
   `update` or `delete` on any item in `labels` sends it to that label's `url`.
   """
   fun apply(
