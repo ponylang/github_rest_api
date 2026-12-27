@@ -264,17 +264,29 @@ primitive GetRepositoryWorkflowRuns
   =>
     match \exhaustive\ repository_url
     | let url: String =>
-      let params = recover trn Array[(String, String)] end
-      if branch != "" then params.push(("branch", branch)) end
-      if event != "" then params.push(("event", event)) end
-      if head_sha != "" then params.push(("head_sha", head_sha)) end
-      match per_page
-      | let n: PerPage => params.push(("per_page", n().string()))
-      end
-      let target: String =
-        url + "/actions/runs" + req.QueryParams(consume params)
-      _NamedArrayPage[WorkflowRun]("workflow_runs", WorkflowRunJSONConverter)
-        .fetch(target, creds)
+      _WorkflowRuns(
+        url + "/actions/runs", creds, branch, event, head_sha, per_page)
     | let e: req.InvalidURL =>
       Promise[(PaginatedList[WorkflowRun] | req.RequestError)] .> apply(e)
     end
+
+primitive _WorkflowRuns
+  fun apply(
+    url: String,
+    creds: req.Credentials,
+    branch: String,
+    event: String,
+    head_sha: String,
+    per_page: (PerPage | None))
+    : Promise[(PaginatedList[WorkflowRun] | req.RequestError)]
+  =>
+    let params = recover trn Array[(String, String)] end
+    if branch != "" then params.push(("branch", branch)) end
+    if event != "" then params.push(("event", event)) end
+    if head_sha != "" then params.push(("head_sha", head_sha)) end
+    match per_page
+    | let n: PerPage => params.push(("per_page", n().string()))
+    end
+    let target: String = url + req.QueryParams(consume params)
+    _NamedArrayPage[WorkflowRun]("workflow_runs", WorkflowRunJSONConverter)
+      .fetch(target, creds)

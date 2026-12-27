@@ -101,6 +101,12 @@ The OO examples use one token for both requests. Use the exact spelling and case
 
 | Example | Style | Description |
 |---------|-------|-------------|
+| `get-repository-workflows` | Functional | List the first page of workflows with `GetRepositoryWorkflows` |
+| `get-repository-workflows-oo` | OO | List the first page of workflows with `Repository.get_workflows` |
+| `get-workflow` | Functional | Show the PR workflow with `GetWorkflow` |
+| `get-workflow-oo` | OO | Show the PR workflow with `Repository.get_workflow` |
+| `get-workflow-runs` | Functional | List recent runs of the PR workflow with `GetWorkflowRuns` |
+| `get-workflow-runs-oo` | OO | List recent runs of the PR workflow with `Workflow.get_runs` |
 | `get-repository-workflow-runs` | Functional | List recent workflow runs with `GetRepositoryWorkflowRuns` |
 | `get-repository-workflow-runs-oo` | OO | List recent workflow runs with `Repository.get_workflow_runs` |
 | `get-workflow-run` | Functional | Fetch a workflow run by ID with `GetWorkflowRun` |
@@ -112,7 +118,9 @@ The OO examples use one token for both requests. Use the exact spelling and case
 | `dispatch-workflow` | Functional | Start a workflow with `DispatchWorkflow` |
 | `dispatch-workflow-oo` | OO | Start a workflow with `Repository.dispatch_workflow` |
 
-The read examples use `ponylang/github_rest_api` without a token. Run `get-repository-workflow-runs` or `get-repository-workflow-runs-oo` to see recent run IDs. Pass one of these IDs to `get-workflow-run` or `get-workflow-run-oo`.
+The read examples use `ponylang/github_rest_api` without a token. The workflow lookup and workflow-specific run examples use the file name `pr.yml`. To use a workflow ID, replace `"pr.yml"` in `main.pony` with the decimal ID in quotes.
+
+Run `get-repository-workflow-runs` or `get-repository-workflow-runs-oo` to see recent run IDs. Pass one of these IDs to `get-workflow-run` or `get-workflow-run-oo`.
 
 Pass a run ID to `get-workflow-run-jobs` or `get-workflow-run-jobs-oo`. Each example lists the first page of jobs. Pass a job ID from that page to `get-workflow-job` or `get-workflow-job-oo` to see the step results.
 

@@ -11,7 +11,7 @@ class val Repository
   unstar a repository, check star status and check assignees. Fetch branches,
   tags, commits, forks, assignees, issues, labels, milestones, pull requests,
   conversation comments, pull request review comments, releases and release
-  assets. You can also compare two refs and start workflows. List workflow
+  assets. You can compare refs and list, fetch or start workflows. List workflow
   runs and artifacts or fetch a workflow run, job, artifact or check run
   by ID. Send events with `create_dispatch`.
 
@@ -849,6 +849,25 @@ class val Repository
     """
     GetRepositoryWorkflowArtifacts._get(
       _RepositoryURL.from_repository(url), _creds, per_page, artifact_name)
+
+  fun get_workflows(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Workflow] | req.RequestError)]
+  =>
+    """
+    Lists GitHub Actions workflows. Use a trusted repository `url`.
+    This method sends your token, if any, to that host. A query or
+    fragment in `url` causes `InvalidURL`.
+    """
+    GetRepositoryWorkflows._get(
+      _RepositoryURL.from_repository(url), _creds, per_page)
+
+  fun get_workflow(workflow: String): Promise[WorkflowOrError] =>
+    """
+    Fetches a workflow by file name or decimal ID. See `GetWorkflow`.
+    Use a trusted repository `url`. This method sends your token, if any,
+    to that host. A query or fragment in `url` causes `InvalidURL`.
+    """
+    GetWorkflow._get(_RepositoryURL.from_repository(url), workflow, _creds)
 
   fun get_workflow_job(job_id: I64): Promise[WorkflowJobOrError] =>
     """
