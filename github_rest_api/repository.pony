@@ -31,6 +31,8 @@ class val Repository
   Git reference operations send reference names, any target SHA and any
   token to endpoints under `url`.
   Annotated tag lookups send the tag SHA and any token under `url`.
+  Tree lookups send the SHA or reference name and any token to an
+  endpoint under `url`.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
   Content and README lookups send any supplied path, Git reference and
@@ -362,7 +364,9 @@ class val Repository
     Pass an unencoded path relative to the repository root.
     Use `""` for the root. An empty component, `.` or `..` gives
     `InvalidURL`. A directory listing has at most 1,000 entries.
-    For larger directories, the list can be incomplete.
+    For larger directories, the list can be incomplete. To list paths
+    with `get_git_tree`, pass a tree SHA or reference name and check
+    `GitTree.truncated`.
 
     Pass a branch, tag or commit SHA as `git_ref`. Omit it to use
     the default branch. An empty `git_ref` gives `InvalidURL`.
@@ -518,6 +522,19 @@ class val Repository
       _creds,
       object_type,
       tagger)
+
+  fun get_git_tree(tree_ref: String, recursive: Bool = false)
+    : Promise[GitTreeOrError]
+  =>
+    """
+    List one level of a Git tree or include descendants with `recursive`.
+    Check `GitTree.truncated` for an incomplete listing. See `GetGitTree`
+    for permissions and errors. Use a trusted `url`. The request sends
+    the reference and any token to an endpoint under that URL. A query
+    or fragment in `url` causes `InvalidURL`.
+    """
+    GetGitTree._get(
+      _RepositoryURL.from_repository(url), tree_ref, _creds, recursive)
 
   fun get_git_tag(tag_sha: String): Promise[GitTagOrError] =>
     """
@@ -1689,6 +1706,8 @@ primitive RepositoryJSONConverter
   expanded `statuses_url`. Git reference writes send names, any target
   SHA and any token to endpoints under `url`. Annotated tag lookups
   send the tag SHA and any token to an endpoint under `url`.
+  Tree lookups send the SHA or reference name and any token to an
+  endpoint under `url`.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
   """

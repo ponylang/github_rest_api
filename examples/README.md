@@ -359,6 +359,8 @@ The three list examples print the first page of checks for a commit in `ponylang
 | `get-repository-tags` | Functional | List tags in `ponylang/github_rest_api` with `GetRepositoryTags` |
 | `get-repository-tags-oo` | OO | List the same tags with `Repository.get_tags` |
 | `get-tag-commit-oo` | OO | Fetch the commit for the first listed tag with `Tag.get_commit` |
+| `get-git-tree` | Functional | List paths recursively with `GetGitTree` |
+| `get-git-tree-oo` | OO | List paths recursively with `Repository.get_git_tree` |
 | `get-git-tag` | Functional | Read the annotated tag `0.16.0` with `GetGitTag` |
 | `get-git-tag-oo` | OO | Read the annotated tag `0.16.0` with `Repository.get_git_tag` |
 | `get-git-reference` | Functional | Look up the target of `tags/0.16.0` with `GetGitReference` |
@@ -373,6 +375,8 @@ The three list examples print the first page of checks for a commit in `ponylang
 | `update-git-reference-oo` | OO | Fast-forward a branch with `Repository.update_git_reference` |
 | `delete-git-reference` | Functional | Delete a branch with `DeleteGitReference` |
 | `delete-git-reference-oo` | OO | Delete a branch with `Repository.delete_git_reference` |
+
+The `get-git-tree` and `get-git-tree-oo` examples list the paths on `main` in `ponylang/github_rest_api`. They print each entry’s mode, object kind and path. They stop with an error if GitHub truncates the listing.
 
 The `get-git-tag`, `get-git-reference` and `get-matching-git-references` examples and their `-oo` versions read `ponylang/github_rest_api`. For an annotated tag, the Git reference points to a tag object. Pass that object’s SHA to `GetGitTag`. The `get-repository-tags` example prints the commit SHA.
 
