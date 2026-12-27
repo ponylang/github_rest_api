@@ -50,6 +50,7 @@ All notable changes to this project will be documented in this file. This projec
 - Add and remove issue assignees ([PR #306](https://github.com/ponylang/github_rest_api/pull/306))
 - Read Git references and their target SHAs ([PR #308](https://github.com/ponylang/github_rest_api/pull/308))
 - Create, update and delete Git references ([PR #309](https://github.com/ponylang/github_rest_api/pull/309))
+- Read repository files, directories and READMEs ([PR #310](https://github.com/ponylang/github_rest_api/pull/310))
 
 ### Changed
 
