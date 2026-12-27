@@ -55,6 +55,7 @@ All notable changes to this project will be documented in this file. This projec
 - Update a pull request branch from its base ([PR #312](https://github.com/ponylang/github_rest_api/pull/312))
 - Lock and unlock issue conversations ([PR #313](https://github.com/ponylang/github_rest_api/pull/313))
 - Read annotated Git tags ([PR #314](https://github.com/ponylang/github_rest_api/pull/314))
+- List repository contributors ([PR #315](https://github.com/ponylang/github_rest_api/pull/315))
 
 ### Changed
 
