@@ -9,8 +9,8 @@ class val Repository
   counts and API/clone URLs. You can create issues, labels, milestones, pull
   requests, releases and commit statuses. You can delete labels, star or
   unstar a repository, check star status and check assignees. Fetch branches,
-  tags, commits, forks, assignees, issues, labels, milestones, pull requests,
-  conversation comments, pull request review comments, releases and release
+  tags, commits, contributors, forks, assignees, issues, labels, milestones,
+  pull requests, conversation comments, review comments, releases and release
   assets. You can compare refs and list, fetch or start workflows. List workflow
   runs and artifacts or fetch a workflow run, job, artifact or check run
   by ID. Send events with `create_dispatch`. Read repository contents
@@ -302,6 +302,19 @@ class val Repository
     `get_forks` sends it there.
     """
     _GetPaginatedRepositories(forks_url, _creds, per_page)
+
+  fun get_contributors(
+    include_anonymous: Bool = false,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Contributor] | req.RequestError)]
+  =>
+    """
+    List contributors by commit count. Use a trusted `contributors_url`
+    without a query or fragment. The request sends any token to this URL.
+    See `GetRepositoryContributors` for anonymous entries and pagination.
+    """
+    GetRepositoryContributors._list(
+      contributors_url, _creds, include_anonymous, per_page)
 
   fun get_assignees(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[User] | req.RequestError)]

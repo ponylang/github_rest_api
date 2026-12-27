@@ -98,9 +98,30 @@ class val PaginatedListJSONConverter[A: Any val]
   `next_page()` get the credentials passed to `apply`.
   """
   let _converter: req.JSONConverter[A]
+  let _empty_page_creds: (req.Credentials | None)
 
   new val create(converter: req.JSONConverter[A]) =>
     _converter = converter
+    _empty_page_creds = None
+
+  new val _with_empty_page(
+    converter: req.JSONConverter[A],
+    empty_page_creds: (req.Credentials | None))
+  =>
+    _converter = converter
+    _empty_page_creds = empty_page_creds
+
+  fun val _failure(err: req.RequestError)
+    : (PaginatedList[A] | req.RequestError)
+  =>
+    // Only endpoints that define 204 as an empty page supply credentials.
+    match (_empty_page_creds, err)
+    | (let creds: req.Credentials, let e: req.UnexpectedStatus)
+      if e.status() == 204
+    =>
+      PaginatedList[A]._from_page(creds, this, [], None, None)
+    else err
+    end
 
   fun apply(
     json: JSONNav,
@@ -126,7 +147,8 @@ class val PaginatedListJSONConverter[A: Any val]
 
     PaginatedList[A]._from_page(
       creds,
-      PaginatedListJSONConverter[A](_converter),
+      PaginatedListJSONConverter[A]._with_empty_page(
+        _converter, _empty_page_creds),
       consume entries,
       prev,
       next)
@@ -166,7 +188,10 @@ actor PaginatedResultReceiver[A: Any val]
     end
 
   be failure(err: req.RequestError) =>
-    _p(err)
+    match _converter
+    | let c: PaginatedListJSONConverter[A] => _p(c._failure(err))
+    else _p(err)
+    end
 
 primitive _GetPaginatedList
   fun apply[A: Any val](
