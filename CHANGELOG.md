@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file. This projec
 
 ### Fixed
 
+- Restore builds with recent ponyc nightlies ([PR #303](https://github.com/ponylang/github_rest_api/pull/303))
 
 ### Added
 
