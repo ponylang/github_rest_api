@@ -30,7 +30,8 @@ actor NoContentRequester is
   (http_client.HTTPClientConnectionActor & _DeadlineTarget)
   """
   Check the response status without interpreting the success body.
-  `delete`, `put` and `post` expect 204. `post_created` expects 201.
+  `delete`, `put`, `put_with_body` and `post` expect 204.
+  `post_created` expects 201.
   `post_accepted` expects 202. Supply a trusted URL. The destination
   receives any token and request body.
 
@@ -89,6 +90,26 @@ actor NoContentRequester is
     _expected_status = 204
     _method = http_client.PUT
     _body = None
+    _remaining_redirects = _MaxRedirects()
+    _deadline = _RequestDeadline.from_now()
+    _connect(url)
+
+  new put_with_body(
+    creds: Credentials,
+    url: String,
+    body: String,
+    receiver: DeleteResultReceiver)
+  =>
+    """
+    Pass serialized JSON as `body`. The requester sends it unchanged
+    with PUT and expects 204 No Content. Supply a trusted URL.
+    The destination receives the body and any token.
+    """
+    _creds = creds
+    _receiver = receiver
+    _expected_status = 204
+    _method = http_client.PUT
+    _body = body
     _remaining_redirects = _MaxRedirects()
     _deadline = _RequestDeadline.from_now()
     _connect(url)

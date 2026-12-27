@@ -22,7 +22,7 @@ end
 
 Returned model objects provide convenience methods for related API calls —
 for example, a `Repository` can create labels and releases, and an `Issue`
-can create comments.
+can create comments or lock and unlock its conversation.
 
 Every request sends `X-GitHub-Api-Version: 2026-03-10`.
 """

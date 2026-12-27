@@ -1,0 +1,53 @@
+use "../../github_rest_api"
+use "../../github_rest_api/request"
+use ct = "constrained_types"
+use "net"
+
+actor Main
+  new create(env: Env) =>
+    try
+      if env.args.size() != 5 then error end
+      let owner = env.args(1)?
+      let repo = env.args(2)?
+      let number = env.args(3)?.i64()?
+      if env.args(4)? != "unlock" then error end
+      for part in [owner; repo].values() do
+        if (part == "") or (part == ".") or (part == "..") then error end
+        if part.contains("/") then error end
+      end
+      if (number <= 0) or (number.string() != env.args(3)?) then
+        error
+      end
+      for v in env.vars.values() do
+        if v.at("GITHUB_TOKEN=", 0) then
+          match \exhaustive\ MakeGitHubToken(v.substring(13))
+          | let token: GitHubToken =>
+            let creds = Credentials(TCPConnectAuth(env.root), token)
+            UnlockIssue(owner, repo, number, creds)
+              .next[None](PrintResult~apply(env))
+          | let failure: ct.ValidationFailure =>
+            for msg in failure.errors().values() do env.err.print(msg) end
+            env.exitcode(1)
+          end
+          return
+        end
+      end
+      env.err.print("Set GITHUB_TOKEN to a personal access token.")
+      env.exitcode(1)
+    else
+      env.err.print("Usage: unlock-issue OWNER REPO NUMBER unlock")
+      env.exitcode(1)
+    end
+
+primitive PrintResult
+  """
+  Report the outcome of the request.
+  """
+  fun apply(env: Env, result: DeletedOrError) =>
+    match \exhaustive\ result
+    | Deleted => env.out.print("Conversation unlocked.")
+    | let e: RequestError =>
+      env.err.print(e.message())
+      env.err.print("Check the conversation on GitHub before you retry.")
+      env.exitcode(1)
+    end

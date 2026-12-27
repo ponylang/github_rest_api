@@ -127,6 +127,9 @@ class val Issue
   `update` or `delete` on an item in `labels` sends that token to that
   label's `url`. Both `add_assignees` and `remove_assignees` send logins
   and any token to a URL that starts with `repository_url`.
+  The `lock` and `unlock` methods send any token to
+  `<repository_url>/issues/<number>/lock`. The `lock` method also
+  sends any reason you supply.
   """
   let _creds: req.Credentials
   let number: I64
@@ -223,6 +226,29 @@ class val Issue
     Fetches the comments on this issue as a paginated list.
     """
     GetIssueComments.by_url(comments_url, _creds)
+
+  fun lock(reason: (IssueLockReason | None) = None)
+    : Promise[req.DeletedOrError]
+  =>
+    """
+    Lock this conversation. Use a trusted `repository_url` and `number`.
+    The request sends the reason and any token to the repository.
+    See `LockIssue` for permissions and results.
+    """
+    _IssueLockWrite(
+      _RepositoryURL.from_repository(repository_url), number, reason, _creds)
+
+  fun unlock(): Promise[req.DeletedOrError] =>
+    """
+    Unlock this conversation. Use a trusted `repository_url` and `number`.
+    The request sends any token to the repository.
+    See `UnlockIssue` for permissions and results.
+    """
+    _IssueLockWrite(
+      _RepositoryURL.from_repository(repository_url),
+      number,
+      UnlockIssue,
+      _creds)
 
   fun add_assignees(logins: Array[String] val): Promise[IssueOrError] =>
     """
@@ -518,9 +544,11 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
   `remove_label` or `remove_all_labels` on the returned `Issue`, or `update`
   or `delete` on any item in `labels`, sends that token to the corresponding
   parsed URL. The assignee methods send logins and any token to a URL
-  based on `repository_url`. A non-null `assignees` field must be an array
-  of users. A malformed field or user fails conversion of the issue and
-  any page that contains it.
+  based on `repository_url`. The `lock` and `unlock` methods send any
+  token to `<repository_url>/issues/<number>/lock`. The `lock` method
+  also sends any reason you supply.
+  A non-null `assignees` field must be an array of users. A malformed field
+  or user fails conversion of the issue and any page that contains it.
   """
   fun apply(
     json: JSONNav,
