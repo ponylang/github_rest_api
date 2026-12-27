@@ -3154,6 +3154,44 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[GitTagOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[GitTree](
+      "operation-request-line/get-git-tree",
+      "50200",
+      "GET /repos/a%2Fb/x%20y/git/trees/heads%2Fa%3F%23%25 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[GitTreeOrError] =>
+        GetGitTree._apply_at(base_url, "a/b", "x y", "heads/a?#%", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitTree](
+      "operation-request-line/get-git-tree-oo",
+      "50201",
+      "GET /mock/git/trees/tags%2Fv1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[GitTreeOrError] =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_git_tree("tags/v1")
+        else
+          Promise[GitTreeOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitTree](
+      "operation-request-line/get-git-tree/recursive",
+      "50202",
+      "GET /repos/a%2Fb/x%20y/git/trees/main?recursive=1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[GitTreeOrError] =>
+        GetGitTree._apply_at(base_url, "a/b", "x y", "main", creds, true)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitTree](
+      "operation-request-line/get-git-tree-oo/recursive",
+      "50203",
+      "GET /mock/git/trees/tags%2Fv1?recursive=1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[GitTreeOrError] =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_git_tree("tags/v1", true)
+        else
+          Promise[GitTreeOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[GitTag](
       "operation-request-line/get-git-tag",
       "49900",

@@ -247,7 +247,9 @@ primitive GetRepositoryContent
     Pass an unencoded path relative to the repository root.
     Use `""` for the root. An empty component, `.` or `..` gives
     `InvalidURL`. A directory listing has at most 1,000 entries.
-    For larger directories, the list can be incomplete.
+    For larger directories, the list can be incomplete. To list paths
+    with `GetGitTree`, pass a tree SHA or reference name and check
+    `GitTree.truncated`.
 
     Pass a branch, tag or commit SHA as `git_ref`. Omit it to use
     the default branch. An empty `git_ref` gives `InvalidURL`.
