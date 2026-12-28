@@ -58,6 +58,53 @@ primitive \nodoc\ _OperationRequestBodyTests
         end
       } val))
     test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
+      "operation-request-body/rerun-workflow-job",
+      "50702",
+      """{"enable_debug_logging":false}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        RerunWorkflowJob._apply_at(base_url, "a/b", "r x", 161392440359, creds)
+      } val))
+    test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
+      "operation-request-body/rerun-workflow-job/debug",
+      "50703",
+      """{"enable_debug_logging":true}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        RerunWorkflowJob._apply_at(
+          base_url, "a/b", "r x", 161392440359, creds, true)
+      } val))
+    test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
+      "operation-request-body/rerun-workflow-job-oo",
+      "50704",
+      """{"enable_debug_logging":false}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.rerun_workflow_job(161392440360)
+        else
+          Promise[WorkflowRunRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
+      "operation-request-body/rerun-workflow-job-oo/debug",
+      "50705",
+      """{"enable_debug_logging":true}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.rerun_workflow_job(161392440360, true)
+        else
+          Promise[WorkflowRunRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
       "operation-request-body/rerun-failed-workflow-jobs",
       "49610",
       """{"enable_debug_logging":false}""",

@@ -121,6 +121,8 @@ The OO examples use one token for both requests. Use the exact spelling and case
 | `get-workflow-run-oo` | OO | Fetch a workflow run by ID with `Repository.get_workflow_run` |
 | `rerun-workflow-run` | Functional | Rerun all jobs in a workflow run with `RerunWorkflowRun` |
 | `rerun-workflow-run-oo` | OO | Rerun all jobs in a workflow run with `WorkflowRun.rerun` |
+| `rerun-workflow-job` | Functional | Rerun one job and its dependent jobs with `RerunWorkflowJob` |
+| `rerun-workflow-job-oo` | OO | Rerun one job and its dependent jobs with `Repository.rerun_workflow_job` |
 | `rerun-failed-workflow-jobs` | Functional | Rerun the failed jobs and their dependent jobs with `RerunFailedWorkflowJobs` |
 | `rerun-failed-workflow-jobs-oo` | OO | Rerun the failed jobs and their dependent jobs with `WorkflowRun.rerun_failed_jobs` |
 | `cancel-workflow-run` | Functional | Request cancellation of a workflow run with `CancelWorkflowRun` |
@@ -143,10 +145,11 @@ Both dispatch examples start a real workflow. Run only one of the two examples t
 The rerun and cancellation examples change real runs. Set `GITHUB_TOKEN` to a token with write access to Actions. Use a test repository and a workflow you can safely rerun or cancel. Reruns can repeat side effects. Supply the last argument to confirm the operation.
 
 - `rerun-workflow-run OWNER REPO RUN_ID rerun` reruns all jobs.
+- `rerun-workflow-job OWNER REPO JOB_ID rerun-job` reruns the selected job and its dependent jobs. Use `GetWorkflowRunJobs` for a run in your test repository. Check the job name before you use `WorkflowJob.id`.
 - `rerun-failed-workflow-jobs OWNER REPO RUN_ID rerun-failed-jobs` reruns failed jobs and their dependent jobs.
 - `cancel-workflow-run OWNER REPO RUN_ID cancel` requests cancellation.
 
-The `-oo` versions take the same arguments. Use the exact case of the owner and repository names. The `-oo` examples stop if the lookup returns a different run URL or ID. All six examples print GitHub's confirmation or a request error. After a timeout or a lost connection, GitHub may have accepted the request. Check the run before you retry.
+The `-oo` versions take the same arguments. Use the exact case of the owner and repository names. The `-oo` example for a single job checks the repository URL. The other `-oo` examples check the run URL and ID. Each stops if the lookup returns a different target. All eight examples print GitHub's confirmation or a request error. After a timeout or a lost connection, GitHub may have accepted the request. Check the run before you retry.
 
 ## Workflow artifacts
 

@@ -6,6 +6,57 @@ use req = "request"
 primitive \nodoc\ _WorkflowRunControlTests
   fun tests(test: PonyTest) =>
     test(_TestInvalidPathSegmentError[WorkflowRunRequestAccepted](
+      "workflow-control/rerun-job/owner",
+      "Owner cannot be empty, \".\", or \"..\"",
+      {(creds: req.Credentials): Promise[WorkflowRunRequestOrError] =>
+        RerunWorkflowJob._apply_at(
+          "https://example.invalid", ".", "r", 5, creds)
+      } val))
+    test(_TestInvalidPathSegmentError[WorkflowRunRequestAccepted](
+      "workflow-control/rerun-job/repo",
+      "Repository cannot be empty, \".\", or \"..\"",
+      {(creds: req.Credentials): Promise[WorkflowRunRequestOrError] =>
+        RerunWorkflowJob._apply_at(
+          "https://example.invalid", "o", "", 5, creds)
+      } val))
+    test(_TestInvalidWriteTemplate[WorkflowRunRequestAccepted](
+      "workflow-control/rerun-job/template",
+      {(creds: req.Credentials): Promise[WorkflowRunRequestOrError] =>
+        RerunWorkflowJob._apply_at("https://bad{", "o", "r", 5, creds)
+      } val))
+    test(_TestInvalidPathSegmentError[WorkflowRunRequestAccepted](
+      "workflow-control/rerun-job/query",
+      "Expected a repository URL without a query or fragment",
+      {(creds: req.Credentials): Promise[WorkflowRunRequestOrError] =>
+        try
+          _WorkflowDispatchTests.repo("https://example.invalid/?", creds)?
+            .rerun_workflow_job(5)
+        else
+          Promise[WorkflowRunRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestInvalidPathSegmentError[WorkflowRunRequestAccepted](
+      "workflow-control/rerun-job/fragment",
+      "Expected a repository URL without a query or fragment",
+      {(creds: req.Credentials): Promise[WorkflowRunRequestOrError] =>
+        try
+          _WorkflowDispatchTests.repo("https://example.invalid/#", creds)?
+            .rerun_workflow_job(5)
+        else
+          Promise[WorkflowRunRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestWorkflowControlResponse(
+      "50706", RerunWorkflowJob, 201, ""))
+    test(_TestWorkflowControlResponse(
+      "50707", RerunWorkflowJob, 201, "{}", true))
+    test(_TestWorkflowControlResponse(
+      "50708", RerunWorkflowJob, 403, "denied"))
+    test(_TestWorkflowControlResponse(
+      "50709", RerunWorkflowJob, 202, "{}"))
+    test(_TestWorkflowControlResponse(
+      "50710", RerunWorkflowJob, 204, ""))
+    test(_TestInvalidPathSegmentError[WorkflowRunRequestAccepted](
       "workflow-control/owner",
       "Owner cannot be empty, \".\", or \"..\"",
       {(creds: req.Credentials): Promise[WorkflowRunRequestOrError] =>
@@ -89,7 +140,10 @@ primitive \nodoc\ _WorkflowRunControlTests
       "49628", CancelWorkflowRun, 201, "{}"))
 
 type _RunControl is
-  (RerunWorkflowRun | RerunFailedWorkflowJobs | CancelWorkflowRun)
+  ( RerunWorkflowRun
+  | RerunFailedWorkflowJobs
+  | RerunWorkflowJob
+  | CancelWorkflowRun )
 
 class \nodoc\ iso _TestWorkflowControlResponse is UnitTest
   let _port: String
@@ -113,6 +167,7 @@ class \nodoc\ iso _TestWorkflowControlResponse is UnitTest
 
   fun _suffix(): String =>
     match \exhaustive\ _action
+    | RerunWorkflowJob => "rerun-job"
     | RerunWorkflowRun => "rerun"
     | RerunFailedWorkflowJobs => "rerun-failed-jobs"
     | CancelWorkflowRun => "cancel"
@@ -131,7 +186,12 @@ class \nodoc\ iso _TestWorkflowControlResponse is UnitTest
     let status = _status
     let body = _body
     let redirect = _redirect
-    let path: String val = "/repos/o/r/actions/runs/5/" + _suffix()
+    let path: String val =
+      if action is RerunWorkflowJob then
+        "/repos/o/r/actions/jobs/5/rerun"
+      else
+        "/repos/o/r/actions/runs/5/" + _suffix()
+      end
     let expected: U16 = if action is CancelWorkflowRun then 202 else 201 end
     let responder: _Responder =
       {(request: String): String =>
@@ -169,6 +229,8 @@ class \nodoc\ iso _TestWorkflowControlResponse is UnitTest
         {()(h, action, status, body, expected) =>
           let result =
             match \exhaustive\ action
+            | RerunWorkflowJob =>
+              RerunWorkflowJob._apply_at(url, "o", "r", 5, creds, true)
             | RerunWorkflowRun =>
               RerunWorkflowRun._apply_at(url, "o", "r", 5, creds, true)
             | RerunFailedWorkflowJobs =>

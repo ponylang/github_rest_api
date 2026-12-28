@@ -34,6 +34,8 @@ class val Repository
   endpoints under `url`.
   Tree lookups send the SHA or reference name and any token to an
   endpoint under `url`.
+  A job rerun sends the job ID, debug logging setting and any token to
+  an endpoint under `url`.
   Release notes previews send tag names, any supplied options and any
   token to an endpoint under `releases_url`.
   Deleting a workflow artifact sends the artifact ID and any token to
@@ -1118,6 +1120,19 @@ class val Repository
     GetWorkflowJob._get(
       _RepositoryURL.from_repository(url), job_id, _creds)
 
+  fun rerun_workflow_job(job_id: I64, enable_debug_logging: Bool = false)
+    : Promise[WorkflowRunRequestOrError]
+  =>
+    """
+    Rerun a job and its dependent jobs. Use a trusted repository `url`.
+    This method sends the job ID, debug logging setting and any token
+    to that host. A query or fragment in `url` gives `InvalidURL`.
+    A rerun can repeat side effects. See `RerunWorkflowJob` for
+    permissions and retry guidance.
+    """
+    RerunWorkflowJob._rerun(
+      _RepositoryURL.from_repository(url), job_id, _creds, enable_debug_logging)
+
   fun get_workflow_run(run_id: I64): Promise[WorkflowRunOrError] =>
     """
     Fetches one GitHub Actions run by ID. Use a trusted repository `url`.
@@ -1772,6 +1787,8 @@ primitive RepositoryJSONConverter
   lookups send the object SHA and any token to endpoints under `url`.
   Tree lookups send the SHA or reference name and any token to an
   endpoint under `url`.
+  A job rerun sends the job ID, debug logging setting and any token to
+  an endpoint under `url`.
   Release notes previews send tag names, any supplied options and any
   token to an endpoint under `releases_url`.
   Deleting a workflow artifact sends the artifact ID and any token to

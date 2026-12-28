@@ -63,6 +63,29 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val where authenticated = true))
     test(_TestOperationRequestLine[WorkflowRunRequestAccepted](
+      "operation-request-line/rerun-workflow-job",
+      "50700",
+      "POST /repos/a%2Fb/r%20x/actions/jobs/161392440359/rerun HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        RerunWorkflowJob._apply_at(base_url, "a/b", "r x", 161392440359, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[WorkflowRunRequestAccepted](
+      "operation-request-line/rerun-workflow-job-oo",
+      "50701",
+      "POST /mock/actions/jobs/161392440360/rerun HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunRequestOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.rerun_workflow_job(161392440360)
+        else
+          Promise[WorkflowRunRequestOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[WorkflowRunRequestAccepted](
       "operation-request-line/rerun-failed-workflow-jobs",
       "49602",
       "POST /repos/a%2Fb/r%20x/actions/runs/52053764139/" +
