@@ -70,6 +70,7 @@ All notable changes to this project will be documented in this file. This projec
 - Enable and disable GitHub Actions workflows ([PR #328](https://github.com/ponylang/github_rest_api/pull/328))
 - Dismiss a pull request review ([PR #329](https://github.com/ponylang/github_rest_api/pull/329))
 - Update a repository file ([PR #330](https://github.com/ponylang/github_rest_api/pull/330))
+- Create a repository file ([PR #331](https://github.com/ponylang/github_rest_api/pull/331))
 
 ### Changed
 
