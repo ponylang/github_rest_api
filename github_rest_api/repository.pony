@@ -1041,6 +1041,20 @@ class val Repository
     """
     GetCheckRun._get(_RepositoryURL.from_repository(url), check_run_id, _creds)
 
+  fun get_check_run_annotations(
+    check_run_id: I64,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[CheckRunAnnotation] | req.RequestError)]
+  =>
+    """
+    List diagnostics for a check run. Use a trusted repository `url`.
+    This method sends any token to that host. Page requests send the
+    token to the corresponding `Link` targets. A query or fragment in
+    `url` gives `InvalidURL`.
+    """
+    GetCheckRunAnnotations._get(
+      _RepositoryURL.from_repository(url), check_run_id, _creds, per_page)
+
   fun get_workflow_artifact(artifact_id: I64)
     : Promise[WorkflowArtifactOrError]
   =>

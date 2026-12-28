@@ -350,8 +350,12 @@ Both write examples post a real status that can affect whether a pull request ca
 | `get-commit-summary-check-runs-oo` | OO | List checks for a listed commit with `CommitSummary.get_check_runs` |
 | `get-check-run` | Functional | Fetch a check run by ID with `GetCheckRun` |
 | `get-check-run-oo` | OO | Fetch a check run by ID with `Repository.get_check_run` |
+| `get-check-run-annotations` | Functional | List diagnostics for one check run with `GetCheckRunAnnotations` |
+| `get-check-run-annotations-oo` | OO | List diagnostics with `Repository.get_check_run_annotations` |
 
-The three list examples print the first page of checks for a commit in `ponylang/github_rest_api`. If the example prints “No check runs”, replace the SHA in its `main.pony` with a recent commit SHA that has checks in this repository. Pass a check run ID from that page to `get-check-run` or `get-check-run-oo`. These examples use public data without a token.
+The three commit examples print the first page of checks for a commit in `ponylang/github_rest_api`. If the example prints “No check runs”, replace the SHA in its `main.pony` with a recent commit SHA that has checks in this repository. Pass a check run ID from that page to `get-check-run` or `get-check-run-oo`. These examples use public data without a token.
+
+Pass the same ID to `get-check-run-annotations` or `get-check-run-annotations-oo`. Both examples print the path, start line and message for each diagnostic on the first page. A check run can have no annotations.
 
 ## Branches and Tags
 

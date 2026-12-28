@@ -17,6 +17,7 @@ class val CheckRun
   name. GitHub can return null for the app, check suite, web links,
   timestamps and result. These values map to `None`. The model omits
   check output, annotations, deployments and pull requests.
+  Pass `id` to `GetCheckRunAnnotations` to read the annotations.
   """
   let id: I64
   let name: String
