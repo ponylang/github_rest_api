@@ -56,6 +56,8 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `get-repository-oo` | OO | Same as `get-repository`, using `GitHub.get_repo()` |
 | `get-repository-content` | Functional | List the files in `examples/get-branch` with `GetRepositoryContent` |
 | `get-repository-content-oo` | OO | List the files in `examples/get-branch` with `Repository.get_content` |
+| `create-repository-file` | Functional | Create `sample.txt` with `CreateRepositoryFile` |
+| `create-repository-file-oo` | OO | Create `sample.txt` with `Repository.create_file` |
 | `update-repository-file` | Functional | Replace `sample.txt` with `UpdateRepositoryFile` |
 | `update-repository-file-oo` | OO | Replace `sample.txt` with `Repository.update_file` |
 | `get-repository-readme` | Functional | Read the preferred README with `GetRepositoryReadme` |
@@ -78,6 +80,12 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `check-repository-star-oo` | OO | Check whether a repository is starred by the authenticated user with `Repository.is_starred` |
 
 The content and README examples read `ponylang/github_rest_api` without a token. The content examples list a directory on `main`. The README examples print the path, byte count and encoding of the preferred README on the default branch.
+
+Both file creation examples **make a real commit**. Use a disposable branch in a test repository. Check that `sample.txt` does not exist at the root of the branch. The examples create that file with `First sample` and a newline.
+
+Set `GITHUB_TOKEN` to a token with write access to Contents. Pass `OWNER REPO BRANCH create`. Use the branch name without `refs/heads/`. The final word confirms creation. The OO example checks the repository URL before writing. Match the case of the owner and repository on GitHub.
+
+Run only one creation example. It prints the commit SHA and the new blob SHA. If the request fails, check the branch before you retry. You can use the blob SHA in the update examples.
 
 Both file update examples **make a real commit**. Use a disposable branch in a test repository. Create a regular file named `sample.txt` at the root of that branch. The examples replace its contents with `Updated sample` and a newline.
 

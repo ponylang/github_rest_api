@@ -7,7 +7,8 @@ actor JSONRequester is
   (http_client.HTTPClientConnectionActor & _DeadlineTarget)
   """
   Send an HTTP request that expects a JSON response. GET, DELETE and PATCH
-  expect status 200. For PUT, use `put` for 200 and `put_accepted` for 202.
+  expect status 200. For PUT, use `put` for 200, `put_created` for 201
+  and `put_accepted` for 202.
   For POST, use `post` when the endpoint returns 201
   and `post_ok` when it returns 200. Use `post_binary` for a binary body and
   a 201 JSON response.
@@ -181,6 +182,23 @@ actor JSONRequester is
     _receiver = receiver
     _method = http_client.PUT
     _expected_status = 200
+    _body = body
+    _remaining_redirects = _MaxRedirects()
+    _deadline = _RequestDeadline.from_now()
+    _connect(url)
+
+  new put_created(creds: Credentials,
+    url: String,
+    body: String,
+    receiver: JSONRequesterResultReceiver)
+  =>
+    """
+    Issues an HTTP PUT request expecting a 201 response with a JSON body.
+    """
+    _creds = creds
+    _receiver = receiver
+    _method = http_client.PUT
+    _expected_status = 201
     _body = body
     _remaining_redirects = _MaxRedirects()
     _deadline = _RequestDeadline.from_now()

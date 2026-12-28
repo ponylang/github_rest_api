@@ -3209,6 +3209,30 @@ primitive \nodoc\ _OperationRequestLineTests
           .get_commit()
       } val where authenticated = true))
     test(_TestOperationRequestLine[RepositoryFileUpdate](
+      "operation-request-line/create-repository-file",
+      "51500",
+      "PUT /repos/a%2Fb/x%20y/contents/a%2Fb%20%23%2B%25%3F%26 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryFileUpdateOrError]
+      =>
+        CreateRepositoryFile._apply_at(
+          base_url, "a/b", "x y", "a/b #+%?&", "m", [], creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryFileUpdate](
+      "operation-request-line/create-repository-file-oo",
+      "51501",
+      "PUT /mock/contents/a%2Fb HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryFileUpdateOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.create_file("a/b", "m", [], "feature/x")
+        else
+          Promise[RepositoryFileUpdateOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryFileUpdate](
       "operation-request-line/update-repository-file",
       "51400",
       "PUT /repos/a%2Fb/x%20y/contents/a%2Fb%20%23%2B%25%3F%26 HTTP/1.1",
