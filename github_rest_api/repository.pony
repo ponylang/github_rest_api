@@ -12,10 +12,10 @@ class val Repository
   tags, commits, contributors, forks, assignees, issues, labels, milestones,
   pull requests, conversation comments, review comments, releases and release
   assets. You can compare refs and list, fetch or start workflows. List workflow
-  runs and artifacts or fetch a workflow run, job, artifact or check run
-  by ID. Send events with `create_dispatch`. Read repository contents
-  and the preferred README. Use `create_file`, `update_file` and `delete_file`
-  to change files.
+  runs, artifacts and Actions caches. Fetch a workflow run, job, artifact
+  or check run by ID. Send events with `create_dispatch`. Read repository
+  contents and the preferred README. Use `create_file`, `update_file`
+  and `delete_file` to change files.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -1166,6 +1166,28 @@ class val Repository
     """
     GetRepositoryWorkflowArtifacts._get(
       _RepositoryURL.from_repository(url), _creds, per_page, artifact_name)
+
+  fun get_actions_caches(
+    per_page: (PerPage | None) = None,
+    git_ref: String = "",
+    key: String = "",
+    sort: (ActionsCacheSort | None) = None,
+    direction: (SortDirection | None) = None)
+    : Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+  =>
+    """
+    List caches with `GetRepositoryActionsCaches`. Use a trusted `url`.
+    The host receives the filters and any token. A query or fragment
+    in `url` gives `InvalidURL`.
+    """
+    GetRepositoryActionsCaches._get(
+      _RepositoryURL.from_repository(url),
+      _creds,
+      per_page,
+      git_ref,
+      key,
+      sort,
+      direction)
 
   fun get_workflows(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Workflow] | req.RequestError)]

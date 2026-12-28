@@ -181,6 +181,174 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
+      "operation-request-line/get-repository-actions-caches",
+      "51700",
+      "GET /repos/a%2Fb/r%20x/actions/caches HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+      =>
+        GetRepositoryActionsCaches._apply_at(base, "a/b", "r x", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
+      "operation-request-line/get-repository-actions-caches-oo",
+      "51701",
+      "GET /mock/actions/caches HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.get_actions_caches()
+        else
+          Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
+      "operation-request-line/get-repository-actions-caches/filters",
+      "51702",
+      "GET /repos/a%2Fb/r%20x/actions/caches?per_page=9" +
+        "&ref=refs%2Fheads%2Fa%2Fb" +
+        "&key=ci%20%26%2B%25&sort=size_in_bytes&direction=asc HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetRepositoryActionsCaches._apply_at(
+            base,
+            "a/b",
+            "r x",
+            creds,
+            size,
+            "refs/heads/a/b",
+            "ci &+%",
+            SortBySizeInBytes,
+            SortAscending)
+        else
+          Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
+      "operation-request-line/get-repository-actions-caches-oo/filters",
+      "51703",
+      "GET /mock/actions/caches?per_page=9" +
+        "&ref=refs%2Fheads%2Fa%2Fb" +
+        "&key=ci%20%26%2B%25&sort=size_in_bytes&direction=asc HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          let size = MakePerPage(9) as PerPage
+          repo.get_actions_caches(
+            size, "refs/heads/a/b", "ci &+%", SortBySizeInBytes, SortAscending)
+        else
+          Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
+      "operation-request-line/get-repository-actions-caches/created",
+      "51704",
+      "GET /repos/a%2Fb/r%20x/actions/caches?sort=created_at HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+      =>
+        GetRepositoryActionsCaches._apply_at(
+          base, "a/b", "r x", creds where
+            sort = SortByCreatedAt)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
+      "operation-request-line/get-repository-actions-caches-oo/created",
+      "51705",
+      "GET /mock/actions/caches?sort=created_at HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.get_actions_caches(where sort = SortByCreatedAt)
+        else
+          Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
+      "operation-request-line/get-repository-actions-caches/last",
+      "51706",
+      "GET /repos/a%2Fb/r%20x/actions/caches?sort=last_accessed_at" +
+        "&direction=desc HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+      =>
+        GetRepositoryActionsCaches._apply_at(
+          base, "a/b", "r x", creds where
+            sort = SortByLastAccessedAt, direction = SortDescending)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
+      "operation-request-line/get-repository-actions-caches-oo/last",
+      "51707",
+      "GET /mock/actions/caches?sort=last_accessed_at&direction=desc HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.get_actions_caches(
+            where sort = SortByLastAccessedAt, direction = SortDescending)
+        else
+          Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
+      "operation-request-line/get-repository-actions-caches/size",
+      "51720",
+      "GET /repos/o/r/actions/caches?per_page=9 HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetRepositoryActionsCaches._apply_at(base, "o", "r", creds, size)
+        else
+          Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
+      "operation-request-line/get-repository-actions-caches/key",
+      "51721",
+      "GET /repos/o/r/actions/caches?key=build HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+      =>
+        GetRepositoryActionsCaches._apply_at(
+          base, "o", "r", creds where key = "build")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
+      "operation-request-line/get-repository-actions-caches/ref",
+      "51722",
+      "GET /repos/o/r/actions/caches?ref=refs%2Fheads%2Fmain HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+      =>
+        GetRepositoryActionsCaches._apply_at(
+          base, "o", "r", creds where git_ref = "refs/heads/main")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
+      "operation-request-line/get-repository-actions-caches/direction",
+      "51723",
+      "GET /repos/o/r/actions/caches?direction=asc HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[ActionsCache] | req.RequestError)]
+      =>
+        GetRepositoryActionsCaches._apply_at(
+          base, "o", "r", creds where direction = SortAscending)
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[WorkflowArtifact]](
       "operation-request-line/get-repository-workflow-artifacts/name",
       "48965",
