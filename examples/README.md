@@ -129,6 +129,8 @@ The OO examples use one token for both requests. Use the exact spelling and case
 | `cancel-workflow-run-oo` | OO | Request cancellation of a workflow run with `WorkflowRun.cancel` |
 | `get-workflow-run-jobs` | Functional | List jobs with `GetWorkflowRunJobs` |
 | `get-workflow-run-jobs-oo` | OO | List jobs with `WorkflowRun.get_jobs` |
+| `get-workflow-run-attempt-jobs` | Functional | List jobs for one attempt with `GetWorkflowRunAttemptJobs` |
+| `get-workflow-run-attempt-jobs-oo` | OO | List jobs for one attempt with `WorkflowRun.get_attempt_jobs` |
 | `get-workflow-job` | Functional | Show a job and its steps with `GetWorkflowJob` |
 | `get-workflow-job-oo` | OO | Show a job and its steps with `Repository.get_workflow_job` |
 | `dispatch-workflow` | Functional | Start a workflow with `DispatchWorkflow` |
@@ -139,6 +141,8 @@ The read examples use `ponylang/github_rest_api` without a token. The workflow l
 Run `get-repository-workflow-runs` or `get-repository-workflow-runs-oo` to see recent run IDs. Pass one of these IDs to `get-workflow-run` or `get-workflow-run-oo`.
 
 Pass a run ID to `get-workflow-run-jobs` or `get-workflow-run-jobs-oo`. Each example lists the first page of jobs. Pass a job ID from that page to `get-workflow-job` or `get-workflow-job-oo` to see the step results.
+
+To inspect one attempt after a workflow rerun, pass `RUN_ID ATTEMPT_NUMBER` to `get-workflow-run-attempt-jobs` or `get-workflow-run-attempt-jobs-oo`. Use positive decimal numbers without leading zeros. The first attempt is 1. When available, `WorkflowRun.run_attempt` gives the latest attempt number at the time you fetched the run. Both examples print the first page of jobs for the selected attempt.
 
 Both dispatch examples start a real workflow. Run only one of the two examples to avoid starting the workflow twice. Set `GITHUB_TOKEN` to a fine-grained personal access token with Actions write access or a classic token with the `repo` scope. Pass the owner, repository name, workflow file name or decimal ID, and branch or tag name. Choose a workflow that accepts `workflow_dispatch` without required inputs. Each example prints the run ID and a link to the run.
 

@@ -1017,6 +1017,65 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[WorkflowJob]](
+      "operation-request-line/get-workflow-run-attempt-jobs",
+      "50800",
+      "GET /repos/a%2Fb/r%20x/actions/runs/52198914730/" +
+        "attempts/2/jobs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        GetWorkflowRunAttemptJobs._apply_at(
+          base_url, "a/b", "r x", 52198914730, 2, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowJob]](
+      "operation-request-line/get-workflow-run-attempt-jobs/size",
+      "50801",
+      "GET /repos/a%2Fb/r%20x/actions/runs/52198914730/" +
+        "attempts/3/jobs?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetWorkflowRunAttemptJobs._apply_at(
+            base_url, "a/b", "r x", 52198914730, 3, creds, size)
+        else
+          Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowJob]](
+      "operation-request-line/get-workflow-run-attempt-jobs-oo",
+      "50802",
+      "GET /mock/attempts/4/jobs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        try
+          let run = _WorkflowArtifactTests.run(base_url + "/mock", creds)?
+          run.get_attempt_jobs(4)
+        else
+          Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowJob]](
+      "operation-request-line/get-workflow-run-attempt-jobs-oo/size",
+      "50803",
+      "GET /mock/attempts/5/jobs?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        try
+          let run = _WorkflowArtifactTests.run(base_url + "/mock", creds)?
+          let size = MakePerPage(9) as PerPage
+          run.get_attempt_jobs(5, size)
+        else
+          Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[WorkflowJob]](
       "operation-request-line/get-workflow-run-jobs",
       "48836",
       "GET /repos/a%2Fb/r%20x/actions/runs/51896431005/jobs HTTP/1.1",
