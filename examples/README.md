@@ -194,6 +194,15 @@ The rerun and cancellation examples change real runs. Set `GITHUB_TOKEN` to a to
 
 The `-oo` versions take the same arguments. Use the exact case of the owner and repository names. The `-oo` example for a single job checks the repository URL. The other `-oo` examples check the run URL and ID. Each stops if the lookup returns a different target. All eight examples print GitHub's confirmation or a request error. After a timeout or a lost connection, GitHub may have accepted the request. Check the run before you retry.
 
+## GitHub Actions caches
+
+| Example | Style | Description |
+|---------|-------|-------------|
+| `get-repository-actions-caches` | Functional | List caches with `GetRepositoryActionsCaches` |
+| `get-repository-actions-caches-oo` | OO | List caches with `Repository.get_actions_caches` |
+
+Both examples read the first page of caches in `actions/cache` without a token. They print the cache ID, size in bytes and last access time, largest first. If the repository has no caches, they print `No caches.`
+
 ## Workflow artifacts
 
 | Example | Style | Description |
