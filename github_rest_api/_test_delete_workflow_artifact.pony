@@ -46,25 +46,56 @@ primitive \nodoc\ _DeleteWorkflowArtifactTests
       {(creds: req.Credentials): Promise[req.DeletedOrError] =>
         DeleteWorkflowArtifact._apply_at("https://bad{", "o", "r", 7, creds)
       } val))
-    test(_TestWorkflowArtifactDeletion("50515", false, 204))
-    test(_TestWorkflowArtifactDeletion("50516", true, 204))
-    test(_TestWorkflowArtifactDeletion("50517", false, 404))
-    test(_TestWorkflowArtifactDeletion("50518", true, 404))
-    test(_TestWorkflowArtifactDeletion("50519", true, 200))
+    _response(test, "50515", false, 204)
+    _response(test, "50516", true, 204)
+    _response(test, "50517", false, 404)
+    _response(test, "50518", true, 404)
+    _response(test, "50519", true, 200)
 
-class \nodoc\ iso _TestWorkflowArtifactDeletion is UnitTest
+  fun _response(test: PonyTest, port: String, oo: Bool, status: U16) =>
+    let prefix = if oo then "oo/" else "primitive/" end
+    let base_path = if oo then "/mock" else "/repos/o/r" end
+    test(_TestActionsDeletion(
+      "artifact-delete/" + prefix + status.string(),
+      port,
+      base_path + "/actions/artifacts/7",
+      status,
+      {(base: String, creds: req.Credentials)(oo)
+        : Promise[req.DeletedOrError]
+      =>
+        if oo then
+          try
+            _WorkflowDispatchTests.repo(base, creds)?
+              .delete_workflow_artifact(7)
+          else
+            Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
+          end
+        else
+          DeleteWorkflowArtifact._apply_at(base, "o", "r", 7, creds)
+        end
+      } val))
+
+class \nodoc\ iso _TestActionsDeletion is UnitTest
+  let _name: String
   let _port: String
-  let _oo: Bool
+  let _path: String
   let _status: U16
+  let _call: {(String, req.Credentials): Promise[req.DeletedOrError]} val
 
-  new iso create(port: String, oo: Bool, status: U16) =>
+  new iso create(
+    name': String,
+    port: String,
+    path: String,
+    status: U16,
+    call: {(String, req.Credentials): Promise[req.DeletedOrError]} val)
+  =>
+    _name = name'
     _port = port
-    _oo = oo
+    _path = path
     _status = status
+    _call = call
 
-  fun name(): String =>
-    "artifact-delete/" +
-      if _oo then "oo/" else "primitive/" end + _status.string()
+  fun name(): String => _name
 
   fun ref apply(h: TestHelper) ? =>
     let sslctx = _TestSSLContext(h)?
@@ -72,11 +103,9 @@ class \nodoc\ iso _TestWorkflowArtifactDeletion is UnitTest
       req.Credentials(
         TCPConnectAuth(h.env.root), _TestToken("ghp_write")?, sslctx)
     let url = _TestURL(_TestHost(), _port, "")
-    let oo = _oo
+    let path = _path
+    let call = _call
     let status = _status
-    let repo = _WorkflowDispatchTests.repo(url, creds)?
-    let path: String =
-      (if oo then "/mock" else "/repos/o/r" end) + "/actions/artifacts/7"
     let responder: _Responder =
       {(request: String): String =>
         let empty =
@@ -104,12 +133,8 @@ class \nodoc\ iso _TestWorkflowArtifactDeletion is UnitTest
         _port,
         sslctx,
         responder,
-        {()(h, oo, status) =>
-          let p =
-            if oo then repo.delete_workflow_artifact(7)
-            else DeleteWorkflowArtifact._apply_at(url, "o", "r", 7, creds)
-            end
-          p.next[None]({(result: req.DeletedOrError) =>
+        {()(h, status) =>
+          call(url, creds).next[None]({(result: req.DeletedOrError) =>
             match result
             | req.Deleted if status == 204 => None
             | let e: req.UnexpectedStatus if status != 204 =>

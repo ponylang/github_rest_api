@@ -200,8 +200,14 @@ The `-oo` versions take the same arguments. Use the exact case of the owner and 
 |---------|-------|-------------|
 | `get-repository-actions-caches` | Functional | List caches with `GetRepositoryActionsCaches` |
 | `get-repository-actions-caches-oo` | OO | List caches with `Repository.get_actions_caches` |
+| `delete-actions-cache` | Functional | Delete one cache by ID with `DeleteActionsCache` |
+| `delete-actions-cache-oo` | OO | Delete one cache by ID with `Repository.delete_actions_cache` |
 
-Both examples read the first page of caches in `actions/cache` without a token. They print the cache ID, size in bytes and last access time, largest first. If the repository has no caches, they print `No caches.`
+The two list examples read the first page of caches in `actions/cache` without a token. They print the cache ID, size in bytes and last access time, largest first. If the repository has no caches, they print `No caches.`
+
+The deletion examples **delete a real cache**. Use a test repository and a disposable cache. Set `GITHUB_TOKEN` to a token with write access to Actions. Call `GetRepositoryActionsCaches(owner, repo, creds)` for the test repository. Check the key, Git ref and version before you use `ActionsCache.id`.
+
+Run one deletion example with `OWNER REPO CACHE_ID delete`. Use a positive decimal ID without leading zeros. The last word confirms deletion. The OO example checks the repository URL. Match the case of the owner and repository on GitHub. If the request fails, list the caches again before you retry.
 
 ## Workflow artifacts
 

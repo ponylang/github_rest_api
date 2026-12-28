@@ -39,8 +39,9 @@ class val Repository
   an endpoint under `url`.
   Release notes previews send tag names, any supplied options and any
   token to an endpoint under `releases_url`.
-  Deleting a workflow artifact sends the artifact ID and any token to
-  an endpoint under `url`.
+  Deleting a workflow artifact or Actions cache sends the ID and any
+  token to an endpoint under `url`. Code that receives the repository
+  can use its stored credentials to delete artifacts or caches.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
   File writes send the path, commit message, any branch and any token
@@ -1189,6 +1190,16 @@ class val Repository
       sort,
       direction)
 
+  fun delete_actions_cache(cache_id: I64): Promise[req.DeletedOrError] =>
+    """
+    Delete one GitHub Actions cache by ID. Use a trusted `url`.
+    The request sends the ID and any token to an endpoint under that URL.
+    A query or fragment in `url` gives `InvalidURL`. See
+    `DeleteActionsCache` for permissions and retry guidance.
+    """
+    DeleteActionsCache._delete(
+      _RepositoryURL.from_repository(url), cache_id, _creds)
+
   fun get_workflows(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Workflow] | req.RequestError)]
   =>
@@ -1888,8 +1899,9 @@ primitive RepositoryJSONConverter
   an endpoint under `url`.
   Release notes previews send tag names, any supplied options and any
   token to an endpoint under `releases_url`.
-  Deleting a workflow artifact sends the artifact ID and any token to
-  an endpoint under `url`.
+  Deleting a workflow artifact or Actions cache sends the ID and any
+  token to an endpoint under `url`. Code that receives the repository
+  can use its stored credentials to delete artifacts or caches.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
   File writes send the path, commit message, any branch and any token
