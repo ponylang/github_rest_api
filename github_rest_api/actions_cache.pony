@@ -180,3 +180,53 @@ primitive GetRepositoryActionsCaches
     | let e: req.InvalidURL =>
       Promise[(PaginatedList[ActionsCache] | req.RequestError)] .> apply(e)
     end
+
+primitive DeleteActionsCache
+  """
+  Permanently delete one GitHub Actions cache. A fine-grained token
+  needs write access to Actions. A classic token needs the `repo` scope.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    cache_id: I64,
+    creds: req.Credentials)
+    : Promise[req.DeletedOrError]
+  =>
+    """
+    Use `ActionsCache.id` from `GetRepositoryActionsCaches`. Check the
+    key, Git ref and version before deletion. This removes only the cache
+    with that ID. GitHub validates the ID. An empty string, `.` or `..`
+    for `owner` or `repo` gives `InvalidURL`.
+
+    A 204 response gives `Deleted`. A 404 gives `UnexpectedStatus`.
+    The requester resends DELETE on up to five valid same-origin 307
+    or 308 redirects. If the outcome is uncertain, list the caches again
+    before you retry.
+    """
+    _apply_at("https://api.github.com", owner, repo, cache_id, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    cache_id: I64,
+    creds: req.Credentials)
+    : Promise[req.DeletedOrError]
+  =>
+    _delete(_RepositoryURL(base_url, owner, repo), cache_id, creds)
+
+  fun _delete(
+    repository_url: (String | req.InvalidURL),
+    cache_id: I64,
+    creds: req.Credentials)
+    : Promise[req.DeletedOrError]
+  =>
+    let p = Promise[req.DeletedOrError]
+    match \exhaustive\ repository_url
+    | let url: String =>
+      let target: String = url + "/actions/caches/" + cache_id.string()
+      req.NoContentRequester.delete(creds, target, req.DeletedResultReceiver(p))
+    | let e: req.InvalidURL => p(e)
+    end
+    p

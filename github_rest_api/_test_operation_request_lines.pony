@@ -181,6 +181,29 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-actions-cache",
+      "51800",
+      "DELETE /repos/a%2Fb/r%20x/actions/caches/12568062220 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        DeleteActionsCache._apply_at(base_url, "a/b", "r x", 12568062220, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-actions-cache-oo",
+      "51801",
+      "DELETE /mock/actions/caches/12568062220 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        try
+          let obj = _WorkflowDispatchTests.repo(base_url, creds)?
+          obj.delete_actions_cache(12568062220)
+        else
+          Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
       "operation-request-line/get-repository-actions-caches",
       "51700",
