@@ -9,6 +9,55 @@ primitive \nodoc\ _WorkflowRunTests
     test(_TestWorkflowRunFields)
     test(_TestWorkflowRunPage)
     test(_TestWorkflowRunsPrevious)
+    test(_TestWorkflowRunAttemptFields)
+    test(_TestInvalidPathSegmentError[WorkflowRunAttempt](
+      "workflow-run-attempt/owner",
+      "Owner cannot be empty, \".\", or \"..\"",
+      {(creds: req.Credentials): Promise[WorkflowRunAttemptOrError] =>
+        GetWorkflowRunAttempt._apply_at(
+          "https://example.invalid", ".", "r", 7, 2, creds)
+      } val))
+    test(_TestInvalidPathSegmentError[WorkflowRunAttempt](
+      "workflow-run-attempt/repo",
+      "Repository cannot be empty, \".\", or \"..\"",
+      {(creds: req.Credentials): Promise[WorkflowRunAttemptOrError] =>
+        GetWorkflowRunAttempt._apply_at(
+          "https://example.invalid", "o", "..", 7, 2, creds)
+      } val))
+    test(_TestInvalidWriteTemplate[WorkflowRunAttempt](
+      "workflow-run-attempt/template",
+      {(creds: req.Credentials): Promise[WorkflowRunAttemptOrError] =>
+        GetWorkflowRunAttempt._apply_at("https://bad{", "o", "r", 7, 2, creds)
+      } val))
+    let run_msg = "Expected a run URL without a query or fragment"
+    test(_TestInvalidPathSegmentError[WorkflowRunAttempt](
+      "workflow-run-attempt/fragment",
+      run_msg,
+      {(creds: req.Credentials): Promise[WorkflowRunAttemptOrError] =>
+        try
+          _WorkflowArtifactTests.run("https://example.invalid/#", creds)?
+            .get_attempt(2)
+        else
+          Promise[WorkflowRunAttemptOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestInvalidPathSegmentError[WorkflowRunAttempt](
+      "workflow-run-attempt/query",
+      run_msg,
+      {(creds: req.Credentials): Promise[WorkflowRunAttemptOrError] =>
+        try
+          _WorkflowArtifactTests.run("https://example.invalid/?", creds)?
+            .get_attempt(2)
+        else
+          Promise[WorkflowRunAttemptOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestWorkflowRunAttempt("50902", false, 200))
+    test(_TestWorkflowRunAttempt("50903", false, 404))
+    test(_TestWorkflowRunAttempt("50904", false, 200, true))
+    test(_TestWorkflowRunAttempt("50905", true, 200))
+    test(_TestWorkflowRunAttempt("50906", true, 404))
+    test(_TestWorkflowRunAttempt("50907", true, 200, true))
     test(_TestInvalidPathSegmentError[WorkflowRun](
       "workflow-runs/owner",
       "Owner cannot be empty, \".\", or \"..\"",
@@ -285,3 +334,148 @@ class \nodoc\ _TestWorkflowRunsPrevious is UnitTest
       })
     else h.complete(false)
     end
+
+class \nodoc\ _TestWorkflowRunAttemptFields is UnitTest
+  fun name(): String => "workflow-run-attempt/fields"
+
+  fun ref apply(h: TestHelper) ? =>
+    let obj = _WorkflowRunTests.data("PR title")
+      .update("name", "build")
+      .update("run_started_at", "started")
+    let converter = WorkflowRunAttemptJSONConverter(3)
+    let creds = _TestDummyCredentials(h)
+    let run = converter(JSONNav(obj), creds)?
+    h.assert_eq[I64](51896431005, run.id)
+    h.assert_eq[I64](11889185, run.workflow_id)
+    h.assert_eq[I64](287, run.run_number)
+    h.assert_eq[String]("sha", run.head_sha)
+    h.assert_eq[String]("pull_request", run.event)
+    h.assert_eq[String]("PR title", run.display_title)
+    h.assert_eq[String](".github/workflows/pr.yml", run.path)
+    h.assert_eq[String]("api", run.url)
+    h.assert_eq[String]("web", run.html_url)
+    h.assert_eq[String]("created", run.created_at)
+    h.assert_eq[String]("updated", run.updated_at)
+    h.assert_eq[String]("branch", run.head_branch as String)
+    h.assert_eq[String]("in_progress", run.status as String)
+    h.assert_true(run.conclusion is None)
+    h.assert_eq[String]("build", run.name as String)
+    h.assert_eq[String]("started", run.run_started_at as String)
+    h.assert_eq[I64](3, run.run_attempt)
+    let nul = obj.update("run_attempt", None)
+    h.assert_eq[I64](3, converter(JSONNav(nul), creds)?.run_attempt)
+    let other = obj.update("run_attempt", I64(4))
+    try
+      converter(JSONNav(other), creds)?
+      h.fail("Accepted a different attempt number")
+    end
+
+class \nodoc\ iso _TestWorkflowRunAttempt is UnitTest
+  let _port: String
+  let _oo: Bool
+  let _status: U16
+  let _malformed: Bool
+
+  new iso create(
+    port: String,
+    oo: Bool,
+    status: U16,
+    malformed: Bool = false)
+  =>
+    _port = port
+    _oo = oo
+    _status = status
+    _malformed = malformed
+
+  fun name(): String =>
+    "workflow-run-attempt/" + (if _oo then "oo/" else "functional/" end) +
+      _status.string() + if _malformed then "/malformed" else "" end
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let creds =
+      req.Credentials(
+        TCPConnectAuth(h.env.root), _TestToken("ghp_user")?, sslctx)
+    let base = _TestURL(_TestHost(), _port, "")
+    let path = "/repos/o/r/actions/runs/51896431005"
+    let url: String val = base + path
+    let run = _WorkflowArtifactTests.run(url, creds)?
+    let per_page = MakePerPage(9) as PerPage
+    let oo = _oo
+    let status = _status
+    let malformed = _malformed
+    let responder: _Responder =
+      {(request: String): String =>
+        h.assert_true(
+          request.contains("\r\nauthorization: Bearer ghp_user\r\n"))
+        let target: String val = "GET " + path + "/attempts/2"
+        let query = if oo then "?per_page=9" else "" end
+        if request.at(target + "/jobs" + query + " HTTP/1.1\r\n") then
+          let page = _WorkflowJobTests.page(_WorkflowJobTests.data("lint"))
+          return "HTTP/1.1 200 OK\r\nContent-Length: " + page.size().string() +
+            "\r\n\r\n" + page
+        end
+        h.assert_true(request.at(target + " HTTP/1.1\r\n"))
+        if status == 404 then
+          return "HTTP/1.1 404 Not Found\r\nContent-Length: 4\r\n\r\noops"
+        end
+        let obj = _WorkflowRunTests.data("earlier")
+          .update("url", url)
+          .update("jobs_url", url + "/jobs")
+          .update("status", "completed")
+          .update("conclusion", "failure")
+          .update("run_attempt", if malformed then "2" else I64(2) end)
+        let body = obj.print()
+        "HTTP/1.1 200 OK\r\nContent-Length: " + body.size().string() +
+          "\r\n\r\n" + consume body
+      } val
+    h.long_test(10_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        _port,
+        sslctx,
+        responder,
+        {()(h, oo, status, malformed, url) =>
+          let pending =
+            if oo then run.get_attempt(2)
+            else
+              GetWorkflowRunAttempt._apply_at(
+                base, "o", "r", 51896431005, 2, creds)
+            end
+          pending.next[None]({(result: WorkflowRunAttemptOrError) =>
+            match result
+            | let v: WorkflowRunAttempt if (status == 200) and not malformed =>
+              h.assert_eq[I64](51896431005, v.id)
+              h.assert_eq[String](url, v.url)
+              try
+                h.assert_eq[I64](2, v.run_attempt)
+                h.assert_eq[String]("failure", v.conclusion as String)
+              else
+                h.fail("Expected the attempt number and conclusion")
+              end
+              let jobs = if oo then v.get_jobs(per_page) else v.get_jobs() end
+              jobs.next[None](
+                {(page: (PaginatedList[WorkflowJob] | req.RequestError)) =>
+                  match \exhaustive\ page
+                  | let list: PaginatedList[WorkflowJob] =>
+                    try
+                      h.assert_eq[String]("lint", list.results(0)?.name)
+                    else
+                      h.fail("Expected a job")
+                    end
+                  | let e: req.RequestError => h.fail(e.message())
+                  end
+                  h.complete(true)
+                })
+              return
+            | req.ConversionFailed if malformed => None
+            | let e: req.UnexpectedStatus if status == 404 =>
+              _TestAssertRequestError(h, req.UnexpectedStatus(404, "oops"), e)
+            | let e: req.RequestError => h.fail(e.message())
+            else h.fail("Expected a request error")
+            end
+            h.complete(true)
+          })
+        } val)
+    h.dispose_when_done(listener)

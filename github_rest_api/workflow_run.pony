@@ -20,9 +20,9 @@ class val WorkflowRun
 
   The model omits nested objects such as commits and pull requests.
   Use trusted URLs. `get_jobs` sends your token to the host in `jobs_url`.
-  `get_artifacts`, `get_attempt_jobs`, `rerun`, `rerun_failed_jobs` and
-  `cancel` send it to the host in `url`. Both rerun methods also send
-  the debug setting.
+  `get_attempt`, `get_artifacts`, `get_attempt_jobs`, `rerun`,
+  `rerun_failed_jobs` and `cancel` send it to the host in `url`.
+  Both rerun methods also send the debug setting.
   The three write methods act on the run at `url`. A newer attempt
   can start between the lookup and the write. If you share this object
   with other code, that code can use its credentials to request reruns
@@ -137,6 +137,14 @@ class val WorkflowRun
     """
     _WorkflowRunControl(url, CancelWorkflowRun, _creds)
 
+  fun get_attempt(attempt_number: I64): Promise[WorkflowRunAttemptOrError] =>
+    """
+    Fetch one attempt of this run. Use a trusted run `url`. This method
+    sends any token to that host. A query or fragment gives `InvalidURL`.
+    Call `get_jobs()` on the result to list jobs for that attempt.
+    """
+    GetWorkflowRunAttempt._get(url, attempt_number, _creds)
+
   fun get_artifacts(
     per_page: (PerPage | None) = None,
     artifact_name: String = "",
@@ -185,9 +193,9 @@ primitive WorkflowRunJSONConverter is req.JSONConverter[WorkflowRun]
   """
   Converts a workflow run. Use trusted JSON when supplying a token.
   `get_jobs` sends that token to the host in `jobs_url`.
-  `get_artifacts`, `get_attempt_jobs`, `rerun`, `rerun_failed_jobs` and
-  `cancel` send it to the host in `url`. Both rerun methods also send
-  the debug setting.
+  `get_attempt`, `get_artifacts`, `get_attempt_jobs`, `rerun`,
+  `rerun_failed_jobs` and `cancel` send it to the host in `url`.
+  Both rerun methods also send the debug setting.
   """
   fun apply(json: JSONNav, creds: req.Credentials): WorkflowRun ? =>
     """
