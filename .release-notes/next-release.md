@@ -875,3 +875,14 @@ review.update("Revised summary")
 
 Both calls return a promise for the updated `PullRequestReview` or a `RequestError`. The original object and inline comments stay unchanged. Check GitHub before retrying a failed write.
 
+## Fetch a workflow run attempt
+
+You can now check an earlier result after a workflow rerun. Pass the run ID and the attempt number. The first attempt is 1.
+
+```pony
+GetWorkflowRunAttempt("owner", "repo", run.id, 1, creds)
+run.get_attempt(1)
+```
+
+Both calls return a promise for a `WorkflowRunAttempt` or a `RequestError`. Read `status` and `conclusion` for the result. Call `get_jobs()` on the attempt to list its jobs, even after another rerun. For jobs across all attempts, call `GetWorkflowRunJobs` with `AllWorkflowJobs`.
+
