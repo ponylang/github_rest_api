@@ -289,11 +289,17 @@ Both read examples list outstanding reviewers on `ponylang/ponyc` pull request #
 | `create-pull-request-review-oo` | OO | Post a new review at a specific commit with `PullRequest.create_review` |
 | `submit-pull-request-review` | Functional | Submit a pending review and its inline comments with `SubmitPullRequestReview` |
 | `submit-pull-request-review-oo` | OO | Submit a pending review and its inline comments with `PullRequestReview.submit` |
+| `update-pull-request-review` | Functional | Replace a review summary with `UpdatePullRequestReview` |
+| `update-pull-request-review-oo` | OO | Replace a review summary with `PullRequestReview.update` |
 
 The create and submit examples publish real reviews on GitHub. Run only one example per review. Set `GITHUB_TOKEN` to a personal access token with write access. Both pairs use `CommentOnReview`.
 
 - For `create-pull-request-review` and `create-pull-request-review-oo`, pass the owner, repository name, pull request number, reviewed commit SHA and summary.
 - For `submit-pull-request-review` and `submit-pull-request-review-oo`, pass the owner, repository name, pull request number, pending review ID and summary. This also publishes the pending inline comments.
+
+The update examples replace a real review summary on GitHub. Set `GITHUB_TOKEN` to a token with write access to pull requests. Pass the owner, repository name, pull request number, review ID and a nonempty summary. Use positive decimal numbers without leading zeros. The OO example checks the review ID and pull request URL before it writes. Match the case of the owner and repository on GitHub.
+
+Use public sample text. Shell history and process listings can expose the summary. Quote it if it contains spaces. Inline comments stay unchanged.
 
 ## Pull Request Review Comments
 

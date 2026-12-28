@@ -5,7 +5,7 @@ use ut = "uri/template"
 
 type PullRequestReviewOrError is (PullRequestReview | req.RequestError)
   """
-  The promise resolves to this result when you fetch, create or submit
+  The promise resolves to this result when you fetch, create, update or submit
   one pull request review.
   """
 
@@ -47,7 +47,8 @@ class val PullRequestReview
   =>
     """
     Supply a trusted `pull_request_url'`. If `creds` includes a token,
-    `get_comments` and `submit` send it to endpoints under that URL.
+    `get_comments`, `submit` and `update` send it to endpoints under that
+    URL. `update` also sends the new summary.
     """
     _creds = creds
     id = id'
@@ -60,6 +61,16 @@ class val PullRequestReview
     pull_request_url = pull_request_url'
     author_association = author_association'
     submitted_at = submitted_at'
+
+  fun update(new_body: String): Promise[PullRequestReviewOrError] =>
+    """
+    Replace the summary and return the updated review. This object stays
+    unchanged. Use a trusted `pull_request_url`. This method sends the new
+    summary and any token to that host. A query or fragment gives `InvalidURL`.
+    Check GitHub before retrying a failed write.
+    """
+    UpdatePullRequestReview._update(
+      pull_request_url + "/reviews", id, new_body, _creds)
 
   fun submit(action: ReviewAction): Promise[PullRequestReviewOrError] =>
     """
@@ -85,8 +96,8 @@ class val PullRequestReview
 primitive PullRequestReviewJSONConverter is req.JSONConverter[PullRequestReview]
   """
   Converts a GitHub pull request review. Use trusted JSON when supplying a
-  token. Both `get_comments` and `submit` send it to URLs derived from
-  `pull_request_url`.
+  token. `get_comments`, `submit` and `update` send it to URLs derived from
+  `pull_request_url`. `update` also sends the new summary.
   """
   fun apply(json: JSONNav, creds: req.Credentials): PullRequestReview ? =>
     """
@@ -213,6 +224,68 @@ primitive GetPullRequestReview
     let r =
       req.ResultReceiver[PullRequestReview](p, PullRequestReviewJSONConverter)
     req.JSONRequester.get(creds, reviews_url + "/" + review_id.string(), r)
+    p
+
+primitive UpdatePullRequestReview
+  """
+  Replace a pull request review summary. This operation leaves inline
+  comments unchanged. To edit one of those comments, use
+  `UpdatePullRequestReviewComment`. A fine-grained token needs write
+  access to pull requests.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    number: I64,
+    review_id: I64,
+    body: String,
+    creds: req.Credentials)
+    : Promise[PullRequestReviewOrError]
+  =>
+    """
+    Use the pull request number and `PullRequestReview.id`. GitHub
+    validates the summary. A 422 response gives `UnexpectedStatus`.
+    An empty string, `.` or `..` for `owner` or `repo` gives `InvalidURL`.
+
+    Check GitHub before retrying a failed request. GitHub can accept
+    the change even if the response fails to convert.
+    """
+    _apply_at(
+      "https://api.github.com", owner, repo, number, review_id, body, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    review_id: I64,
+    body: String,
+    creds: req.Credentials)
+    : Promise[PullRequestReviewOrError]
+  =>
+    match \exhaustive\ _PullRequestReviewsURL(base_url, owner, repo, number)
+    | let url: String => _update(url, review_id, body, creds)
+    | let e: req.InvalidURL => Promise[PullRequestReviewOrError] .> apply(e)
+    end
+
+  fun _update(
+    reviews_url: String,
+    review_id: I64,
+    body: String,
+    creds: req.Credentials)
+    : Promise[PullRequestReviewOrError]
+  =>
+    if reviews_url.contains("?") or reviews_url.contains("#") then
+      let e =
+        req.InvalidURL("Expected a review URL without a query or fragment")
+      return Promise[PullRequestReviewOrError] .> apply(e)
+    end
+    let p = Promise[PullRequestReviewOrError]
+    let r =
+      req.ResultReceiver[PullRequestReview](p, PullRequestReviewJSONConverter)
+    let url: String = reviews_url + "/" + review_id.string()
+    req.JSONRequester.put(
+      creds, url, JSONObject.update("body", body).print(), r)
     p
 
 primitive GetPullRequestReviewCommentsForReview

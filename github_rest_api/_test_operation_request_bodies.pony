@@ -2064,6 +2064,39 @@ primitive \nodoc\ _OperationRequestBodyTests
         end
       } val))
     test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/update-pull-request-review",
+      "51002",
+      """{"body":"a\n\"b\""}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        UpdatePullRequestReview._apply_at(
+          base_url, "a/b", "x y", 7, 5612643745, "a\n\"b\"", creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/update-pull-request-review-oo",
+      "51003",
+      """{"body":"thanks"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        try
+          _ReviewFixture.review(base_url, creds)?.update("thanks")
+        else
+          Promise[PullRequestReviewOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/update-pull-request-review-empty",
+      "51004",
+      """{"body":""}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        UpdatePullRequestReview._apply_at(
+          base_url, "a/b", "x y", 7, 5612643745, "", creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReview](
       "operation-request-body/create-pull-request-review-empty",
       "48678",
       """{"event":"APPROVE","body":""}""",

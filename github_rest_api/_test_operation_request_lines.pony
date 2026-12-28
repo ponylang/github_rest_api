@@ -4716,6 +4716,29 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[PullRequestReviewOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReview](
+      "operation-request-line/update-pull-request-review",
+      "51000",
+      "PUT /repos/a%2Fb/x%20y/pulls/7/reviews/5612643745 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        UpdatePullRequestReview._apply_at(
+          base_url, "a/b", "x y", 7, 5612643745, "a\n\"b\"", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReview](
+      "operation-request-line/update-pull-request-review-oo",
+      "51001",
+      "PUT /mock/pulls/7/reviews/401 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        try
+          _ReviewFixture.review(base_url, creds)?.update("thanks")
+        else
+          Promise[PullRequestReviewOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PullRequestReviewComment](
       "operation-request-line/get-pr-review-comment",
       "48598",
