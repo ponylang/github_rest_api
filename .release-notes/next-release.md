@@ -886,3 +886,14 @@ run.get_attempt(1)
 
 Both calls return a promise for a `WorkflowRunAttempt` or a `RequestError`. Read `status` and `conclusion` for the result. Call `get_jobs()` on the attempt to list its jobs, even after another rerun. For jobs across all attempts, call `GetWorkflowRunJobs` with `AllWorkflowJobs`.
 
+## Delete a pending pull request review
+
+You can now discard a review before you submit it. Use either call.
+
+```pony
+DeletePendingPullRequestReview("owner", "repo", number, review.id, creds)
+review.delete()
+```
+
+Both calls return a promise for the deleted `PullRequestReview` or a `RequestError`. GitHub checks whether the review is still pending. Check GitHub before retrying a failed deletion.
+
