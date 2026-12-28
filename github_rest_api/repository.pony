@@ -14,7 +14,7 @@ class val Repository
   assets. You can compare refs and list, fetch or start workflows. List workflow
   runs and artifacts or fetch a workflow run, job, artifact or check run
   by ID. Send events with `create_dispatch`. Read repository contents
-  and the preferred README.
+  and the preferred README. Replace a file with `update_file`.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -42,6 +42,10 @@ class val Repository
   an endpoint under `url`.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
+  The `update_file` method sends the path, file contents, blob SHA,
+  commit message, any branch and any token to an endpoint under `url`.
+  Code that receives the repository can use the stored credentials to
+  update files. Use read-only credentials for inspection.
   Content and README lookups send any supplied path, Git reference and
   token to endpoints under `url`.
   """
@@ -385,6 +389,30 @@ class val Repository
     """
     GetRepositoryContent._get(
       _RepositoryURL.from_repository(url), path, _creds, git_ref)
+
+  fun update_file(
+    path: String,
+    sha: String,
+    message: String,
+    data: Array[U8] val,
+    branch: (String | None) = None)
+    : Promise[RepositoryFileUpdateOrError]
+  =>
+    """
+    Replace a file in one commit. Pass the current blob SHA and the new
+    file's raw bytes. Omit `branch` to use the default branch. Use a
+    trusted `url`. The host receives the file, commit details and any
+    token. A query or fragment gives `InvalidURL`. See `UpdateRepositoryFile`
+    for path rules, permissions and retry guidance.
+    """
+    UpdateRepositoryFile._send(
+      _RepositoryURL.from_repository(url),
+      path,
+      sha,
+      message,
+      data,
+      _creds,
+      branch)
 
   fun get_readme(git_ref: (String | None) = None)
     : Promise[RepositoryFileOrError]
@@ -1795,6 +1823,10 @@ primitive RepositoryJSONConverter
   an endpoint under `url`.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
+  The `update_file` method sends the path, file contents, blob SHA,
+  commit message, any branch and any token to an endpoint under `url`.
+  Code that receives the repository can use the stored credentials to
+  update files. Use read-only credentials for inspection.
   """
   fun apply(
     json: JSONNav,
