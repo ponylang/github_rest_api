@@ -2097,6 +2097,39 @@ primitive \nodoc\ _OperationRequestBodyTests
           base_url, "a/b", "x y", 7, 5612643745, "", creds)
       } val))
     test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/dismiss-pull-request-review",
+      "51302",
+      """{"event":"DISMISS","message":"a\n\"b\""}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        DismissPullRequestReview._apply_at(
+          base_url, "a/b", "x y", 7, 5612643745, "a\n\"b\"", creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/dismiss-pull-request-review-oo",
+      "51303",
+      """{"event":"DISMISS","message":"thanks"}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        try
+          _ReviewFixture.review(base_url, creds)?.dismiss("thanks")
+        else
+          Promise[PullRequestReviewOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[PullRequestReview](
+      "operation-request-body/dismiss-pull-request-review-empty",
+      "51304",
+      """{"event":"DISMISS","message":""}""",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        DismissPullRequestReview._apply_at(
+          base_url, "a/b", "x y", 7, 5612643745, "", creds)
+      } val))
+    test(_TestOperationRequestBody[PullRequestReview](
       "operation-request-body/create-pull-request-review-empty",
       "48678",
       """{"event":"APPROVE","body":""}""",

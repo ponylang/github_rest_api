@@ -306,6 +306,8 @@ Both read examples list outstanding reviewers on `ponylang/ponyc` pull request #
 | `submit-pull-request-review-oo` | OO | Submit a pending review and its inline comments with `PullRequestReview.submit` |
 | `update-pull-request-review` | Functional | Replace a review summary with `UpdatePullRequestReview` |
 | `update-pull-request-review-oo` | OO | Replace a review summary with `PullRequestReview.update` |
+| `dismiss-pull-request-review` | Functional | Dismiss a review with `DismissPullRequestReview` |
+| `dismiss-pull-request-review-oo` | OO | Dismiss a review with `PullRequestReview.dismiss` |
 | `delete-pending-pull-request-review` | Functional | Discard a pending review with `DeletePendingPullRequestReview` |
 | `delete-pending-pull-request-review-oo` | OO | Discard a pending review with `PullRequestReview.delete` |
 
@@ -317,6 +319,10 @@ The create and submit examples publish real reviews on GitHub. Run only one exam
 The update examples replace a real review summary on GitHub. Set `GITHUB_TOKEN` to a token with write access to pull requests. Pass the owner, repository name, pull request number, review ID and a nonempty summary. Use positive decimal numbers without leading zeros. The OO example checks the review ID and pull request URL before it writes. Match the case of the owner and repository on GitHub.
 
 Use public sample text. Shell history and process listings can expose the summary. Quote it if it contains spaces. Inline comments stay unchanged.
+
+The dismissal examples **dismiss a real review**. This can change whether the pull request can merge. Use a test repository and set `GITHUB_TOKEN` to a token with write access to pull requests. On a protected branch, check that you can dismiss reviews. Use `GetPullRequestReviews` to find the review and check its author and state.
+
+Pass `OWNER REPO PULL_NUMBER REVIEW_ID MESSAGE dismiss`. Use positive decimal numbers without leading zeros. Give a nonempty reason. Quote it if it contains spaces. Use public sample text because shell history and process listings can expose it. The final word confirms dismissal. The OO example checks the review ID and pull request URL before writing. Match the case of the owner and repository on GitHub.
 
 The delete examples **delete a real pending review**. Use a disposable review. GitHub does not allow deletion of a submitted review. Set `GITHUB_TOKEN` to a token with write access to pull requests. Call `GetPullRequestReviews` with your credentials for the target pull request. Check that the review belongs to you and its state is `PENDING`. Use `review.id` as `REVIEW_ID`.
 
