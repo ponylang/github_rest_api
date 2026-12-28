@@ -11,6 +11,78 @@ primitive \nodoc\ _OperationRequestBodyTests
   """
   fun tests(test: PonyTest) =>
     test(_TestOperationRequestBody[RepositoryFileUpdate](
+      "operation-request-body/create-repository-file",
+      "51502",
+      """{"message":"a\n\"b","content":"+/8="}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryFileUpdateOrError]
+      =>
+        CreateRepositoryFile._apply_at(
+          base, "o", "r", "a", "a\n\"b", [0xfb; 0xff], creds)
+      } val))
+    test(_TestOperationRequestBody[RepositoryFileUpdate](
+      "operation-request-body/create-repository-file-oo",
+      "51503",
+      """{"message":"a\n\"b","content":"YWJj","branch":"t/x"}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryFileUpdateOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.create_file("a", "a\n\"b", "abc".array(), "t/x")
+        else
+          Promise[RepositoryFileUpdateOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[RepositoryFileUpdate](
+      "operation-request-body/create-repository-file-oo/default",
+      "51504",
+      """{"message":"a\n\"b","content":""}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryFileUpdateOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.create_file("a", "a\n\"b", [])
+        else
+          Promise[RepositoryFileUpdateOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[RepositoryFileUpdate](
+      "operation-request-body/create-repository-file/branch",
+      "51505",
+      """{"message":"a\n\"b","content":"aGk=","branch":"t/x"}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryFileUpdateOrError]
+      =>
+        CreateRepositoryFile._apply_at(
+          base, "o", "r", "a", "a\n\"b", "hi".array(), creds, "t/x")
+      } val))
+    test(_TestOperationRequestBody[RepositoryFileUpdate](
+      "operation-request-body/create-repository-file/empty-branch",
+      "51506",
+      """{"message":"a\n\"b","content":"","branch":""}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryFileUpdateOrError]
+      =>
+        CreateRepositoryFile._apply_at(
+          base, "o", "r", "a", "a\n\"b", [], creds, "")
+      } val))
+    test(_TestOperationRequestBody[RepositoryFileUpdate](
+      "operation-request-body/create-repository-file-oo/empty-fields",
+      "51507",
+      """{"message":"","content":"YWJj","branch":""}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryFileUpdateOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.create_file("a", "", "abc".array(), "")
+        else
+          Promise[RepositoryFileUpdateOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[RepositoryFileUpdate](
       "operation-request-body/update-repository-file",
       "51402",
       """{"sha":"old","message":"a\n\"b","content":"+/8="}""",

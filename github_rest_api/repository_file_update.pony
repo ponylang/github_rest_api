@@ -5,12 +5,12 @@ use req = "request"
 
 type RepositoryFileUpdateOrError is (RepositoryFileUpdate | req.RequestError)
   """
-  The result of updating a repository file or a request error.
+  The result of creating or updating a repository file or a request error.
   """
 
 class val RepositoryFileUpdate
   """
-  A file update that GitHub committed. `path` identifies the file relative
+  A new or updated file in a commit. `path` identifies the file relative
   to the repository root. `blob_sha` identifies the new file contents.
   `commit_sha` identifies the commit that made the change.
   """
@@ -29,7 +29,7 @@ class val RepositoryFileUpdate
 primitive RepositoryFileUpdateJSONConverter is
   req.JSONConverter[RepositoryFileUpdate]
   """
-  Convert GitHub's response to a file update.
+  Convert GitHub's response to file creation or replacement.
   """
   fun apply(json: JSONNav, creds: req.Credentials): RepositoryFileUpdate ? =>
     """
@@ -40,6 +40,76 @@ primitive RepositoryFileUpdateJSONConverter is
       content("path").as_string()?,
       content("sha").as_string()?,
       json("commit")("sha").as_string()?)
+
+primitive CreateRepositoryFile
+  """
+  Create a file in one commit. This request omits the blob SHA.
+  To replace an existing file, use `UpdateRepositoryFile`.
+
+  A fine-grained token needs write access to Contents. To change files in
+  `.github/workflows`, also grant write access to Workflows. A classic
+  token needs `repo` and, for workflow files, `workflow`.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    path: String,
+    message: String,
+    data: Array[U8] val,
+    creds: req.Credentials,
+    branch: (String | None) = None)
+    : Promise[RepositoryFileUpdateOrError]
+  =>
+    """
+    Pass an unencoded path relative to the repository root. An empty
+    string, `.` or `..` for the owner, repository or any path component
+    gives `InvalidURL`. Use a new path on the target branch.
+
+    Supply the complete new file as raw bytes. This operation encodes
+    the bytes as Base64. Allow memory for the encoded data and JSON.
+    GitHub uses the authenticated user as author and committer.
+
+    Omit `branch` to use the default branch. GitHub validates the
+    commit message and branch. The request preserves empty strings
+    for `message` and `branch`.
+    Wait for each file write to finish before starting another.
+
+    A 201 response must include the file path, blob SHA and commit SHA.
+    Missing or null values give `ConversionFailed`. A 409 conflict or a
+    200 response gives `UnexpectedStatus`. Check the branch before retrying
+    a failed request. GitHub can commit the change even if the call fails.
+    The requester follows up to five valid same-origin 307 or 308 redirects.
+    It resends the PUT and its body each time.
+    """
+    _apply_at(
+      "https://api.github.com",
+      owner,
+      repo,
+      path,
+      message,
+      data,
+      creds,
+      branch)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    path: String,
+    message: String,
+    data: Array[U8] val,
+    creds: req.Credentials,
+    branch: (String | None) = None)
+    : Promise[RepositoryFileUpdateOrError]
+  =>
+    _RepositoryFileWrite(
+      _RepositoryURL(base_url, owner, repo),
+      path,
+      None,
+      message,
+      data,
+      creds,
+      branch)
 
 primitive UpdateRepositoryFile
   """
@@ -74,7 +144,8 @@ primitive UpdateRepositoryFile
     GitHub uses the authenticated user as author and committer.
 
     Omit `branch` to use the default branch. GitHub validates the SHA,
-    message and branch. The request includes any empty strings you pass.
+    commit message and branch. The request preserves empty strings
+    for `sha`, `message` and `branch`.
     Wait for each file write to finish before starting another.
 
     A 200 response must include the file path, blob SHA and commit SHA.
@@ -107,7 +178,7 @@ primitive UpdateRepositoryFile
     branch: (String | None) = None)
     : Promise[RepositoryFileUpdateOrError]
   =>
-    _send(
+    _RepositoryFileWrite(
       _RepositoryURL(base_url, owner, repo),
       path,
       sha,
@@ -116,10 +187,11 @@ primitive UpdateRepositoryFile
       creds,
       branch)
 
-  fun _send(
+primitive _RepositoryFileWrite
+  fun apply(
     repository: (String | req.InvalidURL),
     path: String,
-    sha: String,
+    sha: (String | None),
     message: String,
     data: Array[U8] val,
     creds: req.Credentials,
@@ -132,8 +204,12 @@ primitive UpdateRepositoryFile
     end
     match \exhaustive\ _RepositoryContentURL(repository, path, None)
     | let url: String =>
-      let payload = JSONObject
-        .update("sha", sha)
+      let initial =
+        match \exhaustive\ sha
+        | None => JSONObject
+        | let old: String => JSONObject.update("sha", old)
+        end
+      let payload = initial
         .update("message", message)
         .update("content", Base64.encode(data))
       let body =
@@ -144,7 +220,11 @@ primitive UpdateRepositoryFile
       let receiver =
         req.ResultReceiver[RepositoryFileUpdate](
           p, RepositoryFileUpdateJSONConverter)
-      req.JSONRequester.put(creds, url, body.print(), receiver)
+      if sha is None then
+        req.JSONRequester.put_created(creds, url, body.print(), receiver)
+      else
+        req.JSONRequester.put(creds, url, body.print(), receiver)
+      end
     | let e: req.InvalidURL => p(e)
     end
     p

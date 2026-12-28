@@ -7,8 +7,8 @@ valid string and a `ValidationFailure` otherwise. The request actors are:
 
 - `JSONRequester`: sends a GET, POST, PUT, DELETE or PATCH request and parses
   a JSON response. Use `delete_with_body` to send a body with DELETE.
-  Use `post_binary` to send bytes with POST. For PUT, use `put` for 200
-  or `put_accepted` for 202.
+  Use `post_binary` to send bytes with POST. For PUT, use `put` for 200,
+  `put_created` for 201 or `put_accepted` for 202.
 - `BinaryRequester`: downloads a release asset to a file. The promise
   returns the byte count, a `RequestError` or `DownloadWriteFailed`.
 - `LinkedJSONRequester`: sends a GET request for a paginated JSON response
