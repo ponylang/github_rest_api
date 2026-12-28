@@ -135,6 +135,51 @@ primitive GetWorkflowArtifact
     end
     p
 
+primitive DeleteWorkflowArtifact
+  """
+  Permanently delete one GitHub Actions artifact. A fine-grained token
+  needs write access to Actions. A classic token needs the `repo` scope.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    artifact_id: I64,
+    creds: req.Credentials)
+    : Promise[req.DeletedOrError]
+  =>
+    """
+    Use `WorkflowArtifact.id`. Check the artifact name and run before
+    deletion. GitHub validates the ID. An empty string, `.` or `..` for
+    `owner` or `repo` causes `InvalidURL`. A 204 response gives `Deleted`.
+    If the outcome is uncertain, check the artifact before you retry.
+    """
+    _apply_at("https://api.github.com", owner, repo, artifact_id, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    artifact_id: I64,
+    creds: req.Credentials)
+    : Promise[req.DeletedOrError]
+  =>
+    _delete(_RepositoryURL(base_url, owner, repo), artifact_id, creds)
+
+  fun _delete(
+    repository_url: (String | req.InvalidURL),
+    artifact_id: I64,
+    creds: req.Credentials)
+    : Promise[req.DeletedOrError]
+  =>
+    let p = Promise[req.DeletedOrError]
+    match \exhaustive\ repository_url
+    | let url: String =>
+      let target: String = url + "/actions/artifacts/" + artifact_id.string()
+      req.NoContentRequester.delete(creds, target, req.DeletedResultReceiver(p))
+    | let e: req.InvalidURL => p(e)
+    end
+    p
+
 primitive GetRepositoryWorkflowArtifacts
   """
   Lists artifact metadata for a repository. Public repositories

@@ -158,10 +158,16 @@ The `-oo` versions take the same arguments. Use the exact case of the owner and 
 | `get-repository-workflow-artifacts-oo` | OO | List repository artifacts with `Repository.get_workflow_artifacts` |
 | `get-workflow-run-artifacts` | Functional | List artifacts for one run with `GetWorkflowRunArtifacts` |
 | `get-workflow-run-artifacts-oo` | OO | List artifacts for one run with `WorkflowRun.get_artifacts` |
+| `delete-workflow-artifact` | Functional | Delete an artifact by ID with `DeleteWorkflowArtifact` |
+| `delete-workflow-artifact-oo` | OO | Delete an artifact by ID with `Repository.delete_workflow_artifact` |
 
-These examples read the first page of a list or one artifact from `ponylang/ponyc` without a token. Run `get-repository-workflow-artifacts` first. Each line shows the artifact ID, run ID, size in bytes, expiration time and name. A dash means the run ID is unavailable.
+The six `get-` examples read the first page of a list or one artifact from `ponylang/ponyc` without a token. Run `get-repository-workflow-artifacts` first. Each line shows the artifact ID, run ID, size in bytes, expiration time and name. A dash means the run ID is unavailable.
 
-Pass a run ID to `get-workflow-run-artifacts` or its OO version. Pass an artifact ID to `get-workflow-artifact` or its OO version. Use recent IDs because artifacts expire. The examples fetch metadata only.
+Pass a run ID to `get-workflow-run-artifacts` or its OO version. Pass an artifact ID to `get-workflow-artifact` or its OO version. Use recent IDs because artifacts expire. The lookup examples fetch metadata only.
+
+The `delete-workflow-artifact` and `delete-workflow-artifact-oo` examples permanently delete an artifact. Use a test repository and a disposable artifact. Set `GITHUB_TOKEN` to a token with write access to Actions. Call `GetRepositoryWorkflowArtifacts(owner, repo, creds)` for your test repository. Check the artifact name and run before you use `WorkflowArtifact.id`.
+
+Pass `OWNER REPO ARTIFACT_ID delete`. The final argument `delete` confirms deletion. Use a positive decimal ID without leading zeros. Match the case of the owner and repository names. The OO example stops if the repository URL differs from the expected URL.
 
 ## Repository dispatch
 
