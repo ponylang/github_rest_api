@@ -1186,6 +1186,32 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[WorkflowRunOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[WorkflowRunAttempt](
+      "operation-request-line/get-workflow-run-attempt",
+      "50900",
+      "GET /repos/a%2Fb/r%20x/actions/runs/51896431005/attempts/2 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunAttemptOrError]
+      =>
+        GetWorkflowRunAttempt._apply_at(
+          base_url, "a/b", "r x", 51896431005, 2, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[WorkflowRunAttempt](
+      "operation-request-line/get-workflow-run-attempt-oo",
+      "50901",
+      "GET /mock/attempts/3 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[WorkflowRunAttemptOrError]
+      =>
+        try
+          let obj = _WorkflowRunTests.data("run")
+            .update("url", base_url + "/mock")
+            .update("run_attempt", I64(4))
+          WorkflowRunJSONConverter(JSONNav(obj), creds)?.get_attempt(3)
+        else
+          Promise[WorkflowRunAttemptOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[WorkflowRun]](
       "operation-request-line/get-repository-workflow-runs",
       "48822",

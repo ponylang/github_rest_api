@@ -341,11 +341,9 @@ primitive GetWorkflowRunAttemptJobs
     per_page: (PerPage | None))
     : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
   =>
-    if run_url.contains("?") or run_url.contains("#") then
-      let e = req.InvalidURL("Expected a run URL without a query or fragment")
-      return Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
-        .> apply(e)
+    match \exhaustive\ _WorkflowRunAttemptURL(run_url, attempt_number)
+    | let url: String =>
+      GetWorkflowRunJobs._get(url + "/jobs", creds, per_page, None)
+    | let e: req.InvalidURL =>
+      Promise[(PaginatedList[WorkflowJob] | req.RequestError)] .> apply(e)
     end
-    let jobs: String =
-      run_url + "/attempts/" + attempt_number.string() + "/jobs"
-    GetWorkflowRunJobs._get(jobs, creds, per_page, None)

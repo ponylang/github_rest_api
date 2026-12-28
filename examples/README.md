@@ -119,6 +119,8 @@ The OO examples use one token for both requests. Use the exact spelling and case
 | `get-repository-workflow-runs-oo` | OO | List recent workflow runs with `Repository.get_workflow_runs` |
 | `get-workflow-run` | Functional | Fetch a workflow run by ID with `GetWorkflowRun` |
 | `get-workflow-run-oo` | OO | Fetch a workflow run by ID with `Repository.get_workflow_run` |
+| `get-workflow-run-attempt` | Functional | Fetch one attempt with `GetWorkflowRunAttempt` |
+| `get-workflow-run-attempt-oo` | OO | Fetch one attempt with `WorkflowRun.get_attempt` |
 | `rerun-workflow-run` | Functional | Rerun all jobs in a workflow run with `RerunWorkflowRun` |
 | `rerun-workflow-run-oo` | OO | Rerun all jobs in a workflow run with `WorkflowRun.rerun` |
 | `rerun-workflow-job` | Functional | Rerun one job and its dependent jobs with `RerunWorkflowJob` |
@@ -139,6 +141,8 @@ The OO examples use one token for both requests. Use the exact spelling and case
 The read examples use `ponylang/github_rest_api` without a token. The workflow lookup and workflow-specific run examples use the file name `pr.yml`. To use a workflow ID, replace `"pr.yml"` in `main.pony` with the decimal ID in quotes.
 
 Run `get-repository-workflow-runs` or `get-repository-workflow-runs-oo` to see recent run IDs. Pass one of these IDs to `get-workflow-run` or `get-workflow-run-oo`.
+
+To check the result of an earlier attempt, pass `RUN_ID ATTEMPT_NUMBER` to `get-workflow-run-attempt` or `get-workflow-run-attempt-oo`. Use positive decimal numbers without leading zeros. The first attempt is 1. Both examples print the run ID, attempt number, status and conclusion from the returned `WorkflowRunAttempt`.
 
 Pass a run ID to `get-workflow-run-jobs` or `get-workflow-run-jobs-oo`. Each example lists the first page of jobs. Pass a job ID from that page to `get-workflow-job` or `get-workflow-job-oo` to see the step results.
 
