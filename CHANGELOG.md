@@ -63,6 +63,7 @@ All notable changes to this project will be documented in this file. This projec
 - Delete a workflow artifact ([PR #321](https://github.com/ponylang/github_rest_api/pull/321))
 - List check run annotations ([PR #322](https://github.com/ponylang/github_rest_api/pull/322))
 - Rerun a workflow job ([PR #323](https://github.com/ponylang/github_rest_api/pull/323))
+- List jobs for a workflow run attempt ([PR #324](https://github.com/ponylang/github_rest_api/pull/324))
 
 ### Changed
 
