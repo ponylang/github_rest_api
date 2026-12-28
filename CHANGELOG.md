@@ -69,6 +69,7 @@ All notable changes to this project will be documented in this file. This projec
 - Delete a pending pull request review ([PR #327](https://github.com/ponylang/github_rest_api/pull/327))
 - Enable and disable GitHub Actions workflows ([PR #328](https://github.com/ponylang/github_rest_api/pull/328))
 - Dismiss a pull request review ([PR #329](https://github.com/ponylang/github_rest_api/pull/329))
+- Update a repository file ([PR #330](https://github.com/ponylang/github_rest_api/pull/330))
 
 ### Changed
 
