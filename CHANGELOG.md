@@ -72,6 +72,7 @@ All notable changes to this project will be documented in this file. This projec
 - Update a repository file ([PR #330](https://github.com/ponylang/github_rest_api/pull/330))
 - Create a repository file ([PR #331](https://github.com/ponylang/github_rest_api/pull/331))
 - Delete a repository file ([PR #332](https://github.com/ponylang/github_rest_api/pull/332))
+- List GitHub Actions caches ([PR #333](https://github.com/ponylang/github_rest_api/pull/333))
 
 ### Changed
 
