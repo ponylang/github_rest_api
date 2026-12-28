@@ -902,6 +902,44 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[WorkflowOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/enable-workflow",
+      "51200",
+      "PUT /repos/a%2Fb/r%20x/actions/workflows/" +
+        "x%2Fy%20%23.yml/enable HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[req.DeletedOrError] =>
+        EnableWorkflow._apply_at(base, "a/b", "r x", "x/y #.yml", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/enable-workflow-oo",
+      "51201",
+      "PUT /custom/enable HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[req.DeletedOrError] =>
+        try
+          _WorkflowTests.workflow(base + "/custom", creds)?.enable()
+        else
+          Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/disable-workflow",
+      "51202",
+      "PUT /repos/a%2Fb/r%20x/actions/workflows/" +
+        "x%2Fy%20%23.yml/disable HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[req.DeletedOrError] =>
+        DisableWorkflow._apply_at(base, "a/b", "r x", "x/y #.yml", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/disable-workflow-oo",
+      "51203",
+      "PUT /custom/disable HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[req.DeletedOrError] =>
+        try
+          _WorkflowTests.workflow(base + "/custom", creds)?.disable()
+        else
+          Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[WorkflowRun]](
       "operation-request-line/get-workflow-runs",
       "49116",

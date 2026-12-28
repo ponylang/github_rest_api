@@ -113,6 +113,10 @@ The OO examples use one token for both requests. Use the exact spelling and case
 | `get-repository-workflows-oo` | OO | List the first page of workflows with `Repository.get_workflows` |
 | `get-workflow` | Functional | Show the PR workflow with `GetWorkflow` |
 | `get-workflow-oo` | OO | Show the PR workflow with `Repository.get_workflow` |
+| `enable-workflow` | Functional | Enable a workflow with `EnableWorkflow` |
+| `enable-workflow-oo` | OO | Enable a workflow with `Workflow.enable` |
+| `disable-workflow` | Functional | Disable a workflow with `DisableWorkflow` |
+| `disable-workflow-oo` | OO | Disable a workflow with `Workflow.disable` |
 | `get-workflow-runs` | Functional | List recent runs of the PR workflow with `GetWorkflowRuns` |
 | `get-workflow-runs-oo` | OO | List recent runs of the PR workflow with `Workflow.get_runs` |
 | `get-repository-workflow-runs` | Functional | List recent workflow runs with `GetRepositoryWorkflowRuns` |
@@ -147,6 +151,13 @@ To check the result of an earlier attempt, pass `RUN_ID ATTEMPT_NUMBER` to `get-
 Pass a run ID to `get-workflow-run-jobs` or `get-workflow-run-jobs-oo`. Each example lists the first page of jobs. Pass a job ID from that page to `get-workflow-job` or `get-workflow-job-oo` to see the step results.
 
 To inspect one attempt after a workflow rerun, pass `RUN_ID ATTEMPT_NUMBER` to `get-workflow-run-attempt-jobs` or `get-workflow-run-attempt-jobs-oo`. Use positive decimal numbers without leading zeros. The first attempt is 1. When available, `WorkflowRun.run_attempt` gives the latest attempt number at the time you fetched the run. Both examples print the first page of jobs for the selected attempt.
+
+The enable and disable examples change a real workflow. Use a test repository and set `GITHUB_TOKEN` to a token with Actions write access. Use `GetRepositoryWorkflows` to find the workflow ID. Check the workflow path before you continue. Pass the ID as a positive decimal number without leading zeros. The final word confirms the change.
+
+- `enable-workflow OWNER REPO WORKFLOW_ID enable` lets the workflow run on future triggers.
+- `disable-workflow OWNER REPO WORKFLOW_ID disable` stops future triggers from starting the workflow.
+
+The `-oo` variants take the same arguments. They check the ID and API URL before writing. Match the case of the owner and repository on GitHub.
 
 Both dispatch examples start a real workflow. Run only one of the two examples to avoid starting the workflow twice. Set `GITHUB_TOKEN` to a fine-grained personal access token with Actions write access or a classic token with the `repo` scope. Pass the owner, repository name, workflow file name or decimal ID, and branch or tag name. Choose a workflow that accepts `workflow_dispatch` without required inputs. Each example prints the run ID and a link to the run.
 
