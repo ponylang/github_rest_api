@@ -66,6 +66,7 @@ All notable changes to this project will be documented in this file. This projec
 - List jobs for a workflow run attempt ([PR #324](https://github.com/ponylang/github_rest_api/pull/324))
 - Update a pull request review summary ([PR #325](https://github.com/ponylang/github_rest_api/pull/325))
 - Fetch a workflow run attempt ([PR #326](https://github.com/ponylang/github_rest_api/pull/326))
+- Delete a pending pull request review ([PR #327](https://github.com/ponylang/github_rest_api/pull/327))
 
 ### Changed
 
