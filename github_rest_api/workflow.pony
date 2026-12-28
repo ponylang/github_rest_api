@@ -14,7 +14,10 @@ class val Workflow
   "active" or "disabled_manually". The model keeps unknown states.
   `deleted_at` is `None` when GitHub omits the deletion time.
 
-  Use a trusted API URL. `get_runs` sends your token, if any, to that host.
+  Use a trusted API URL. `get_runs`, `enable` and `disable` send any token
+  to the host in `url`. Code that receives this object can use its
+  credentials to enable or disable the workflow. Use read-only credentials
+  for inspection.
   """
   let _creds: req.Credentials
   let id: I64
@@ -42,8 +45,9 @@ class val Workflow
     deleted_at': (String | None) = None)
   =>
     """
-    Records the workflow and credentials for fetching runs. Supply a
-    trusted `url'` because the host receives any token in `creds`.
+    Supply a trusted `url'` because the host receives any token in `creds`.
+    Check that the URL identifies the intended workflow. The write methods
+    use that URL even if `id` identifies a different workflow.
     """
     _creds = creds
     id = id'
@@ -56,6 +60,24 @@ class val Workflow
     created_at = created_at'
     updated_at = updated_at'
     deleted_at = deleted_at'
+
+  fun enable(): Promise[req.DeletedOrError] =>
+    """
+    Enable this workflow. `Deleted` means success. This object's `state`
+    stays unchanged. This method sends any token to the host in `url`.
+    A query or fragment gives `InvalidURL`. See `EnableWorkflow` for
+    permissions and retry guidance.
+    """
+    _WorkflowStateWrite(url, EnableWorkflow, _creds)
+
+  fun disable(): Promise[req.DeletedOrError] =>
+    """
+    Disable this workflow. `Deleted` means success. This object's `state`
+    stays unchanged. This method sends any token to the host in `url`.
+    A query or fragment gives `InvalidURL`. See `DisableWorkflow` for
+    permissions and retry guidance.
+    """
+    _WorkflowStateWrite(url, DisableWorkflow, _creds)
 
   fun get_runs(
     branch: String = "",
@@ -79,8 +101,8 @@ class val Workflow
 
 primitive WorkflowJSONConverter is req.JSONConverter[Workflow]
   """
-  Converts a workflow from trusted JSON. `get_runs` sends any token to
-  the host in `url`.
+  Convert a workflow from trusted JSON. `get_runs`, `enable` and `disable`
+  send any token to the host in `url`.
   """
   fun apply(json: JSONNav, creds: req.Credentials): Workflow ? =>
     """
