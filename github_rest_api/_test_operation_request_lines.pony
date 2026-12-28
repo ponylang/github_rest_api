@@ -134,6 +134,30 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[WorkflowArtifactOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-workflow-artifact",
+      "50500",
+      "DELETE /repos/a%2Fb/r%20x/actions/artifacts/17906341241 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        DeleteWorkflowArtifact._apply_at(
+          base_url, "a/b", "r x", 17906341241, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-workflow-artifact-oo",
+      "50501",
+      "DELETE /mock/actions/artifacts/17906341241 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[req.DeletedOrError]
+      =>
+        try
+          let obj = _WorkflowDispatchTests.repo(base_url, creds)?
+          obj.delete_workflow_artifact(17906341241)
+        else
+          Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[WorkflowArtifact]](
       "operation-request-line/get-repository-workflow-artifacts/name",
       "48965",

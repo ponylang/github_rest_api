@@ -36,6 +36,8 @@ class val Repository
   endpoint under `url`.
   Release notes previews send tag names, any supplied options and any
   token to an endpoint under `releases_url`.
+  Deleting a workflow artifact sends the artifact ID and any token to
+  an endpoint under `url`.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
   Content and README lookups send any supplied path, Git reference and
@@ -1050,6 +1052,16 @@ class val Repository
     GetWorkflowArtifact._get(
       _RepositoryURL.from_repository(url), artifact_id, _creds)
 
+  fun delete_workflow_artifact(artifact_id: I64): Promise[req.DeletedOrError] =>
+    """
+    Permanently delete a workflow artifact by ID. Use a trusted `url`.
+    The request sends the ID and any token to an endpoint under that URL.
+    A query or fragment in `url` gives `InvalidURL`. See
+    `DeleteWorkflowArtifact` for permissions and retry guidance.
+    """
+    DeleteWorkflowArtifact._delete(
+      _RepositoryURL.from_repository(url), artifact_id, _creds)
+
   fun get_workflow_artifacts(
     per_page: (PerPage | None) = None,
     artifact_name: String = "")
@@ -1748,6 +1760,8 @@ primitive RepositoryJSONConverter
   endpoint under `url`.
   Release notes previews send tag names, any supplied options and any
   token to an endpoint under `releases_url`.
+  Deleting a workflow artifact sends the artifact ID and any token to
+  an endpoint under `url`.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
   """
