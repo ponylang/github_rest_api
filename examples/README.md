@@ -295,6 +295,8 @@ Both read examples list outstanding reviewers on `ponylang/ponyc` pull request #
 | `submit-pull-request-review-oo` | OO | Submit a pending review and its inline comments with `PullRequestReview.submit` |
 | `update-pull-request-review` | Functional | Replace a review summary with `UpdatePullRequestReview` |
 | `update-pull-request-review-oo` | OO | Replace a review summary with `PullRequestReview.update` |
+| `delete-pending-pull-request-review` | Functional | Discard a pending review with `DeletePendingPullRequestReview` |
+| `delete-pending-pull-request-review-oo` | OO | Discard a pending review with `PullRequestReview.delete` |
 
 The create and submit examples publish real reviews on GitHub. Run only one example per review. Set `GITHUB_TOKEN` to a personal access token with write access. Both pairs use `CommentOnReview`.
 
@@ -304,6 +306,10 @@ The create and submit examples publish real reviews on GitHub. Run only one exam
 The update examples replace a real review summary on GitHub. Set `GITHUB_TOKEN` to a token with write access to pull requests. Pass the owner, repository name, pull request number, review ID and a nonempty summary. Use positive decimal numbers without leading zeros. The OO example checks the review ID and pull request URL before it writes. Match the case of the owner and repository on GitHub.
 
 Use public sample text. Shell history and process listings can expose the summary. Quote it if it contains spaces. Inline comments stay unchanged.
+
+The delete examples **delete a real pending review**. Use a disposable review. GitHub does not allow deletion of a submitted review. Set `GITHUB_TOKEN` to a token with write access to pull requests. Call `GetPullRequestReviews` with your credentials for the target pull request. Check that the review belongs to you and its state is `PENDING`. Use `review.id` as `REVIEW_ID`.
+
+Pass `OWNER REPO PULL_NUMBER REVIEW_ID delete`. The final word confirms deletion. Use positive decimal numbers without leading zeros. The OO example checks the review ID and pull request URL before deletion. Match the case of the owner and repository on GitHub.
 
 ## Pull Request Review Comments
 

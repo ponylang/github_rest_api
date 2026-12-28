@@ -5,8 +5,8 @@ use ut = "uri/template"
 
 type PullRequestReviewOrError is (PullRequestReview | req.RequestError)
   """
-  The promise resolves to this result when you fetch, create, update or submit
-  one pull request review.
+  The promise resolves to this result when you fetch, create, update, submit
+  or delete a pull request review.
   """
 
 class val PullRequestReview
@@ -47,8 +47,8 @@ class val PullRequestReview
   =>
     """
     Supply a trusted `pull_request_url'`. If `creds` includes a token,
-    `get_comments`, `submit` and `update` send it to endpoints under that
-    URL. `update` also sends the new summary.
+    `get_comments`, `submit`, `update` and `delete` send it to endpoints
+    under that URL. `update` also sends the new summary.
     """
     _creds = creds
     id = id'
@@ -71,6 +71,17 @@ class val PullRequestReview
     """
     UpdatePullRequestReview._update(
       pull_request_url + "/reviews", id, new_body, _creds)
+
+  fun delete(): Promise[PullRequestReviewOrError] =>
+    """
+    Delete this review if it is still pending. GitHub checks the current
+    state and returns the deleted review. This object stays unchanged.
+    Use a trusted `pull_request_url`. This method sends any token to that
+    host. A query or fragment gives `InvalidURL`. Check GitHub before
+    retrying a failed deletion.
+    """
+    DeletePendingPullRequestReview._delete(
+      pull_request_url + "/reviews", id, _creds)
 
   fun submit(action: ReviewAction): Promise[PullRequestReviewOrError] =>
     """
@@ -96,8 +107,8 @@ class val PullRequestReview
 primitive PullRequestReviewJSONConverter is req.JSONConverter[PullRequestReview]
   """
   Converts a GitHub pull request review. Use trusted JSON when supplying a
-  token. `get_comments`, `submit` and `update` send it to URLs derived from
-  `pull_request_url`. `update` also sends the new summary.
+  token. `get_comments`, `submit`, `update` and `delete` send it to URLs
+  derived from `pull_request_url`. `update` also sends the new summary.
   """
   fun apply(json: JSONNav, creds: req.Credentials): PullRequestReview ? =>
     """
@@ -137,6 +148,13 @@ primitive _PullRequestReviewsURL
         .> set("number", number.string())
       tpl.expand(vars)
     | let e: ut.URITemplateParseError => req.InvalidURL(e.message)
+    end
+
+  fun item(reviews_url: String, review_id: I64): (String | req.InvalidURL) =>
+    if reviews_url.contains("?") or reviews_url.contains("#") then
+      req.InvalidURL("Expected a review URL without a query or fragment")
+    else
+      reviews_url + "/" + review_id.string()
     end
 
 primitive GetPullRequestReviews
@@ -275,18 +293,68 @@ primitive UpdatePullRequestReview
     creds: req.Credentials)
     : Promise[PullRequestReviewOrError]
   =>
-    if reviews_url.contains("?") or reviews_url.contains("#") then
-      let e =
-        req.InvalidURL("Expected a review URL without a query or fragment")
-      return Promise[PullRequestReviewOrError] .> apply(e)
+    match \exhaustive\ _PullRequestReviewsURL.item(reviews_url, review_id)
+    | let url: String =>
+      let p = Promise[PullRequestReviewOrError]
+      let r =
+        req.ResultReceiver[PullRequestReview](p, PullRequestReviewJSONConverter)
+      req.JSONRequester.put(
+        creds, url, JSONObject.update("body", body).print(), r)
+      p
+    | let e: req.InvalidURL => Promise[PullRequestReviewOrError] .> apply(e)
     end
-    let p = Promise[PullRequestReviewOrError]
-    let r =
-      req.ResultReceiver[PullRequestReview](p, PullRequestReviewJSONConverter)
-    let url: String = reviews_url + "/" + review_id.string()
-    req.JSONRequester.put(
-      creds, url, JSONObject.update("body", body).print(), r)
-    p
+
+primitive DeletePendingPullRequestReview
+  """
+  Discard a pending pull request review. GitHub does not allow deletion
+  of submitted reviews. A fine-grained token needs write access to pull
+  requests.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    number: I64,
+    review_id: I64,
+    creds: req.Credentials)
+    : Promise[PullRequestReviewOrError]
+  =>
+    """
+    Use the pull request number and `PullRequestReview.id`. On success,
+    GitHub returns the deleted review. A 404 or 422 response gives
+    `UnexpectedStatus`. An empty string, `.` or `..` for `owner` or `repo`
+    gives `InvalidURL`.
+
+    Check GitHub before retrying. The deletion can succeed even if the
+    response fails to convert.
+    """
+    _apply_at("https://api.github.com", owner, repo, number, review_id, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    review_id: I64,
+    creds: req.Credentials)
+    : Promise[PullRequestReviewOrError]
+  =>
+    match \exhaustive\ _PullRequestReviewsURL(base_url, owner, repo, number)
+    | let url: String => _delete(url, review_id, creds)
+    | let e: req.InvalidURL => Promise[PullRequestReviewOrError] .> apply(e)
+    end
+
+  fun _delete(reviews_url: String, review_id: I64, creds: req.Credentials)
+    : Promise[PullRequestReviewOrError]
+  =>
+    match \exhaustive\ _PullRequestReviewsURL.item(reviews_url, review_id)
+    | let url: String =>
+      let p = Promise[PullRequestReviewOrError]
+      let r =
+        req.ResultReceiver[PullRequestReview](p, PullRequestReviewJSONConverter)
+      req.JSONRequester.delete(creds, url, r)
+      p
+    | let e: req.InvalidURL => Promise[PullRequestReviewOrError] .> apply(e)
+    end
 
 primitive GetPullRequestReviewCommentsForReview
   """

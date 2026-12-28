@@ -4765,6 +4765,29 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[PullRequestReviewOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReview](
+      "operation-request-line/delete-pending-pull-request-review",
+      "51100",
+      "DELETE /repos/a%2Fb/x%20y/pulls/7/reviews/5612643745 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        DeletePendingPullRequestReview._apply_at(
+          base_url, "a/b", "x y", 7, 5612643745, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PullRequestReview](
+      "operation-request-line/delete-pending-pull-request-review-oo",
+      "51101",
+      "DELETE /mock/pulls/7/reviews/401 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[PullRequestReviewOrError]
+      =>
+        try
+          _ReviewFixture.review(base_url, creds)?.delete()
+        else
+          Promise[PullRequestReviewOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PullRequestReviewComment](
       "operation-request-line/get-pr-review-comment",
       "48598",
