@@ -5,20 +5,24 @@ use ut = "uri/template"
 
 type PullRequestReviewOrError is (PullRequestReview | req.RequestError)
   """
-  The promise resolves to this result when you fetch, create, update, submit
-  or delete a pull request review.
+  The promise resolves to this result when you fetch, create, update, submit,
+  dismiss or delete a pull request review.
   """
 
 class val PullRequestReview
   """
-  One review of a pull request. Review states include `COMMENTED` and
-  `CHANGES_REQUESTED`.
+  One review of a pull request. Review states include `COMMENTED`,
+  `CHANGES_REQUESTED` and `DISMISSED`.
   `body` holds the review summary. Use `get_comments` to read the inline
   comments that belong to this review.
 
   A pending review can lack a submission time. If GitHub no longer has the
   reviewed commit, `commit_id` can be `None`. A null reviewer causes
   `ConversionFailed`.
+
+  `PullRequestReview` stores the credentials you supply. Code that receives
+  the review can use those credentials to dismiss it.
+  Use read-only credentials when you share a review for inspection.
   """
   let _creds: req.Credentials
   let id: I64
@@ -47,8 +51,9 @@ class val PullRequestReview
   =>
     """
     Supply a trusted `pull_request_url'`. If `creds` includes a token,
-    `get_comments`, `submit`, `update` and `delete` send it to endpoints
-    under that URL. `update` also sends the new summary.
+    `get_comments`, `submit`, `update`, `dismiss` and `delete` send it to
+    endpoints under that URL. `update` sends the new summary and `dismiss`
+    sends the dismissal message.
     """
     _creds = creds
     id = id'
@@ -71,6 +76,16 @@ class val PullRequestReview
     """
     UpdatePullRequestReview._update(
       pull_request_url + "/reviews", id, new_body, _creds)
+
+  fun dismiss(message: String): Promise[PullRequestReviewOrError] =>
+    """
+    Dismiss this review and return the review from GitHub. This object
+    stays unchanged. The host in `pull_request_url` receives the message
+    and any token. A query or fragment gives `InvalidURL`.
+    See `DismissPullRequestReview` for permissions and retry guidance.
+    """
+    DismissPullRequestReview._dismiss(
+      pull_request_url + "/reviews", id, message, _creds)
 
   fun delete(): Promise[PullRequestReviewOrError] =>
     """
@@ -107,8 +122,9 @@ class val PullRequestReview
 primitive PullRequestReviewJSONConverter is req.JSONConverter[PullRequestReview]
   """
   Converts a GitHub pull request review. Use trusted JSON when supplying a
-  token. `get_comments`, `submit`, `update` and `delete` send it to URLs
-  derived from `pull_request_url`. `update` also sends the new summary.
+  token. `get_comments`, `submit`, `update`, `dismiss` and `delete` send it to
+  URLs derived from `pull_request_url`. `update` sends the new summary and
+  `dismiss` sends the dismissal message.
   """
   fun apply(json: JSONNav, creds: req.Credentials): PullRequestReview ? =>
     """
@@ -300,6 +316,70 @@ primitive UpdatePullRequestReview
         req.ResultReceiver[PullRequestReview](p, PullRequestReviewJSONConverter)
       req.JSONRequester.put(
         creds, url, JSONObject.update("body", body).print(), r)
+      p
+    | let e: req.InvalidURL => Promise[PullRequestReviewOrError] .> apply(e)
+    end
+
+primitive DismissPullRequestReview
+  """
+  Dismiss a submitted review. Give the reason in `message`. Dismissing a
+  review can change whether the pull request can merge.
+
+  A fine-grained token needs write access to pull requests. On a protected
+  branch, you must administer the repository or have permission to dismiss
+  reviews as a user or a team member.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    number: I64,
+    review_id: I64,
+    message: String,
+    creds: req.Credentials)
+    : Promise[PullRequestReviewOrError]
+  =>
+    """
+    Use the pull request number and `PullRequestReview.id`. GitHub checks
+    the review state and the message. On success, GitHub returns the
+    dismissed review. A 404 or 422 response gives `UnexpectedStatus`.
+    An empty string, `.` or `..` for `owner` or `repo` gives `InvalidURL`.
+
+    Check GitHub before retrying a failed request. GitHub can accept
+    the change even if the response fails to convert.
+    """
+    _apply_at(
+      "https://api.github.com", owner, repo, number, review_id, message, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    review_id: I64,
+    message: String,
+    creds: req.Credentials)
+    : Promise[PullRequestReviewOrError]
+  =>
+    match \exhaustive\ _PullRequestReviewsURL(base_url, owner, repo, number)
+    | let url: String => _dismiss(url, review_id, message, creds)
+    | let e: req.InvalidURL => Promise[PullRequestReviewOrError] .> apply(e)
+    end
+
+  fun _dismiss(
+    reviews_url: String,
+    review_id: I64,
+    message: String,
+    creds: req.Credentials)
+    : Promise[PullRequestReviewOrError]
+  =>
+    match \exhaustive\ _PullRequestReviewsURL.item(reviews_url, review_id)
+    | let url: String =>
+      let p = Promise[PullRequestReviewOrError]
+      let r =
+        req.ResultReceiver[PullRequestReview](p, PullRequestReviewJSONConverter)
+      let payload = JSONObject.update("message", message)
+        .update("event", "DISMISS")
+      req.JSONRequester.put(creds, url + "/dismissals", payload.print(), r)
       p
     | let e: req.InvalidURL => Promise[PullRequestReviewOrError] .> apply(e)
     end
