@@ -33,7 +33,77 @@ primitive \nodoc\ _ReviewWriteTests
           "https://example.invalid", "o", ".", 7, 401, ApproveReview, creds)
       } val))
 
+    test(_TestInvalidWriteTemplate[PullRequestReview](
+      "review-write/update/template",
+      {(creds: req.Credentials): Promise[PullRequestReviewOrError] =>
+        UpdatePullRequestReview._apply_at(
+          "https://bad{", "o", "r", 7, 401, "text", creds)
+      } val))
+    test(_TestInvalidPathSegmentError[PullRequestReview](
+      "review-write/update/owner",
+      "Owner cannot be empty, \".\", or \"..\"",
+      {(creds: req.Credentials): Promise[PullRequestReviewOrError] =>
+        UpdatePullRequestReview._apply_at(
+          "https://example.invalid", "..", "r", 7, 401, "text", creds)
+      } val))
+    test(_TestInvalidPathSegmentError[PullRequestReview](
+      "review-write/update/repo",
+      "Repository cannot be empty, \".\", or \"..\"",
+      {(creds: req.Credentials): Promise[PullRequestReviewOrError] =>
+        UpdatePullRequestReview._apply_at(
+          "https://example.invalid", "o", ".", 7, 401, "text", creds)
+      } val))
+    for (label, suffix) in [("query", "?q"); ("fragment", "#f")].values() do
+      test(_TestInvalidPathSegmentError[PullRequestReview](
+        "review-write/update/" + label,
+        "Expected a review URL without a query or fragment",
+        {(creds: req.Credentials)(suffix): Promise[PullRequestReviewOrError] =>
+          try
+            _ReviewFixture.review("https://example.invalid" + suffix, creds)?
+              .update("text")
+          else
+            Promise[PullRequestReviewOrError] .> apply(req.ConversionFailed)
+          end
+        } val))
+    end
+
     let review: String = _ReviewFixture("server").print()
+    let update =
+      {(url: String, creds: req.Credentials): Promise[PullRequestReviewOrError]
+      =>
+        UpdatePullRequestReview._apply_at(url, "o", "r", 7, 401, "text", creds)
+      } val
+    let update_oo =
+      {(url: String, creds: req.Credentials): Promise[PullRequestReviewOrError]
+      =>
+        try
+          _ReviewFixture.review(url, creds)?.update("text")
+        else
+          Promise[PullRequestReviewOrError]
+            .> apply(req.InvalidURL("Could not construct review fixture"))
+        end
+      } val
+    for (label, call, ok, bad, invalid) in
+      [ ("functional", update, "51005", "51006", "51007")
+        ("oo", update_oo, "51008", "51009", "51010") ].values()
+    do
+      let prefix = "update/" + label
+      test(_TestReviewWrite(prefix + "/200", ok, "200 OK", review, call))
+      test(_TestReviewWrite(
+        prefix + "/200/malformed",
+        bad,
+        "200 OK",
+        _ReviewFixture("x").update("user", None).print(),
+        call,
+        req.ConversionFailed))
+      test(_TestReviewWrite(
+        prefix + "/422",
+        invalid,
+        "422 Unprocessable Entity",
+        "invalid",
+        call,
+        req.UnexpectedStatus(422, "invalid")))
+    end
     test(_TestReviewWrite(
       "create-redirect",
       "48680",
