@@ -60,6 +60,8 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `create-repository-file-oo` | OO | Create `sample.txt` with `Repository.create_file` |
 | `update-repository-file` | Functional | Replace `sample.txt` with `UpdateRepositoryFile` |
 | `update-repository-file-oo` | OO | Replace `sample.txt` with `Repository.update_file` |
+| `delete-repository-file` | Functional | Delete `sample.txt` with `DeleteRepositoryFile` |
+| `delete-repository-file-oo` | OO | Delete `sample.txt` with `Repository.delete_file` |
 | `get-repository-readme` | Functional | Read the preferred README with `GetRepositoryReadme` |
 | `get-repository-readme-oo` | OO | Read the preferred README with `Repository.get_readme` |
 | `get-repository-labels` | Functional | List labels for a repository with pagination |
@@ -92,6 +94,12 @@ Both file update examples **make a real commit**. Use a disposable branch in a t
 Set `GITHUB_TOKEN` to a token with write access to Contents. Use `GetRepositoryContent` on the target branch and check the file before you continue. Pass `OWNER REPO BRANCH BLOB_SHA update`. Use the branch name without `refs/heads/`. Use the 40 hexadecimal digits from `RepositoryFile.sha` for `BLOB_SHA`. The final word confirms replacement. The OO example checks the repository URL before writing. Match the case of the owner and repository on GitHub.
 
 Run only one example. It prints the commit SHA and the new blob SHA. If the request fails, check the branch before you retry.
+
+Both file deletion examples **delete `sample.txt` in a real commit**. Use a disposable branch in a test repository. Check that `sample.txt` at the root of the branch is a regular file you can delete.
+
+Set `GITHUB_TOKEN` to a token with write access to Contents. Pass `OWNER REPO BRANCH BLOB_SHA delete`. Use the branch name without `refs/heads/`. Read the file on that branch with `GetRepositoryContent`. Use the 40 hexadecimal digits from `RepositoryFile.sha` for `BLOB_SHA`. The final word confirms deletion. The OO example checks the repository URL before writing. Match the case of the owner and repository on GitHub.
+
+Run only one deletion example. It prints the commit SHA. If the request fails, check the branch before you retry.
 
 The repository starring examples (`star-repository`, `unstar-repository`, `check-repository-star`, and their `-oo` variants) require `GITHUB_TOKEN` set to a personal access token and take the owner and repository name as positional arguments. `star-repository`, `star-repository-oo`, `unstar-repository`, and `unstar-repository-oo` change real GitHub star state.
 

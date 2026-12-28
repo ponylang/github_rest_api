@@ -154,6 +154,78 @@ primitive \nodoc\ _OperationRequestBodyTests
           Promise[RepositoryFileUpdateOrError] .> apply(req.ConversionFailed)
         end
       } val))
+    test(_TestOperationRequestBody[RepositoryFileDeletion](
+      "operation-request-body/delete-repository-file",
+      "51602",
+      """{"sha":"old","message":"a\n\"b"}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryFileDeletionOrError]
+      =>
+        DeleteRepositoryFile._apply_at(
+          base, "o", "r", "a", "old", "a\n\"b", creds)
+      } val))
+    test(_TestOperationRequestBody[RepositoryFileDeletion](
+      "operation-request-body/delete-repository-file-oo",
+      "51603",
+      """{"sha":"old","message":"a\n\"b","branch":"t/x"}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryFileDeletionOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.delete_file("a", "old", "a\n\"b", "t/x")
+        else
+          Promise[RepositoryFileDeletionOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[RepositoryFileDeletion](
+      "operation-request-body/delete-repository-file-oo/default",
+      "51604",
+      """{"sha":"old","message":"a\n\"b"}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryFileDeletionOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.delete_file("a", "old", "a\n\"b")
+        else
+          Promise[RepositoryFileDeletionOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[RepositoryFileDeletion](
+      "operation-request-body/delete-repository-file/branch",
+      "51605",
+      """{"sha":"old","message":"a\n\"b","branch":"t/x"}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryFileDeletionOrError]
+      =>
+        DeleteRepositoryFile._apply_at(
+          base, "o", "r", "a", "old", "a\n\"b", creds, "t/x")
+      } val))
+    test(_TestOperationRequestBody[RepositoryFileDeletion](
+      "operation-request-body/delete-repository-file/empty-branch",
+      "51606",
+      """{"sha":"old","message":"a\n\"b","branch":""}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryFileDeletionOrError]
+      =>
+        DeleteRepositoryFile._apply_at(
+          base, "o", "r", "a", "old", "a\n\"b", creds, "")
+      } val))
+    test(_TestOperationRequestBody[RepositoryFileDeletion](
+      "operation-request-body/delete-repository-file-oo/empty-fields",
+      "51607",
+      """{"sha":"","message":"","branch":""}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryFileDeletionOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.delete_file("a", "", "", "")
+        else
+          Promise[RepositoryFileDeletionOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
     test(_TestOperationRequestBody[WorkflowRunRequestAccepted](
       "operation-request-body/rerun-workflow-run",
       "49606",

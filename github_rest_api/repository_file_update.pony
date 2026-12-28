@@ -199,10 +199,7 @@ primitive _RepositoryFileWrite
     : Promise[RepositoryFileUpdateOrError]
   =>
     let p = Promise[RepositoryFileUpdateOrError]
-    if path == "" then
-      return p .> apply(req.InvalidURL("File path cannot be empty"))
-    end
-    match \exhaustive\ _RepositoryContentURL(repository, path, None)
+    match \exhaustive\ _RepositoryFileWriteURL(repository, path)
     | let url: String =>
       let initial =
         match \exhaustive\ sha
@@ -228,3 +225,13 @@ primitive _RepositoryFileWrite
     | let e: req.InvalidURL => p(e)
     end
     p
+
+primitive _RepositoryFileWriteURL
+  fun apply(repository: (String | req.InvalidURL), path: String)
+    : (String | req.InvalidURL)
+  =>
+    if path == "" then
+      req.InvalidURL("File path cannot be empty")
+    else
+      _RepositoryContentURL(repository, path, None)
+    end

@@ -14,8 +14,8 @@ class val Repository
   assets. You can compare refs and list, fetch or start workflows. List workflow
   runs and artifacts or fetch a workflow run, job, artifact or check run
   by ID. Send events with `create_dispatch`. Read repository contents
-  and the preferred README. Create or replace files with `create_file`
-  and `update_file`.
+  and the preferred README. Use `create_file`, `update_file` and `delete_file`
+  to change files.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -43,10 +43,10 @@ class val Repository
   an endpoint under `url`.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
-  The `create_file` and `update_file` methods send the path, file contents,
-  commit message, any branch and any token to an endpoint under `url`.
-  The `update_file` method also sends the old blob SHA. Code that receives
-  the repository can use the stored credentials to create or replace files.
+  File writes send the path, commit message, any branch and any token
+  to an endpoint under `url`. Creation and replacement send file contents.
+  Replacement and deletion send the old blob SHA. Code that receives the
+  repository can use its credentials to create, replace or delete files.
   Use read-only credentials for inspection.
   Content and README lookups send any supplied path, Git reference and
   token to endpoints under `url`.
@@ -436,6 +436,28 @@ class val Repository
       sha,
       message,
       data,
+      _creds,
+      branch)
+
+  fun delete_file(
+    path: String,
+    sha: String,
+    message: String,
+    branch: (String | None) = None)
+    : Promise[RepositoryFileDeletionOrError]
+  =>
+    """
+    Delete a file in one commit. Pass the current blob SHA. Omit `branch`
+    to use the default branch. Use a trusted `url`. The host receives
+    the path, SHA, commit details and any token. A query or fragment
+    gives `InvalidURL`. See `DeleteRepositoryFile` for permissions,
+    path rules and retry advice.
+    """
+    DeleteRepositoryFile._send(
+      _RepositoryURL.from_repository(url),
+      path,
+      sha,
+      message,
       _creds,
       branch)
 
@@ -1848,10 +1870,10 @@ primitive RepositoryJSONConverter
   an endpoint under `url`.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
-  The `create_file` and `update_file` methods send the path, file contents,
-  commit message, any branch and any token to an endpoint under `url`.
-  The `update_file` method also sends the old blob SHA. Code that receives
-  the repository can use the stored credentials to create or replace files.
+  File writes send the path, commit message, any branch and any token
+  to an endpoint under `url`. Creation and replacement send file contents.
+  Replacement and deletion send the old blob SHA. Code that receives the
+  repository can use its credentials to create, replace or delete files.
   Use read-only credentials for inspection.
   """
   fun apply(

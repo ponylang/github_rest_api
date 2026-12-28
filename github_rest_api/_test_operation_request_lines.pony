@@ -3256,6 +3256,30 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[RepositoryFileUpdateOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryFileDeletion](
+      "operation-request-line/delete-repository-file",
+      "51600",
+      "DELETE /repos/a%2Fb/x%20y/contents/a%2Fb%20%23%2B%25%3F%26 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryFileDeletionOrError]
+      =>
+        DeleteRepositoryFile._apply_at(
+          base_url, "a/b", "x y", "a/b #+%?&", "old", "m", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryFileDeletion](
+      "operation-request-line/delete-repository-file-oo",
+      "51601",
+      "DELETE /mock/contents/a%2Fb HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryFileDeletionOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.delete_file("a/b", "old", "m", "feature/x")
+        else
+          Promise[RepositoryFileDeletionOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[RepositoryContent](
       "operation-request-line/get-repository-content",
       "49500",
