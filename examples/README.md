@@ -56,6 +56,8 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `get-repository-oo` | OO | Same as `get-repository`, using `GitHub.get_repo()` |
 | `get-repository-content` | Functional | List the files in `examples/get-branch` with `GetRepositoryContent` |
 | `get-repository-content-oo` | OO | List the files in `examples/get-branch` with `Repository.get_content` |
+| `update-repository-file` | Functional | Replace `sample.txt` with `UpdateRepositoryFile` |
+| `update-repository-file-oo` | OO | Replace `sample.txt` with `Repository.update_file` |
 | `get-repository-readme` | Functional | Read the preferred README with `GetRepositoryReadme` |
 | `get-repository-readme-oo` | OO | Read the preferred README with `Repository.get_readme` |
 | `get-repository-labels` | Functional | List labels for a repository with pagination |
@@ -76,6 +78,12 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `check-repository-star-oo` | OO | Check whether a repository is starred by the authenticated user with `Repository.is_starred` |
 
 The content and README examples read `ponylang/github_rest_api` without a token. The content examples list a directory on `main`. The README examples print the path, byte count and encoding of the preferred README on the default branch.
+
+Both file update examples **make a real commit**. Use a disposable branch in a test repository. Create a regular file named `sample.txt` at the root of that branch. The examples replace its contents with `Updated sample` and a newline.
+
+Set `GITHUB_TOKEN` to a token with write access to Contents. Use `GetRepositoryContent` on the target branch and check the file before you continue. Pass `OWNER REPO BRANCH BLOB_SHA update`. Use the branch name without `refs/heads/`. Use the 40 hexadecimal digits from `RepositoryFile.sha` for `BLOB_SHA`. The final word confirms replacement. The OO example checks the repository URL before writing. Match the case of the owner and repository on GitHub.
+
+Run only one example. It prints the commit SHA and the new blob SHA. If the request fails, check the branch before you retry.
 
 The repository starring examples (`star-repository`, `unstar-repository`, `check-repository-star`, and their `-oo` variants) require `GITHUB_TOKEN` set to a personal access token and take the owner and repository name as positional arguments. `star-repository`, `star-repository-oo`, `unstar-repository`, and `unstar-repository-oo` change real GitHub star state.
 
