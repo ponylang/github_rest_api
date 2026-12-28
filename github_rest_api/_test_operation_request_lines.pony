@@ -539,6 +539,64 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[CheckRunOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRunAnnotation]](
+      "operation-request-line/get-check-run-annotations",
+      "50600",
+      "GET /repos/a%2Fb/r%20x/check-runs/161373622260/annotations HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRunAnnotation] | req.RequestError)]
+      =>
+        GetCheckRunAnnotations._apply_at(
+          base_url, "a/b", "r x", 161373622260, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRunAnnotation]](
+      "operation-request-line/get-check-run-annotations/size",
+      "50601",
+      "GET /repos/a%2Fb/r%20x/check-runs/161373622261/annotations" +
+        "?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRunAnnotation] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetCheckRunAnnotations._apply_at(
+            base_url, "a/b", "r x", 161373622261, creds, size)
+        else
+          Promise[(PaginatedList[CheckRunAnnotation] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRunAnnotation]](
+      "operation-request-line/get-check-run-annotations-oo",
+      "50602",
+      "GET /mock/check-runs/161373622262/annotations HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRunAnnotation] | req.RequestError)]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_check_run_annotations(161373622262)
+        else
+          Promise[(PaginatedList[CheckRunAnnotation] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRunAnnotation]](
+      "operation-request-line/get-check-run-annotations-oo/size",
+      "50603",
+      "GET /mock/check-runs/161373622263/annotations?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRunAnnotation] | req.RequestError)]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          let size = MakePerPage(9) as PerPage
+          repo.get_check_run_annotations(161373622263, size)
+        else
+          Promise[(PaginatedList[CheckRunAnnotation] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[CheckRun]](
       "operation-request-line/get-commit-check-runs",
       "48852",
