@@ -285,3 +285,67 @@ primitive GetWorkflowRunJobs
     let target: String = url + req.QueryParams(consume params)
     _NamedArrayPage[WorkflowJob]("jobs", WorkflowJobJSONConverter)
       .fetch(target, creds)
+
+primitive GetWorkflowRunAttemptJobs
+  """
+  List jobs for one attempt of a workflow run. Public jobs need no token.
+  For private repositories use a fine-grained token with Actions read
+  access or a classic personal access token with the `repo` scope.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    run_id: I64,
+    attempt_number: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+  =>
+    """
+    Use `WorkflowRun.id` and the attempt number. Attempts start at 1.
+    GitHub validates both numbers. Use `MakePerPage` to set the page
+    size and `next_page()` for more jobs. A 404 gives `UnexpectedStatus`.
+    An empty string, `.` or `..` for `owner` or `repo` gives `InvalidURL`.
+    """
+    _apply_at(
+      "https://api.github.com",
+      owner,
+      repo,
+      run_id,
+      attempt_number,
+      creds,
+      per_page)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    run_id: I64,
+    attempt_number: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+  =>
+    match \exhaustive\ _RepositoryURL(base_url, owner, repo)
+    | let url: String =>
+      let run: String = url + "/actions/runs/" + run_id.string()
+      _get(run, attempt_number, creds, per_page)
+    | let e: req.InvalidURL =>
+      Promise[(PaginatedList[WorkflowJob] | req.RequestError)] .> apply(e)
+    end
+
+  fun _get(
+    run_url: String,
+    attempt_number: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None))
+    : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+  =>
+    if run_url.contains("?") or run_url.contains("#") then
+      let e = req.InvalidURL("Expected a run URL without a query or fragment")
+      return Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+        .> apply(e)
+    end
+    let jobs: String =
+      run_url + "/attempts/" + attempt_number.string() + "/jobs"
+    GetWorkflowRunJobs._get(jobs, creds, per_page, None)

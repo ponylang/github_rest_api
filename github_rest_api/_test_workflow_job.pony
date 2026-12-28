@@ -81,6 +81,77 @@ primitive \nodoc\ _WorkflowJobTests
         GetWorkflowRunJobs._apply_at(
           base_url, "o", "r", 7, creds where filter = AllWorkflowJobs)
       } val where authenticated = true))
+    test(_TestInvalidPathSegmentError[PaginatedList[WorkflowJob]](
+      "workflow-attempt-jobs/owner",
+      "Owner cannot be empty, \".\", or \"..\"",
+      {(creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        GetWorkflowRunAttemptJobs._apply_at(
+          "https://example.invalid", ".", "r", 7, 2, creds)
+      } val))
+    test(_TestInvalidPathSegmentError[PaginatedList[WorkflowJob]](
+      "workflow-attempt-jobs/repo",
+      "Repository cannot be empty, \".\", or \"..\"",
+      {(creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        GetWorkflowRunAttemptJobs._apply_at(
+          "https://example.invalid", "o", "..", 7, 2, creds)
+      } val))
+    test(_TestInvalidPathSegmentError[PaginatedList[WorkflowJob]](
+      "workflow-attempt-jobs/query",
+      "Expected a run URL without a query or fragment",
+      {(creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        try
+          _WorkflowArtifactTests.run("https://example.invalid/?", creds)?
+            .get_attempt_jobs(2)
+        else
+          Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestInvalidPathSegmentError[PaginatedList[WorkflowJob]](
+      "workflow-attempt-jobs/fragment",
+      "Expected a run URL without a query or fragment",
+      {(creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        try
+          _WorkflowArtifactTests.run("https://example.invalid/#", creds)?
+            .get_attempt_jobs(2)
+        else
+          Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestInvalidWriteTemplate[PaginatedList[WorkflowJob]](
+      "workflow-attempt-jobs/template",
+      {(creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        GetWorkflowRunAttemptJobs._apply_at(
+          "https://bad{", "o", "r", 7, 2, creds)
+      } val))
+    test(_TestFollowsNextPage[WorkflowJob](
+      "workflow-attempt-jobs/next",
+      "50804",
+      page(data("one")),
+      page(data("two")),
+      "one",
+      "two",
+      {(job: WorkflowJob): String => job.name } val,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[WorkflowJob] | req.RequestError)]
+      =>
+        GetWorkflowRunAttemptJobs._apply_at(
+          base_url, "o", "r", 52198914730, 3, creds)
+      } val where authenticated = true))
+    test(_TestAttemptJobs("50805", 200))
+    test(_TestAttemptJobs("50806", 200, true))
+    test(_TestAttemptJobs("50807", 404))
     test(_TestWorkflowJob("48841", 200))
     test(_TestWorkflowJob("48842", 404))
     test(_TestWorkflowJob("48843", 200 where malformed = true))
@@ -331,3 +402,70 @@ class \nodoc\ _TestWorkflowJobsPrevious is UnitTest
       })
     else h.complete(false)
     end
+
+class \nodoc\ iso _TestAttemptJobs is UnitTest
+  let _port: String
+  let _status: U16
+  let _malformed: Bool
+
+  new iso create(port: String, status: U16, malformed: Bool = false) =>
+    _port = port
+    _status = status
+    _malformed = malformed
+
+  fun name(): String =>
+    "workflow-attempt-jobs/" + _status.string() +
+      if _malformed then "/malformed" else "" end
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let url = _TestURL(_TestHost(), _port, "")
+    let run = _WorkflowArtifactTests.run(url + "/mock", creds)?
+    let status = _status
+    let malformed = _malformed
+    let responder: _Responder =
+      {(request: String): String =>
+        let path = "/mock/attempts/3/jobs"
+        if not request.at("GET " + path + " HTTP/1.1\r\n") then
+          return "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"
+        end
+        if status == 404 then
+          return "HTTP/1.1 404 Not Found\r\nContent-Length: 4\r\n\r\noops"
+        end
+        let body =
+          if malformed then """{"jobs":[{}]}"""
+          else """{"jobs":[]}"""
+          end
+        "HTTP/1.1 200 OK\r\nContent-Length: " + body.size().string() +
+          "\r\n\r\n" + body
+      } val
+    h.long_test(10_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        _port,
+        sslctx,
+        responder,
+        {()(h, status, malformed) =>
+          run.get_attempt_jobs(3)
+            .next[None](
+              {(result: (PaginatedList[WorkflowJob] | req.RequestError)) =>
+                match result
+                | let page: PaginatedList[WorkflowJob]
+                  if (status == 200) and not malformed
+                =>
+                  h.assert_eq[USize](0, page.results.size())
+                  h.assert_true(page.next_page() is None)
+                | req.ConversionFailed if malformed => None
+                | let e: req.UnexpectedStatus if status == 404 =>
+                  _TestAssertRequestError(
+                    h, req.UnexpectedStatus(404, "oops"), e)
+                | let e: req.RequestError => h.fail(e.message())
+                else h.fail("expected a request error")
+                end
+                h.complete(true)
+              })
+        } val)
+    h.dispose_when_done(listener)
