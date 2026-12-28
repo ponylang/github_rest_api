@@ -1009,6 +1009,73 @@ primitive \nodoc\ _OperationRequestBodyTests
         CreateLabel._apply_at(
           base_url, "o", "r", "bug", creds where description = "broken")
       } val))
+    test(_TestOperationRequestBody[GeneratedReleaseNotes](
+      "operation-request-body/generate-release-notes",
+      "50402",
+      """
+      {"tag_name":"v1"}
+      """,
+      {(base: String, creds: req.Credentials)
+        : Promise[GeneratedReleaseNotesOrError]
+      =>
+        GenerateReleaseNotes._apply_at(base, "o", "r", "v1", creds)
+      } val))
+    test(_TestOperationRequestBody[GeneratedReleaseNotes](
+      "operation-request-body/generate-release-notes-oo/all",
+      "50403",
+      """
+      {"tag_name":"v2","target_commitish":"release/2",
+       "previous_tag_name":"v1","configuration_file_path":"a\"b.yml"}
+      """,
+      {(base: String, creds: req.Credentials)
+        : Promise[GeneratedReleaseNotesOrError]
+      =>
+        try
+          let repo = _ReleaseTestRepository(base, creds)?
+          repo.generate_release_notes("v2", "release/2", "v1", "a\"b.yml")
+        else
+          Promise[GeneratedReleaseNotesOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[GeneratedReleaseNotes](
+      "operation-request-body/generate-release-notes/target-commitish",
+      "50404",
+      """
+      {"tag_name":"v1","target_commitish":"main"}
+      """,
+      {(base: String, creds: req.Credentials)
+        : Promise[GeneratedReleaseNotesOrError]
+      =>
+        GenerateReleaseNotes._apply_at(
+          base, "o", "r", "v1", creds
+          where target_commitish = "main")
+      } val))
+    test(_TestOperationRequestBody[GeneratedReleaseNotes](
+      "operation-request-body/generate-release-notes/previous-tag-name",
+      "50405",
+      """
+      {"tag_name":"v1","previous_tag_name":""}
+      """,
+      {(base: String, creds: req.Credentials)
+        : Promise[GeneratedReleaseNotesOrError]
+      =>
+        GenerateReleaseNotes._apply_at(
+          base, "o", "r", "v1", creds
+          where previous_tag_name = "")
+      } val))
+    test(_TestOperationRequestBody[GeneratedReleaseNotes](
+      "operation-request-body/generate-release-notes/configuration-file-path",
+      "50406",
+      """
+      {"tag_name":"v1","configuration_file_path":"release.yml"}
+      """,
+      {(base: String, creds: req.Credentials)
+        : Promise[GeneratedReleaseNotesOrError]
+      =>
+        GenerateReleaseNotes._apply_at(
+          base, "o", "r", "v1", creds
+          where configuration_file_path = "release.yml")
+      } val))
     test(_TestOperationRequestBody[Release](
       "operation-request-body/create-release",
       "48255",

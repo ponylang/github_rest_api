@@ -2065,6 +2065,29 @@ primitive \nodoc\ _OperationRequestLineTests
         GetRepositoryReleases._apply_at(base_url, "o", "r", creds)
       } val))
 
+    test(_TestOperationRequestLine[GeneratedReleaseNotes](
+      "operation-request-line/generate-release-notes",
+      "50400",
+      "POST /repos/a%2Fb/r%20x/releases/generate-notes HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[GeneratedReleaseNotesOrError]
+      =>
+        GenerateReleaseNotes._apply_at(base, "a/b", "r x", "v1", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GeneratedReleaseNotes](
+      "operation-request-line/generate-release-notes-oo",
+      "50401",
+      "POST /mock/releases/generate-notes HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[GeneratedReleaseNotesOrError]
+      =>
+        try
+          let repo = _ReleaseTestRepository(base, creds)?
+          repo.generate_release_notes("v1")
+        else
+          Promise[GeneratedReleaseNotesOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[Release](
       "operation-request-line/create-release",
       "48230",
