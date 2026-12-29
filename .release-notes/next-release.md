@@ -998,3 +998,9 @@ You can now check which topics describe a repository. Call `GetRepositoryTopics(
 
 Both calls return a promise. On success, you get a `PaginatedList[String]`. Its `results` array holds the topic names in the order GitHub returned them. Use `next_page()` to fetch more names.
 
+## Set repository topics
+
+You can now replace the topics on a repository. Call `SetRepositoryTopics(owner, repo_name, names, creds)` or `repository.set_topics(names)`. Pass every topic you want to keep. An empty array clears all topics.
+
+GitHub saves the names in lowercase. On success, the promise gives you the names GitHub returned. Check the topics before you retry a failed request. GitHub can accept the change even if the client cannot read the response.
+
