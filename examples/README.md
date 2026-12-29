@@ -454,6 +454,8 @@ Both write examples post a real status that can affect whether a pull request ca
 | `get-commit-summary-check-suites-oo` | OO | List suites with `CommitSummary.get_check_suites` |
 | `get-check-run` | Functional | Fetch a check run by ID with `GetCheckRun` |
 | `get-check-run-oo` | OO | Fetch a check run by ID with `Repository.get_check_run` |
+| `get-check-suite` | Functional | Fetch one suite by ID with `GetCheckSuite` |
+| `get-check-suite-oo` | OO | Fetch one suite with `Repository.get_check_suite` |
 | `get-check-suite-runs` | Functional | List checks in a suite with `GetCheckSuiteRuns` |
 | `get-check-suite-runs-oo` | OO | List checks in a suite with `Repository.get_check_suite_runs` |
 | `get-check-run-annotations` | Functional | List diagnostics for one check run with `GetCheckRunAnnotations` |
@@ -464,6 +466,8 @@ The three commit check run examples print the first page of checks for a commit 
 Pass the same ID to `get-check-run-annotations` or `get-check-run-annotations-oo`. Both examples print the path, start line and message for each diagnostic on the first page. A check run can have no annotations.
 
 The three commit check suite examples print the first page of suites for a public commit in `ponylang/github_rest_api` without a token. Each line shows the suite ID, status, conclusion and number of latest check runs. If the examples print “No check suites”, use a recent commit SHA with checks in the same repository.
+
+Pass one suite ID to `get-check-suite` or `get-check-suite-oo` to refresh the status, conclusion and latest run count for that suite. Both examples use the public repository without a token.
 
 Pass one suite ID to `get-check-suite-runs` or `get-check-suite-runs-oo`. Both examples print the first page of checks in that suite without a token.
 

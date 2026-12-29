@@ -2,6 +2,11 @@ use "json"
 use "promises"
 use req = "request"
 
+type CheckSuiteOrError is (CheckSuite | req.RequestError)
+  """
+  The result of fetching one check suite.
+  """
+
 class val CheckSuite
   """
   A group of check runs for a commit. Pass `id` to `GetCheckSuiteRuns`
@@ -75,6 +80,60 @@ primitive CheckSuiteJSONConverter is req.JSONConverter[CheckSuite]
       JSONNavUtil.string_or_none(json("created_at"))?,
       JSONNavUtil.string_or_none(json("updated_at"))?,
       if app.json() is None then None else app("id").as_i64()? end)
+
+primitive GetCheckSuite
+  """
+  Fetch a check suite by ID. Public suites need no token.
+  For private repositories use a GitHub App token with read access to
+  Checks or a classic personal access token with the `repo` scope.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    check_suite_id: I64,
+    creds: req.Credentials)
+    : Promise[CheckSuiteOrError]
+  =>
+    """
+    Pass `CheckSuite.id` from `GetCommitCheckSuites` or the suite ID
+    from `CheckRun.check_suite_id`. An empty string, `.` or `..` for
+    `owner` or `repo` gives `InvalidURL`.
+    """
+    _apply_at("https://api.github.com", owner, repo, check_suite_id, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    check_suite_id: I64,
+    creds: req.Credentials)
+    : Promise[CheckSuiteOrError]
+  =>
+    _get(_RepositoryURL(base_url, owner, repo), check_suite_id, creds)
+
+  fun _get(
+    repository_url: (String | req.InvalidURL),
+    check_suite_id: I64,
+    creds: req.Credentials)
+    : Promise[CheckSuiteOrError]
+  =>
+    let p = Promise[CheckSuiteOrError]
+    match \exhaustive\ _CheckSuiteURL(repository_url, check_suite_id)
+    | let url: String =>
+      let receiver = req.ResultReceiver[CheckSuite](p, CheckSuiteJSONConverter)
+      req.JSONRequester.get(creds, url, receiver)
+    | let e: req.InvalidURL => p(e)
+    end
+    p
+
+primitive _CheckSuiteURL
+  fun apply(repository_url: (String | req.InvalidURL), check_suite_id: I64)
+    : (String | req.InvalidURL)
+  =>
+    match \exhaustive\ repository_url
+    | let url: String => url + "/check-suites/" + check_suite_id.string()
+    | let e: req.InvalidURL => e
+    end
 
 primitive GetCommitCheckSuites
   """
