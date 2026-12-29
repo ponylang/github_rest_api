@@ -83,6 +83,7 @@ All notable changes to this project will be documented in this file. This projec
 - List check suites for a commit ([PR #341](https://github.com/ponylang/github_rest_api/pull/341))
 - Get a check suite by ID ([PR #342](https://github.com/ponylang/github_rest_api/pull/342))
 - List sub-issues ([PR #343](https://github.com/ponylang/github_rest_api/pull/343))
+- Get the parent of an issue ([PR #344](https://github.com/ponylang/github_rest_api/pull/344))
 
 ### Changed
 
