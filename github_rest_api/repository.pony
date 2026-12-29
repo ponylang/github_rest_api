@@ -51,8 +51,8 @@ class val Repository
   The `set_topics` method sends topic names and any token to an endpoint
   under `url`. Code that receives the repository can use its credentials
   to replace or clear all topics.
-  The `get_permission` method sends the login and any token to an
-  endpoint under `url`.
+  The `get_permission` and `is_collaborator` methods send the login
+  and any token to endpoints under `url`.
   Use read-only credentials for inspection.
   Content and README lookups send any supplied path, Git reference and
   token to endpoints under `url`.
@@ -349,6 +349,17 @@ class val Repository
     """
     SetRepositoryTopics._send(
       _RepositoryURL.from_repository(url), names, _creds)
+
+  fun is_collaborator(username: String): Promise[req.BoolOrError] =>
+    """
+    Check collaborator status by login. Use a trusted `url`. The request
+    sends the login and any token to an endpoint under that URL. A query
+    or fragment in `url` gives `InvalidURL`. A missing or inaccessible
+    repository can also give `false`. See `CheckRepositoryCollaborator`
+    for permissions and status codes.
+    """
+    CheckRepositoryCollaborator._check(
+      _RepositoryURL.from_repository(url), username, _creds)
 
   fun get_permission(username: String): Promise[RepositoryPermissionOrError] =>
     """
@@ -1969,8 +1980,8 @@ primitive RepositoryJSONConverter
   The `set_topics` method sends topic names and any token to an endpoint
   under `url`. Code that receives the repository can use its credentials
   to replace or clear all topics.
-  The `get_permission` method sends the login and any token to an
-  endpoint under `url`.
+  The `get_permission` and `is_collaborator` methods send the login
+  and any token to endpoints under `url`.
   Use read-only credentials for inspection.
   """
   fun apply(

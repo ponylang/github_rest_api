@@ -283,3 +283,69 @@ primitive GetRepositoryCollaborators
     | let e: req.InvalidURL =>
       Promise[(PaginatedList[Collaborator] | req.RequestError)] .> apply(e)
     end
+
+primitive CheckRepositoryCollaborator
+  """
+  Check whether GitHub lists an account as a collaborator. On organization
+  repositories this includes access through teams and organization defaults.
+
+  The authenticated user needs push access. A fine-grained token needs
+  read access to Metadata. A classic token needs the `repo` and `read:org`
+  scopes.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    username: String,
+    creds: req.Credentials)
+    : Promise[req.BoolOrError]
+  =>
+    """
+    Pass an unescaped login. An empty string, `.` or `..` for `owner`,
+    `repo` or `username` gives `InvalidURL`.
+
+    A 204 response gives `true`. A 404 gives `false`. GitHub can also
+    return 404 for a missing or inaccessible repository. An account can
+    read a public repository even when this check returns `false`.
+    Use `GetRepositoryPermission` to check the account's access level.
+    """
+    _apply_at("https://api.github.com", owner, repo, username, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    username: String,
+    creds: req.Credentials)
+    : Promise[req.BoolOrError]
+  =>
+    _check(_RepositoryURL(base_url, owner, repo), username, creds)
+
+  fun _check(
+    repository: (String | req.InvalidURL),
+    username: String,
+    creds: req.Credentials)
+    : Promise[req.BoolOrError]
+  =>
+    let p = Promise[req.BoolOrError]
+    match \exhaustive\ _CollaboratorURL(repository, username)
+    | let url: String =>
+      req.CheckRequester(creds, url, req.BoolResultReceiver(p))
+    | let e: req.InvalidURL => p(e)
+    end
+    p
+
+primitive _CollaboratorURL
+  fun apply(repository: (String | req.InvalidURL), username: String)
+    : (String | req.InvalidURL)
+  =>
+    match \exhaustive\ repository
+    | let base: String =>
+      _ExpandTemplateSegment(
+        base + "/collaborators{/username}",
+        "username",
+        "Username",
+        username,
+        "Missing username")
+    | let err: req.InvalidURL => err
+    end
