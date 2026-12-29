@@ -92,23 +92,12 @@ primitive GetRepositoryPermission
     : Promise[RepositoryPermissionOrError]
   =>
     let p = Promise[RepositoryPermissionOrError]
-    let endpoint =
-      match \exhaustive\ repository
-      | let base: String =>
-        _ExpandTemplateSegment(
-          base + "/collaborators{/username}/permission",
-          "username",
-          "Username",
-          username,
-          "Missing username")
-      | let err: req.InvalidURL => err
-      end
-    match \exhaustive\ endpoint
+    match \exhaustive\ _CollaboratorURL(repository, username)
     | let url: String =>
       let receiver =
         req.ResultReceiver[RepositoryPermission](
           p, RepositoryPermissionJSONConverter)
-      req.JSONRequester.get(creds, url, receiver)
+      req.JSONRequester.get(creds, url + "/permission", receiver)
     | let e: req.InvalidURL => p(e)
     end
     p

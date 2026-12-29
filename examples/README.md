@@ -74,6 +74,8 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `get-repository-forks-oo` | OO | List forks of `ponylang/ponyc` with `Repository.get_forks` |
 | `get-repository-collaborators` | Functional | List collaborator logins and roles with `GetRepositoryCollaborators` |
 | `get-repository-collaborators-oo` | OO | List collaborator logins and roles with `Repository.get_collaborators` |
+| `check-repository-collaborator` | Functional | Check collaborator status with `CheckRepositoryCollaborator` |
+| `check-repository-collaborator-oo` | OO | Check collaborator status with `Repository.is_collaborator` |
 | `get-repository-permission` | Functional | Check one account's access with `GetRepositoryPermission` |
 | `get-repository-permission-oo` | OO | Check one account's access with `Repository.get_permission` |
 | `get-repository-contributors` | Functional | Print logins and commit counts from the first page of contributors to `ponylang/github_rest_api` with `GetRepositoryContributors` |
@@ -92,6 +94,8 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 Both `get-repository-collaborators` examples print the login and highest role of each collaborator across all pages. Pass `OWNER REPO`. Use an account with write, maintain or admin access. For an organization repository, the account must also belong to the organization. Set `GITHUB_TOKEN` to a fine-grained token with read access to Metadata or a classic token with the `repo` and `read:org` scopes. Treat the output as access information.
 
 The `get-repository-collaborators-oo` example checks that the repository URL matches the owner and repository names, including case. If an empty repository has a null `pushed_at`, the lookup fails. Use the functional example in that case.
+
+Both `check-repository-collaborator` examples check whether GitHub lists an account as a collaborator. Pass `OWNER REPO USERNAME`. The owner of `GITHUB_TOKEN` needs push access to the repository. Set `GITHUB_TOKEN` to a fine-grained token with read access to Metadata or a classic token with the `repo` and `read:org` scopes. A 404 can mean that the account is not a collaborator. GitHub also returns 404 for missing or inaccessible repositories. The OO example checks the repository URL after lookup. Use the exact case of the owner and repository names. If an empty repository has a null `pushed_at`, use the functional example.
 
 Both `get-repository-permission` examples print the base permission and highest role for one account. Set `GITHUB_TOKEN` to a fine-grained token with read access to Metadata. Pass `OWNER REPO USERNAME`. The OO example checks the repository URL after lookup. Use the exact case of the owner and repository names. If an empty repository has a null `pushed_at`, use the functional example.
 

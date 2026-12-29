@@ -3869,6 +3869,21 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[GitTagOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[Bool](
+      "operation-request-line/check-repository-collaborator",
+      "52200",
+      "GET /repos/a%2Fb/r%20x/collaborators/u%2F%3F%23%25 HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[req.BoolOrError] =>
+        CheckRepositoryCollaborator._apply_at(
+          base, "a/b", "r x", "u/?#%", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Bool](
+      "operation-request-line/check-repository-collaborator-oo",
+      "52201",
+      "GET /mock/collaborators/u%2Fv HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[req.BoolOrError] =>
+        _CheckCollaboratorTests.via_repo(base, "u/v", creds)
+      } val where authenticated = true))
     test(_TestOperationRequestLine[RepositoryPermission](
       "operation-request-line/get-repository-permission",
       "52100",

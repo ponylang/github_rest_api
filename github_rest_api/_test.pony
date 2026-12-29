@@ -205,6 +205,7 @@ actor \nodoc\ Main is TestList
     _RepositoryContentTests.tests(test)
     _RepositoryFileUpdateTests.tests(test)
     _RepositoryFileDeletionTests.tests(test)
+    _CheckCollaboratorTests.tests(test)
     _RepositoryPermissionTests.tests(test)
     _GitBlobTests.tests(test)
     _GitReferenceTests.tests(test)
