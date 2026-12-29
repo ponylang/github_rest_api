@@ -108,9 +108,10 @@ type SortDirection is (SortAscending | SortDescending)
 class val Issue
   """
   A GitHub issue. You can update it, create or list its comments, and change
-  its labels and assignees. The `assignees` array lists the users GitHub
-  returned. An empty array means no assignments. `None` means the response
-  omitted the list or set it to `null`.
+  its labels and assignees. Use `get_sub_issues` to list its direct children.
+  The `assignees` array lists the users GitHub returned. An empty array means
+  no assignments. `None` means the response omitted the list or set it to
+  `null`.
 
   The `pull_request` field is present when the issue
   is a pull request. Each item in `labels` is a repository label: calling
@@ -130,6 +131,8 @@ class val Issue
   The `lock` and `unlock` methods send any token to
   `<repository_url>/issues/<number>/lock`. The `lock` method also
   sends any reason you supply.
+  The `get_sub_issues` method sends any token to
+  `<repository_url>/issues/<number>/sub_issues`.
   """
   let _creds: req.Credentials
   let number: I64
@@ -226,6 +229,19 @@ class val Issue
     Fetches the comments on this issue as a paginated list.
     """
     GetIssueComments.by_url(comments_url, _creds)
+
+  fun get_sub_issues(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Issue] | req.RequestError)]
+  =>
+    """
+    List direct sub-issues. Use a trusted `repository_url` and `number`.
+    A query or fragment in `repository_url` gives `InvalidURL`.
+    The request sends any token to the repository. Page requests send
+    the token to the corresponding `Link` targets. Each returned issue
+    retains the credentials. See `GetSubIssues` for pagination and access.
+    """
+    GetSubIssues._get(
+      _RepositoryURL.from_repository(repository_url), number, _creds, per_page)
 
   fun lock(reason: (IssueLockReason | None) = None)
     : Promise[req.DeletedOrError]
@@ -429,6 +445,58 @@ primitive _IssueListQueryParams
       end
     req.QueryParams(params)
 
+primitive GetSubIssues
+  """
+  List the direct sub-issues of an issue. Public data needs no token.
+  A fine-grained token needs read access to Issues.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    number: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Issue] | req.RequestError)]
+  =>
+    """
+    Pass the parent issue number. An empty string, `.` or `..` for
+    `owner` or `repo` gives `InvalidURL`. Use `MakePerPage` to set the
+    page size and `next_page` to fetch more sub-issues.
+
+    A sub-issue can belong to another repository. Use its own
+    `repository_url` and `number` to identify it. Each returned issue
+    retains the credentials. If conversion fails for any sub-issue,
+    the promise resolves to `ConversionFailed` for the whole page.
+    A null `user` or a string in `labels` causes this error.
+    """
+    _apply_at("https://api.github.com", owner, repo, number, creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Issue] | req.RequestError)]
+  =>
+    _get(_RepositoryURL(base_url, owner, repo), number, creds, per_page)
+
+  fun _get(
+    repository_url: (String | req.InvalidURL),
+    number: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None))
+    : Promise[(PaginatedList[Issue] | req.RequestError)]
+  =>
+    match \exhaustive\ repository_url
+    | let url: String =>
+      let target: String = url + "/issues/" + number.string() + "/sub_issues"
+      _GetPaginatedList[Issue](target, IssueJSONConverter, creds, per_page)
+    | let e: req.InvalidURL =>
+      Promise[(PaginatedList[Issue] | req.RequestError)] .> apply(e)
+    end
+
 primitive GetRepositoryIssues
   """
   Lists issues in a repository as a paginated list.
@@ -547,6 +615,8 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
   based on `repository_url`. The `lock` and `unlock` methods send any
   token to `<repository_url>/issues/<number>/lock`. The `lock` method
   also sends any reason you supply.
+  The `get_sub_issues` method sends any token to
+  `<repository_url>/issues/<number>/sub_issues`.
   A non-null `assignees` field must be an array of users. A malformed field
   or user fails conversion of the issue and any page that contains it.
   """

@@ -2402,6 +2402,63 @@ primitive \nodoc\ _OperationRequestLineTests
         GetIssue._apply_at(base_url, "o", "r", 7, creds)
       } val))
     test(_TestOperationRequestLine[PaginatedList[Issue]](
+      "operation-request-line/get-sub-issues",
+      "52600",
+      "GET /repos/a%2Fb/r%20x/issues/12345678901/sub_issues HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Issue] | req.RequestError)]
+      =>
+        GetSubIssues._apply_at(base_url, "a/b", "r x", 12345678901, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Issue]](
+      "operation-request-line/get-sub-issues/size",
+      "52601",
+      "GET /repos/a%2Fb/r%20x/issues/12345678901/sub_issues" +
+        "?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Issue] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetSubIssues._apply_at(
+            base_url, "a/b", "r x", 12345678901, creds, size)
+        else
+          Promise[(PaginatedList[Issue] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Issue]](
+      "operation-request-line/get-sub-issues-oo",
+      "52602",
+      "GET /custom/issues/42/sub_issues HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Issue] | req.RequestError)]
+      =>
+        try
+          let issue = _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+          issue.get_sub_issues()
+        else
+          Promise[(PaginatedList[Issue] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Issue]](
+      "operation-request-line/get-sub-issues-oo/size",
+      "52603",
+      "GET /custom/issues/42/sub_issues?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Issue] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let issue = _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+          issue.get_sub_issues(size)
+        else
+          Promise[(PaginatedList[Issue] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Issue]](
       "operation-request-line/get-repository-issues/default-query",
       "48222",
       "GET /repos/o/r/issues?state=open&sort=created&direction=desc HTTP/1.1",
