@@ -80,6 +80,7 @@ All notable changes to this project will be documented in this file. This projec
 - Get repository permission for a user ([PR #338](https://github.com/ponylang/github_rest_api/pull/338))
 - Check repository collaborator status ([PR #339](https://github.com/ponylang/github_rest_api/pull/339))
 - List check runs for a check suite ([PR #340](https://github.com/ponylang/github_rest_api/pull/340))
+- List check suites for a commit ([PR #341](https://github.com/ponylang/github_rest_api/pull/341))
 
 ### Changed
 
