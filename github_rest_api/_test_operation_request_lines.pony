@@ -1230,6 +1230,146 @@ primitive \nodoc\ _OperationRequestLineTests
             .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckSuite]](
+      "operation-request-line/get-commit-check-suites",
+      "52400",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-suites HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+      =>
+        GetCommitCheckSuites._apply_at(base_url, "a/b", "r x", "heads/x", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckSuite]](
+      "operation-request-line/get-commit-check-suites/name",
+      "52401",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-suites" +
+        "?check_name=CI%20%26%20test HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+      =>
+        GetCommitCheckSuites._apply_at(
+          base_url, "a/b", "r x", "heads/x", creds
+          where check_name = "CI & test")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckSuite]](
+      "operation-request-line/get-commit-check-suites/app",
+      "52402",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-suites" +
+        "?app_id=87654321000 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+      =>
+        GetCommitCheckSuites._apply_at(
+          base_url, "a/b", "r x", "heads/x", creds
+          where app_id = 87654321000)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckSuite]](
+      "operation-request-line/get-commit-check-suites/size",
+      "52403",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-suites" +
+        "?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetCommitCheckSuites._apply_at(
+            base_url, "a/b", "r x", "heads/x", creds, size)
+        else
+          Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckSuite]](
+      "operation-request-line/get-commit-check-suites/filters",
+      "52404",
+      "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-suites" +
+        "?per_page=9&check_name=a%2Fb&app_id=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetCommitCheckSuites._apply_at(
+            base_url,
+            "a/b",
+            "r x",
+            "heads/x",
+            creds,
+            size,
+            "a/b",
+            5)
+        else
+          Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckSuite]](
+      "operation-request-line/get-commit-check-suites-oo/filters",
+      "52405",
+      "GET /custom/check-suites?per_page=9&check_name=a%2Fb&app_id=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitJSONConverter(JSONNav(obj), "", creds)?
+          commit.get_check_suites(size, "a/b", 5)
+        else
+          Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckSuite]](
+      "operation-request-line/get-commit-check-suites-oo",
+      "52406",
+      "GET /custom/check-suites HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+      =>
+        try
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitJSONConverter(JSONNav(obj), "", creds)?
+          commit.get_check_suites()
+        else
+          Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckSuite]](
+      "operation-request-line/get-commit-check-suites-summary-oo/filters",
+      "52407",
+      "GET /custom/check-suites?per_page=9&check_name=a%2Fb&app_id=5 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitSummaryJSONConverter(JSONNav(obj), creds)?
+          commit.get_check_suites(size, "a/b", 5)
+        else
+          Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckSuite]](
+      "operation-request-line/get-commit-check-suites-summary-oo",
+      "52408",
+      "GET /custom/check-suites HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+      =>
+        try
+          let obj = _TestCommitJSON("x").update("url", base_url + "/custom")
+          let commit = CommitSummaryJSONConverter(JSONNav(obj), creds)?
+          commit.get_check_suites()
+        else
+          Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[Workflow]](
       "operation-request-line/get-repository-workflows",
       "49110",

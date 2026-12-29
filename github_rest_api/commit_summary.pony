@@ -16,8 +16,8 @@ class val CommitSummary
   If you construct a commit summary or convert JSON yourself, use a trusted
   `url`. If your credentials include a token, `get_commit` sends that token
   to `url` and `get_pull_requests` sends it to `url + "/pulls"`.
-  `get_check_runs`, `get_statuses` and `get_combined_status` send your
-  token, if any, to endpoints under `url`.
+  `get_check_runs`, `get_check_suites`, `get_statuses` and
+  `get_combined_status` send any token to endpoints under `url`.
   """
   let _creds: req.Credentials
   let sha: String
@@ -77,6 +77,21 @@ class val CommitSummary
     GetCombinedCommitStatus._get(
       _CommitRefURL.from_commit(url), _creds, per_page)
 
+  fun get_check_suites(
+    per_page: (PerPage | None) = None,
+    check_name: String = "",
+    app_id: (I64 | None) = None)
+    : Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+  =>
+    """
+    List check suites for this commit. See `GetCommitCheckSuites` for
+    filters. Use a trusted `url`. This method sends the filters and any
+    token to that host. Page requests send the token to the corresponding
+    `Link` targets. A query or fragment in `url` gives `InvalidURL`.
+    """
+    GetCommitCheckSuites._get(
+      _CommitRefURL.from_commit(url), _creds, per_page, check_name, app_id)
+
   fun get_check_runs(
     per_page: (PerPage | None) = None,
     check_name: String = "",
@@ -121,8 +136,8 @@ primitive CommitSummaryJSONConverter is req.JSONConverter[CommitSummary]
   Use trusted JSON when supplying credentials with a token. Calling
   `get_commit` on the returned `CommitSummary` sends that token to `url`, and
   calling `get_pull_requests` sends it to `url + "/pulls"`.
-  `get_check_runs`, `get_statuses` and `get_combined_status` send your
-  token, if any, to endpoints under `url`.
+  `get_check_runs`, `get_check_suites`, `get_statuses` and
+  `get_combined_status` send any token to endpoints under `url`.
   """
   fun apply(json: JSONNav, creds: req.Credentials): CommitSummary ? =>
     """
