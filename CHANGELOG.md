@@ -77,6 +77,7 @@ All notable changes to this project will be documented in this file. This projec
 - List repository topics ([PR #335](https://github.com/ponylang/github_rest_api/pull/335))
 - Set repository topics ([PR #336](https://github.com/ponylang/github_rest_api/pull/336))
 - List repository collaborators ([PR #337](https://github.com/ponylang/github_rest_api/pull/337))
+- Get repository permission for a user ([PR #338](https://github.com/ponylang/github_rest_api/pull/338))
 
 ### Changed
 
