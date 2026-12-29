@@ -336,11 +336,7 @@ primitive GetCheckSuiteRuns
     filter: (CheckRunFilter | None))
     : Promise[(PaginatedList[CheckRun] | req.RequestError)]
   =>
-    let suite: (String | req.InvalidURL) =
-      match \exhaustive\ repository_url
-      | let url: String => url + "/check-suites/" + check_suite_id.string()
-      | let e: req.InvalidURL => e
-      end
+    let suite = _CheckSuiteURL(repository_url, check_suite_id)
     _CheckRuns(suite, creds, per_page, check_name, status, filter, None)
 
 primitive _CheckRuns

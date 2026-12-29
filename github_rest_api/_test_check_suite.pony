@@ -1,10 +1,42 @@
 use "json"
+use "net"
 use "pony_test"
 use "promises"
 use req = "request"
 
 primitive \nodoc\ _CheckSuiteTests
   fun tests(test: PonyTest) =>
+    test(_TestGetCheckSuite("52502", 200))
+    test(_TestGetCheckSuite("52503", 404))
+    test(_TestGetCheckSuite("52504", 200 where malformed = true))
+    for (part, org, project) in
+      [("Owner", ".", "r"); ("Repository", "o", "")].values()
+    do
+      test(_TestInvalidPathSegmentError[CheckSuite](
+        "get-check-suite/" + part,
+        part + " cannot be empty, \".\", or \"..\"",
+        {(creds: req.Credentials)(org, project): Promise[CheckSuiteOrError] =>
+          GetCheckSuite._apply_at("https://x", org, project, 7, creds)
+        } val))
+    end
+    test(_TestInvalidWriteTemplate[CheckSuite](
+      "get-check-suite/template",
+      {(creds: req.Credentials): Promise[CheckSuiteOrError] =>
+        GetCheckSuite._apply_at("https://bad{", "o", "r", 7, creds)
+      } val))
+    for (problem, extra) in [("query", "?q"); ("fragment", "#f")].values() do
+      test(_TestInvalidPathSegmentError[CheckSuite](
+        "get-check-suite/" + problem,
+        "Expected a repository URL without a query or fragment",
+        {(creds: req.Credentials)(extra): Promise[CheckSuiteOrError] =>
+          try
+            _WorkflowDispatchTests.repo("https://x" + extra, creds)?
+              .get_check_suite(7)
+          else
+            Promise[CheckSuiteOrError] .> apply(req.ConversionFailed)
+          end
+        } val))
+    end
     test(_TestCheckSuiteFields)
     test(_TestCheckSuitePage)
     for (name, owner, repo, git_ref) in
@@ -163,3 +195,68 @@ class \nodoc\ _TestCheckSuitePage is UnitTest
         h.fail("Expected malformed check suite page to fail conversion")
       end
     end
+
+class \nodoc\ iso _TestGetCheckSuite is UnitTest
+  let _port: String
+  let _status: U16
+  let _malformed: Bool
+
+  new iso create(port: String, status: U16, malformed: Bool = false) =>
+    _port = port
+    _status = status
+    _malformed = malformed
+
+  fun name(): String =>
+    "get-check-suite/" + _status.string() +
+      if _malformed then "/malformed" else "" end
+
+  fun ref apply(h: TestHelper) ? =>
+    let sslctx = _TestSSLContext(h)?
+    let creds =
+      req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
+    let url = _TestURL(_TestHost(), _port, "")
+    let status = _status
+    let malformed = _malformed
+    let responder: _Responder =
+      {(request: String): String =>
+        let path = "/repos/o/r/check-suites/"
+        if not request.at("GET " + path + "142037681198 HTTP/1.1\r\n") then
+          return "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"
+        end
+        if status == 404 then
+          return "HTTP/1.1 404 Not Found\r\nContent-Length: 4\r\n\r\noops"
+        end
+        let obj = _CheckSuiteTests.data(142037681198).update("status", "queued")
+        let body =
+          if malformed then obj.update("conclusion", false).print()
+          else obj.print()
+          end
+        "HTTP/1.1 200 OK\r\nContent-Length: " + body.size().string() +
+          "\r\n\r\n" + consume body
+      } val
+    h.long_test(10_000_000_000)
+    let listener =
+      _MockHTTPListener(
+        h,
+        _port,
+        sslctx,
+        responder,
+        {()(h, status, malformed) =>
+          GetCheckSuite._apply_at(url, "o", "r", 142037681198, creds)
+            .next[None]({(result: CheckSuiteOrError) =>
+              match result
+              | let v: CheckSuite if (status == 200) and not malformed =>
+                let state = try v.status as String else "" end
+                h.assert_eq[String]("queued", state)
+                h.assert_eq[I64](142037681198, v.id)
+                h.assert_true(v.conclusion is None)
+              | req.ConversionFailed if malformed => None
+              | let e: req.UnexpectedStatus if status == 404 =>
+                _TestAssertRequestError(h, req.UnexpectedStatus(404, "oops"), e)
+              | let e: req.RequestError => h.fail(e.message())
+              else h.fail("expected a request error")
+              end
+              h.complete(true)
+            })
+        } val)
+    h.dispose_when_done(listener)

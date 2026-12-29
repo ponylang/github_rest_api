@@ -897,6 +897,25 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[CheckRunOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[CheckSuite](
+      "operation-request-line/get-check-suite",
+      "52500",
+      "GET /repos/a%2Fb/r%20x/check-suites/142037681198 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[CheckSuiteOrError] =>
+        GetCheckSuite._apply_at(base_url, "a/b", "r x", 142037681198, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[CheckSuite](
+      "operation-request-line/get-check-suite-oo",
+      "52501",
+      "GET /mock/check-suites/142037681357 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[CheckSuiteOrError] =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_check_suite(142037681357)
+        else
+          Promise[CheckSuiteOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[CheckRunAnnotation]](
       "operation-request-line/get-check-run-annotations",
       "50600",

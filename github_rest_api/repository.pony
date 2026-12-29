@@ -13,8 +13,8 @@ class val Repository
   labels, milestones, pull requests, conversation comments, review comments,
   releases and release assets. Compare refs and list, fetch or start workflows.
   List workflow runs, artifacts and Actions caches. Fetch a workflow run, job,
-  artifact or check run by ID. Send events with `create_dispatch`. Read topics,
-  repository contents and the preferred README. Use `create_file`,
+  artifact, check run or check suite by ID. Send events with `create_dispatch`.
+  Read topics, repository contents and the preferred README. Use `create_file`,
   `update_file` and `delete_file` to change files.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
@@ -1187,6 +1187,15 @@ class val Repository
     fragment in `url` causes `InvalidURL`.
     """
     GetCheckRun._get(_RepositoryURL.from_repository(url), check_run_id, _creds)
+
+  fun get_check_suite(check_suite_id: I64): Promise[CheckSuiteOrError] =>
+    """
+    Fetch one check suite by ID. Use a trusted repository `url`.
+    This method sends any token to that host. A query or fragment in
+    `url` gives `InvalidURL`.
+    """
+    GetCheckSuite._get(
+      _RepositoryURL.from_repository(url), check_suite_id, _creds)
 
   fun get_check_suite_runs(
     check_suite_id: I64,
