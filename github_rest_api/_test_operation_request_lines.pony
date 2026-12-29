@@ -3869,6 +3869,40 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[GitTagOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryPermission](
+      "operation-request-line/get-repository-permission",
+      "52100",
+      "GET /repos/a%2Fb/r%20x/collaborators/u%2F%3F%23%25/permission HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryPermissionOrError]
+      =>
+        GetRepositoryPermission._apply_at(base, "a/b", "r x", "u/?#%", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryPermission](
+      "operation-request-line/get-repository-permission-oo",
+      "52101",
+      "GET /mock/collaborators/u%2Fv/permission HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryPermissionOrError]
+      =>
+        _RepositoryPermissionTests.via_repo(base, "u/v", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/repository-permission-user",
+      "52108",
+      "GET /users/login_one/repos HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        try
+          let json = JSONNav(_RepositoryPermissionTests.data())
+          let access = RepositoryPermissionJSONConverter(json, creds)?
+          access.collaborator.user._get_repos_at(base)
+        else
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[GitBlob](
       "operation-request-line/get-git-blob",
       "50300",
