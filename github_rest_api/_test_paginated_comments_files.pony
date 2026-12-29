@@ -14,6 +14,7 @@ class \nodoc\ iso _TestFollowsNextPage[A: Any val] is UnitTest
   let _name: String
   let _port: String
   let _authenticated: Bool
+  let _next_path: String
   let _page1_body: String
   let _page2_body: String
   let _first: String
@@ -32,8 +33,10 @@ class \nodoc\ iso _TestFollowsNextPage[A: Any val] is UnitTest
     value: {(A): String} val,
     call: {(String, req.Credentials)
       : Promise[(PaginatedList[A] | req.RequestError)]} val,
-    authenticated: Bool = false)
+    authenticated: Bool = false,
+    next_path: String = "/page2")
   =>
+    _next_path = next_path
     _authenticated = authenticated
     _name = name'
     _port = port
@@ -53,7 +56,8 @@ class \nodoc\ iso _TestFollowsNextPage[A: Any val] is UnitTest
     let token = if authenticated then _TestToken("ghp_page")? end
     let creds = req.Credentials(TCPConnectAuth(h.env.root), token, sslctx)
     let base_url = _TestURL(_TestHost(), _port, "")
-    let page2_url = _TestURL(_TestHost(), _port, "/page2")
+    let next_path = _next_path
+    let page2_url = _TestURL(_TestHost(), _port, next_path)
     let page1_body = _page1_body
     let page2_body = _page2_body
     let first = _first
@@ -68,7 +72,7 @@ class \nodoc\ iso _TestFollowsNextPage[A: Any val] is UnitTest
         then
           return "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n"
         end
-        if request.at("GET /page2 ") then
+        if request.at("GET " + next_path + " ") then
           "HTTP/1.1 200 OK\r\n" +
             "Content-Length: " + page2_body.size().string() + "\r\n" +
             "\r\n" +

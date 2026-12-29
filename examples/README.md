@@ -285,6 +285,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `get-parent-issue-oo` | OO | Fetch the parent with `Issue.get_parent_issue` |
 | `get-sub-issues` | Functional | List direct sub-issues with `GetSubIssues` |
 | `get-sub-issues-oo` | OO | List direct sub-issues with `Issue.get_sub_issues` |
+| `get-issue-blockers` | Functional | List issues that block an issue with `GetIssueBlockers` |
+| `get-issue-blockers-oo` | OO | List issues that block an issue with `Issue.get_blockers` |
 | `get-issue-comments` | Functional | List comments on an issue with pagination |
 | `get-issue-comments-oo` | OO | Same as `get-issue-comments`, chaining through `Issue.get_comments()` |
 | `create-issue-comment` | Functional | Create a comment on an issue |
@@ -302,6 +304,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 The `get-parent-issue` and `get-parent-issue-oo` examples print the URL of the parent of `dotnet/runtime` issue #140005 without a token. If the issue no longer has a parent, GitHub can return 404.
 
 The `get-sub-issues` and `get-sub-issues-oo` examples list the direct sub-issues of `dotnet/runtime` issue #140004 without a token. They request one item per page and follow `next_page`. Each line shows a sub-issue URL. If the parent has no sub-issues, the examples print nothing.
+
+The `get-issue-blockers` and `get-issue-blockers-oo` examples list the issues that block `corekraft/kore` issue #9384 without a token. They request five items per page and follow `next_page`. Each line shows a blocker URL. If the issue has no blockers, the examples print nothing.
 
 The issue creation and update examples change real GitHub data. Set `GITHUB_TOKEN` to a personal access token with write access. For `create-issue` and `create-issue-oo`, pass the owner, repository name, title, and body as positional arguments. For `update-issue` and `update-issue-oo`, pass the owner, repository name, issue number, and replacement title. A pull request number changes that pull request’s title.
 
