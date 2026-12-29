@@ -1010,3 +1010,11 @@ You can now check who has access to a repository with `GetRepositoryCollaborator
 
 Use `where affiliation = OutsideCollaborators` to list outside collaborators on an organization repository. Use `where permission = AdminPermission` to filter by admin access. Call `next_page()` for more results.
 
+## Get repository permission for a user
+
+You can now check one account's access without listing all collaborators. Call `GetRepositoryPermission(owner, repo, username, creds)` or `repository.get_permission(username)`.
+
+The result gives you both the base `permission` and the highest `role_name`. For example, an account with the triage role has the base permission `"read"`. Read access to a public repository does not imply membership in its collaborator list.
+
+A 404 response gives `UnexpectedStatus`. A null `user` or a missing `user.role_name` gives `ConversionFailed`.
+
