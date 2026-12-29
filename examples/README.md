@@ -449,6 +449,9 @@ Both write examples post a real status that can affect whether a pull request ca
 | `get-commit-check-runs` | Functional | List checks for a commit with `GetCommitCheckRuns` |
 | `get-commit-check-runs-oo` | OO | List the same checks with `Commit.get_check_runs` |
 | `get-commit-summary-check-runs-oo` | OO | List checks for a listed commit with `CommitSummary.get_check_runs` |
+| `get-commit-check-suites` | Functional | List suites with `GetCommitCheckSuites` |
+| `get-commit-check-suites-oo` | OO | List suites with `Commit.get_check_suites` |
+| `get-commit-summary-check-suites-oo` | OO | List suites with `CommitSummary.get_check_suites` |
 | `get-check-run` | Functional | Fetch a check run by ID with `GetCheckRun` |
 | `get-check-run-oo` | OO | Fetch a check run by ID with `Repository.get_check_run` |
 | `get-check-suite-runs` | Functional | List checks in a suite with `GetCheckSuiteRuns` |
@@ -456,15 +459,13 @@ Both write examples post a real status that can affect whether a pull request ca
 | `get-check-run-annotations` | Functional | List diagnostics for one check run with `GetCheckRunAnnotations` |
 | `get-check-run-annotations-oo` | OO | List diagnostics with `Repository.get_check_run_annotations` |
 
-The three commit examples print the first page of checks for a commit in `ponylang/github_rest_api`. If the example prints “No check runs”, replace the SHA in its `main.pony` with a recent commit SHA that has checks in this repository. Pass a check run ID from that page to `get-check-run` or `get-check-run-oo`. These examples use public data without a token.
+The three commit check run examples print the first page of checks for a commit in `ponylang/github_rest_api`. If the example prints “No check runs”, replace the SHA in its `main.pony` with a recent commit SHA that has checks in this repository. Pass a check run ID from that page to `get-check-run` or `get-check-run-oo`. These examples use public data without a token.
 
 Pass the same ID to `get-check-run-annotations` or `get-check-run-annotations-oo`. Both examples print the path, start line and message for each diagnostic on the first page. A check run can have no annotations.
 
-The `get-check-suite-runs` and `get-check-suite-runs-oo` examples take a check suite ID. Both print the first page of checks in that suite without a token. To find a suite ID, use the GitHub CLI after you set `SHA` to a recent commit in `ponylang/github_rest_api` that has checks.
+The three commit check suite examples print the first page of suites for a public commit in `ponylang/github_rest_api` without a token. Each line shows the suite ID, status, conclusion and number of latest check runs. If the examples print “No check suites”, use a recent commit SHA with checks in the same repository.
 
-```sh
-gh api "repos/ponylang/github_rest_api/commits/$SHA/check-runs" --jq 'first(.check_runs[].check_suite.id // empty)'
-```
+Pass one suite ID to `get-check-suite-runs` or `get-check-suite-runs-oo`. Both examples print the first page of checks in that suite without a token.
 
 ## Branches and Tags
 

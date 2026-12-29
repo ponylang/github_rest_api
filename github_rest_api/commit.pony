@@ -26,8 +26,8 @@ class val Commit
   `url` and for `files`'s pagination URLs. If your credentials include a token,
   `get_pull_requests` sends it to `url + "/pulls"`, and `files.next_page()` or
   `files.prev_page()` sends it to the pagination URLs from the `Link` header.
-  `get_check_runs`, `get_statuses` and `get_combined_status` send your
-  token, if any, to endpoints under `url`.
+  `get_check_runs`, `get_check_suites`, `get_statuses` and
+  `get_combined_status` send any token to endpoints under `url`.
   """
   let _creds: req.Credentials
   let sha: String
@@ -79,6 +79,21 @@ class val Commit
     """
     GetCombinedCommitStatus._get(
       _CommitRefURL.from_commit(url), _creds, per_page)
+
+  fun get_check_suites(
+    per_page: (PerPage | None) = None,
+    check_name: String = "",
+    app_id: (I64 | None) = None)
+    : Promise[(PaginatedList[CheckSuite] | req.RequestError)]
+  =>
+    """
+    List check suites for this commit. See `GetCommitCheckSuites` for
+    filters. Use a trusted `url`. This method sends the filters and any
+    token to that host. Page requests send the token to the corresponding
+    `Link` targets. A query or fragment in `url` gives `InvalidURL`.
+    """
+    GetCommitCheckSuites._get(
+      _CommitRefURL.from_commit(url), _creds, per_page, check_name, app_id)
 
   fun get_check_runs(
     per_page: (PerPage | None) = None,
@@ -251,8 +266,8 @@ primitive CommitJSONConverter
   a token. Calling `get_pull_requests` on the returned `Commit` sends that
   token to `url + "/pulls"`, and calling `files.next_page()` or
   `files.prev_page()` sends it to the pagination URLs from the `Link` header.
-  `get_check_runs`, `get_statuses` and `get_combined_status` send your
-  token, if any, to endpoints under `url`.
+  `get_check_runs`, `get_check_suites`, `get_statuses` and
+  `get_combined_status` send any token to endpoints under `url`.
   """
   fun apply(
     json: JSONNav,

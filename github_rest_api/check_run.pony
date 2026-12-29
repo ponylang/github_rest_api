@@ -284,8 +284,9 @@ primitive GetCheckSuiteRuns
     : Promise[(PaginatedList[CheckRun] | req.RequestError)]
   =>
     """
-    Pass the suite ID from `CheckRun.check_suite_id`. An empty string,
-    `.` or `..` for `owner` or `repo` gives `InvalidURL`.
+    Pass `CheckSuite.id` from `GetCommitCheckSuites` or the suite ID
+    from `CheckRun.check_suite_id`. An empty string, `.` or `..` for
+    `owner` or `repo` gives `InvalidURL`.
 
     Use `MakePerPage` to set the page size and `next_page` to fetch
     more checks. The page omits the total count. An empty `check_name`
