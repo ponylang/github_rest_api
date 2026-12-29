@@ -2421,6 +2421,64 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[Issue]](
+      "operation-request-line/get-issue-blockers",
+      "52800",
+      "GET /repos/a%2Fb/r%20x/issues/12345678901" +
+        "/dependencies/blocked_by HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Issue] | req.RequestError)]
+      =>
+        GetIssueBlockers._apply_at(base_url, "a/b", "r x", 12345678901, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Issue]](
+      "operation-request-line/get-issue-blockers/size",
+      "52801",
+      "GET /repos/a%2Fb/r%20x/issues/12345678901" +
+        "/dependencies/blocked_by?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Issue] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetIssueBlockers._apply_at(
+            base_url, "a/b", "r x", 12345678901, creds, size)
+        else
+          Promise[(PaginatedList[Issue] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Issue]](
+      "operation-request-line/get-issue-blockers-oo",
+      "52802",
+      "GET /custom/issues/42/dependencies/blocked_by HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Issue] | req.RequestError)]
+      =>
+        try
+          let issue = _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+          issue.get_blockers()
+        else
+          Promise[(PaginatedList[Issue] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Issue]](
+      "operation-request-line/get-issue-blockers-oo/size",
+      "52803",
+      "GET /custom/issues/42/dependencies/blocked_by?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Issue] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let issue = _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+          issue.get_blockers(size)
+        else
+          Promise[(PaginatedList[Issue] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[Issue]](
       "operation-request-line/get-sub-issues",
       "52600",
       "GET /repos/a%2Fb/r%20x/issues/12345678901/sub_issues HTTP/1.1",
