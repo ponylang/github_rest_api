@@ -281,6 +281,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `get-issue-oo` | OO | Same as `get-issue`, chaining through `Repository.get_issue()` |
 | `get-issues` | Functional | List issues in a repository with sort, direction, and filter options |
 | `get-issues-oo` | OO | Same as `get-issues`, chaining through `Repository.get_issues()` |
+| `get-parent-issue` | Functional | Fetch the parent of a sub-issue with `GetParentIssue` |
+| `get-parent-issue-oo` | OO | Fetch the parent with `Issue.get_parent_issue` |
 | `get-sub-issues` | Functional | List direct sub-issues with `GetSubIssues` |
 | `get-sub-issues-oo` | OO | List direct sub-issues with `Issue.get_sub_issues` |
 | `get-issue-comments` | Functional | List comments on an issue with pagination |
@@ -296,6 +298,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `update-issue-comment-oo` | OO | Replace the text of an existing comment with `IssueComment.update` |
 | `delete-issue-comment` | Functional | Permanently delete a comment with `DeleteIssueComment` |
 | `delete-issue-comment-oo` | OO | Permanently delete a comment with `IssueComment.delete` |
+
+The `get-parent-issue` and `get-parent-issue-oo` examples print the URL of the parent of `dotnet/runtime` issue #140005 without a token. If the issue no longer has a parent, GitHub can return 404.
 
 The `get-sub-issues` and `get-sub-issues-oo` examples list the direct sub-issues of `dotnet/runtime` issue #140004 without a token. They request one item per page and follow `next_page`. Each line shows a sub-issue URL. If the parent has no sub-issues, the examples print nothing.
 

@@ -2401,6 +2401,25 @@ primitive \nodoc\ _OperationRequestLineTests
       {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
         GetIssue._apply_at(base_url, "o", "r", 7, creds)
       } val))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/get-parent-issue",
+      "52700",
+      "GET /repos/a%2Fb/r%20x/issues/12345678901/parent HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        GetParentIssue._apply_at(base_url, "a/b", "r x", 12345678901, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/get-parent-issue-oo",
+      "52701",
+      "GET /custom/issues/42/parent HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        try
+          let issue = _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+          issue.get_parent_issue()
+        else
+          Promise[IssueOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[Issue]](
       "operation-request-line/get-sub-issues",
       "52600",
