@@ -1188,6 +1188,30 @@ class val Repository
     """
     GetCheckRun._get(_RepositoryURL.from_repository(url), check_run_id, _creds)
 
+  fun get_check_suite_runs(
+    check_suite_id: I64,
+    per_page: (PerPage | None) = None,
+    check_name: String = "",
+    status: (CheckRunStatus | None) = None,
+    filter: (CheckRunFilter | None) = None)
+    : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+  =>
+    """
+    List check runs in a suite. See `GetCheckSuiteRuns` for filters.
+    Use a trusted repository `url`. This method sends the check name
+    and any token to that host. Page requests send the token to the
+    corresponding `Link` targets. A query or fragment in `url` gives
+    `InvalidURL`.
+    """
+    GetCheckSuiteRuns._get(
+      _RepositoryURL.from_repository(url),
+      check_suite_id,
+      _creds,
+      per_page,
+      check_name,
+      status,
+      filter)
+
   fun get_check_run_annotations(
     check_run_id: I64,
     per_page: (PerPage | None) = None)

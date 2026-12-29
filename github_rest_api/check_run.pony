@@ -18,6 +18,8 @@ class val CheckRun
   timestamps and result. These values map to `None`. The model omits
   check output, annotations, deployments and pull requests.
   Pass `id` to `GetCheckRunAnnotations` to read the annotations.
+  If `check_suite_id` is present, pass it to `GetCheckSuiteRuns` to
+  list checks in the same suite.
   """
   let id: I64
   let name: String
@@ -255,7 +257,7 @@ primitive GetCommitCheckRuns
     app_id: (I64 | None) = None)
     : Promise[(PaginatedList[CheckRun] | req.RequestError)]
   =>
-    _get(
+    _CheckRuns(
       _CommitRefURL(base_url, owner, repo, git_ref),
       creds,
       per_page,
@@ -264,8 +266,85 @@ primitive GetCommitCheckRuns
       filter,
       app_id)
 
+primitive GetCheckSuiteRuns
+  """
+  List check runs in one check suite. Public checks need no token.
+  For private repositories use a GitHub App token with read access to
+  Checks or a classic personal access token with the `repo` scope.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    check_suite_id: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None,
+    check_name: String = "",
+    status: (CheckRunStatus | None) = None,
+    filter: (CheckRunFilter | None) = None)
+    : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+  =>
+    """
+    Pass the suite ID from `CheckRun.check_suite_id`. An empty string,
+    `.` or `..` for `owner` or `repo` gives `InvalidURL`.
+
+    Use `MakePerPage` to set the page size and `next_page` to fetch
+    more checks. The page omits the total count. An empty `check_name`
+    matches all names. Use `status` to filter by progress. If you omit
+    `filter`, GitHub uses `latest`. Pass `where filter = AllCheckRuns`
+    to include earlier runs.
+    """
+    _apply_at(
+      "https://api.github.com",
+      owner,
+      repo,
+      check_suite_id,
+      creds,
+      per_page,
+      check_name,
+      status,
+      filter)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    check_suite_id: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None,
+    check_name: String = "",
+    status: (CheckRunStatus | None) = None,
+    filter: (CheckRunFilter | None) = None)
+    : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+  =>
+    _get(
+      _RepositoryURL(base_url, owner, repo),
+      check_suite_id,
+      creds,
+      per_page,
+      check_name,
+      status,
+      filter)
+
   fun _get(
-    commit_url: (String | req.InvalidURL),
+    repository_url: (String | req.InvalidURL),
+    check_suite_id: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None),
+    check_name: String,
+    status: (CheckRunStatus | None),
+    filter: (CheckRunFilter | None))
+    : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+  =>
+    let suite: (String | req.InvalidURL) =
+      match \exhaustive\ repository_url
+      | let url: String => url + "/check-suites/" + check_suite_id.string()
+      | let e: req.InvalidURL => e
+      end
+    _CheckRuns(suite, creds, per_page, check_name, status, filter, None)
+
+primitive _CheckRuns
+  fun apply(
+    parent_url: (String | req.InvalidURL),
     creds: req.Credentials,
     per_page: (PerPage | None),
     check_name: String,
@@ -274,7 +353,7 @@ primitive GetCommitCheckRuns
     app_id: (I64 | None))
     : Promise[(PaginatedList[CheckRun] | req.RequestError)]
   =>
-    match \exhaustive\ commit_url
+    match \exhaustive\ parent_url
     | let url: String =>
       let params = recover trn Array[(String, String)] end
       match per_page

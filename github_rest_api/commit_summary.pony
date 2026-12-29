@@ -90,7 +90,7 @@ class val CommitSummary
     and limits. Use a trusted `url`. This method sends your token, if
     any, to that host. A query or fragment causes `InvalidURL`.
     """
-    GetCommitCheckRuns._get(
+    _CheckRuns(
       _CommitRefURL.from_commit(url),
       _creds,
       per_page,
