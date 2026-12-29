@@ -56,6 +56,8 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `get-repository-oo` | OO | Same as `get-repository`, using `GitHub.get_repo()` |
 | `get-repository-topics` | Functional | List topics with `GetRepositoryTopics` |
 | `get-repository-topics-oo` | OO | List topics with `Repository.get_topics` |
+| `set-repository-topics` | Functional | Replace all topics with one topic using `SetRepositoryTopics` |
+| `set-repository-topics-oo` | OO | Replace all topics with one topic using `Repository.set_topics` |
 | `get-repository-content` | Functional | List the files in `examples/get-branch` with `GetRepositoryContent` |
 | `get-repository-content-oo` | OO | List the files in `examples/get-branch` with `Repository.get_content` |
 | `create-repository-file` | Functional | Create `sample.txt` with `CreateRepositoryFile` |
@@ -83,7 +85,9 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `check-repository-star` | Functional | Check whether a repository is starred by the authenticated user with `CheckRepositoryStar` |
 | `check-repository-star-oo` | OO | Check whether a repository is starred by the authenticated user with `Repository.is_starred` |
 
-The topic examples list the topics on `ponylang/ponyc` without a token. They request two names per page and follow `next_page` to print one topic per line.
+The `get-repository-topics` and `get-repository-topics-oo` examples list the topics on `ponylang/ponyc` without a token. They request two names per page and follow `next_page` to print one topic per line.
+
+Both `set-repository-topics` examples **replace all topics with one topic**. Use a disposable repository with an initial commit. The OO example can fail to read an empty repository. Set `GITHUB_TOKEN` to a token with write access to Administration. Pass `OWNER REPO TOPIC replace`. The final word confirms replacement. The OO example checks the repository URL after lookup. Use the exact case of the owner and repository names. Both examples print the names GitHub returns. Check the topics before you retry a failed request.
 
 The content and README examples read `ponylang/github_rest_api` without a token. The content examples list a directory on `main`. The README examples print the path, byte count and encoding of the preferred README on the default branch.
 

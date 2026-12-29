@@ -48,6 +48,9 @@ class val Repository
   to an endpoint under `url`. Creation and replacement send file contents.
   Replacement and deletion send the old blob SHA. Code that receives the
   repository can use its credentials to create, replace or delete files.
+  The `set_topics` method sends topic names and any token to an endpoint
+  under `url`. Code that receives the repository can use its credentials
+  to replace or clear all topics.
   Use read-only credentials for inspection.
   Content and README lookups send any supplied path, Git reference and
   token to endpoints under `url`.
@@ -331,6 +334,19 @@ class val Repository
     """
     GetRepositoryTopics._get(
       _RepositoryURL.from_repository(url), _creds, per_page)
+
+  fun set_topics(names: Array[String] val): Promise[RepositoryTopicsOrError] =>
+    """
+    Replace all topics. GitHub removes omitted topics. An empty array
+    clears all topics. To keep existing topics, collect their names from
+    every page of `get_topics` before you build the replacement list.
+    Use a trusted `url`. The request sends the names and any token
+    to an endpoint under that URL. A query or fragment in `url`
+    gives `InvalidURL`. Check the topics before you retry.
+    See `SetRepositoryTopics` for permissions and errors.
+    """
+    SetRepositoryTopics._send(
+      _RepositoryURL.from_repository(url), names, _creds)
 
   fun get_contributors(
     include_anonymous: Bool = false,
@@ -1919,6 +1935,9 @@ primitive RepositoryJSONConverter
   to an endpoint under `url`. Creation and replacement send file contents.
   Replacement and deletion send the old blob SHA. Code that receives the
   repository can use its credentials to create, replace or delete files.
+  The `set_topics` method sends topic names and any token to an endpoint
+  under `url`. Code that receives the repository can use its credentials
+  to replace or clear all topics.
   Use read-only credentials for inspection.
   """
   fun apply(
