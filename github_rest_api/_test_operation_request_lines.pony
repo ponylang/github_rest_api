@@ -204,6 +204,60 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[String]](
+      "operation-request-line/get-repository-topics",
+      "51900",
+      "GET /repos/a%2Fb/r%20x/topics HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[String] | req.RequestError)]
+      =>
+        GetRepositoryTopics._apply_at(base, "a/b", "r x", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[String]](
+      "operation-request-line/get-repository-topics-oo",
+      "51901",
+      "GET /mock/topics HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[String] | req.RequestError)]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.get_topics()
+        else
+          Promise[(PaginatedList[String] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[String]](
+      "operation-request-line/get-repository-topics/size",
+      "51902",
+      "GET /repos/a%2Fb/r%20x/topics?per_page=9 HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[String] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetRepositoryTopics._apply_at(base, "a/b", "r x", creds, size)
+        else
+          Promise[(PaginatedList[String] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[String]](
+      "operation-request-line/get-repository-topics-oo/size",
+      "51903",
+      "GET /mock/topics?per_page=3 HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[String] | req.RequestError)]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.get_topics(MakePerPage(3) as PerPage)
+        else
+          Promise[(PaginatedList[String] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[ActionsCache]](
       "operation-request-line/get-repository-actions-caches",
       "51700",
