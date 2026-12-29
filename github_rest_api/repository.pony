@@ -9,11 +9,11 @@ class val Repository
   counts and API/clone URLs. You can create issues, labels, milestones, pull
   requests, releases and commit statuses. You can delete labels, star or
   unstar a repository, check star status and check assignees. Fetch branches,
-  tags, commits, contributors, forks, assignees, issues, labels, milestones,
-  pull requests, conversation comments, review comments, releases and release
-  assets. You can compare refs and list, fetch or start workflows. List workflow
-  runs, artifacts and Actions caches. Fetch a workflow run, job, artifact
-  or check run by ID. Send events with `create_dispatch`. Read topics,
+  tags, commits, contributors, collaborators, forks, assignees, issues,
+  labels, milestones, pull requests, conversation comments, review comments,
+  releases and release assets. Compare refs and list, fetch or start workflows.
+  List workflow runs, artifacts and Actions caches. Fetch a workflow run, job,
+  artifact or check run by ID. Send events with `create_dispatch`. Read topics,
   repository contents and the preferred README. Use `create_file`,
   `update_file` and `delete_file` to change files.
 
@@ -347,6 +347,25 @@ class val Repository
     """
     SetRepositoryTopics._send(
       _RepositoryURL.from_repository(url), names, _creds)
+
+  fun get_collaborators(
+    per_page: (PerPage | None) = None,
+    affiliation: (CollaboratorAffiliation | None) = None,
+    permission: (CollaboratorPermission | None) = None)
+    : Promise[(PaginatedList[Collaborator] | req.RequestError)]
+  =>
+    """
+    List collaborators. Use a trusted `url`. The request sends any token
+    to an endpoint under that URL. A query or fragment in `url` gives
+    `InvalidURL`. See `GetRepositoryCollaborators` for access requirements,
+    filters and pagination.
+    """
+    GetRepositoryCollaborators._get(
+      _RepositoryURL.from_repository(url),
+      _creds,
+      per_page,
+      affiliation,
+      permission)
 
   fun get_contributors(
     include_anonymous: Bool = false,

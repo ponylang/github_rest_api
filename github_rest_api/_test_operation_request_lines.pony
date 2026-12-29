@@ -39,6 +39,78 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    for (name, port, oo, options) in
+      [ ("", "52000", false, false)
+        ("-oo", "52001", true, false)
+        ("/options", "52002", false, true)
+        ("-oo/options", "52003", true, true) ].values()
+    do
+      let path = if oo then "/mock" else "/repos/a%2Fb/r%20x" end
+      let query =
+        if options then "?per_page=7&affiliation=outside&permission=push"
+        else ""
+        end
+      test(_TestOperationRequestLine[PaginatedList[Collaborator]](
+        "operation-request-line/get-repository-collaborators" + name,
+        port,
+        "GET " + path + "/collaborators" + query + " HTTP/1.1",
+        {(base: String, creds: req.Credentials)(oo, options)
+          : Promise[(PaginatedList[Collaborator] | req.RequestError)]
+        =>
+          _CollaboratorTests.request(base, creds, oo, options)
+        } val where authenticated = true))
+    end
+    let affiliations: Array[(String, String, CollaboratorAffiliation)] val =
+      [ ("outside", "52004", OutsideCollaborators)
+        ("direct", "52005", DirectCollaborators)
+        ("all", "52006", AllCollaborators) ]
+    for (value, port, affiliation) in affiliations.values() do
+      test(_TestOperationRequestLine[PaginatedList[Collaborator]](
+        "operation-request-line/get-repository-collaborators/" + value,
+        port,
+        "GET /repos/o/r/collaborators?affiliation=" + value + " HTTP/1.1",
+        {(base: String, creds: req.Credentials)(affiliation)
+          : Promise[(PaginatedList[Collaborator] | req.RequestError)]
+        =>
+          GetRepositoryCollaborators._apply_at(
+            base, "o", "r", creds where affiliation = affiliation)
+        } val where authenticated = true))
+    end
+    let permissions: Array[(String, String, CollaboratorPermission)] val =
+      [ ("pull", "52007", PullPermission)
+        ("triage", "52008", TriagePermission)
+        ("moderate", "52009", ModeratePermission)
+        ("push", "52010", PushPermission)
+        ("maintain", "52011", MaintainPermission)
+        ("admin", "52012", AdminPermission) ]
+    for (value, port, permission) in permissions.values() do
+      test(_TestOperationRequestLine[PaginatedList[Collaborator]](
+        "operation-request-line/get-repository-collaborators/" + value,
+        port,
+        "GET /repos/o/r/collaborators?permission=" + value + " HTTP/1.1",
+        {(base: String, creds: req.Credentials)(permission)
+          : Promise[(PaginatedList[Collaborator] | req.RequestError)]
+        =>
+          GetRepositoryCollaborators._apply_at(
+            base, "o", "r", creds where permission = permission)
+        } val where authenticated = true))
+    end
+    test(_TestOperationRequestLine[PaginatedList[Repository]](
+      "operation-request-line/collaborator-user-credentials",
+      "52013",
+      "GET /users/login_one/repos HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[(PaginatedList[Repository] | req.RequestError)]
+      =>
+        try
+          let json = JSONNav(_CollaboratorTests.entry("one"))
+          let item = CollaboratorJSONConverter(json, creds)?
+          item.user._get_repos_at(base)
+        else
+          Promise[(PaginatedList[Repository] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[Array[String] val](
       "operation-request-line/set-repository-topics",
       "51920",
