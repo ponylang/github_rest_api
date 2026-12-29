@@ -108,10 +108,10 @@ type SortDirection is (SortAscending | SortDescending)
 class val Issue
   """
   A GitHub issue. You can update it, create or list its comments, and change
-  its labels and assignees. Use `get_sub_issues` to list its direct children.
-  The `assignees` array lists the users GitHub returned. An empty array means
-  no assignments. `None` means the response omitted the list or set it to
-  `null`.
+  its labels and assignees. Use `get_parent_issue` to fetch its parent or
+  `get_sub_issues` to list its direct children. The `assignees` array lists
+  the users GitHub returned. An empty array means no assignments. `None`
+  means the response omitted the list or set it to `null`.
 
   The `pull_request` field is present when the issue
   is a pull request. Each item in `labels` is a repository label: calling
@@ -131,6 +131,8 @@ class val Issue
   The `lock` and `unlock` methods send any token to
   `<repository_url>/issues/<number>/lock`. The `lock` method also
   sends any reason you supply.
+  The `get_parent_issue` method sends any token to
+  `<repository_url>/issues/<number>/parent`.
   The `get_sub_issues` method sends any token to
   `<repository_url>/issues/<number>/sub_issues`.
   """
@@ -229,6 +231,16 @@ class val Issue
     Fetches the comments on this issue as a paginated list.
     """
     GetIssueComments.by_url(comments_url, _creds)
+
+  fun get_parent_issue(): Promise[IssueOrError] =>
+    """
+    Fetch this issue's parent. Use a trusted `repository_url` and `number`.
+    A query or fragment in `repository_url` gives `InvalidURL`.
+    The request sends any token to the repository. The returned parent
+    retains the credentials. See `GetParentIssue` for access and errors.
+    """
+    GetParentIssue._get(
+      _RepositoryURL.from_repository(repository_url), number, _creds)
 
   fun get_sub_issues(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Issue] | req.RequestError)]
@@ -445,6 +457,48 @@ primitive _IssueListQueryParams
       end
     req.QueryParams(params)
 
+primitive GetParentIssue
+  """
+  Fetch the parent of a sub-issue. Public data needs no token.
+  A fine-grained token needs read access to Issues.
+  """
+  fun apply(owner: String, repo: String, number: I64, creds: req.Credentials)
+    : Promise[IssueOrError]
+  =>
+    """
+    Pass the sub-issue number. An empty string, `.` or `..` for `owner`
+    or `repo` gives `InvalidURL`. The parent can belong to a different
+    repository and retains the credentials.
+
+    GitHub can return 404 if the issue has no parent or if the issue
+    itself is missing. Both cases give `UnexpectedStatus` with the
+    response body. A null `user` or a string in `labels` on the parent
+    gives `ConversionFailed`.
+    """
+    _apply_at("https://api.github.com", owner, repo, number, creds)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    creds: req.Credentials)
+    : Promise[IssueOrError]
+  =>
+    _get(_RepositoryURL(base_url, owner, repo), number, creds)
+
+  fun _get(
+    repository_url: (String | req.InvalidURL),
+    number: I64,
+    creds: req.Credentials)
+    : Promise[IssueOrError]
+  =>
+    match \exhaustive\ repository_url
+    | let url: String =>
+      GetIssue.by_url(url + "/issues/" + number.string() + "/parent", creds)
+    | let e: req.InvalidURL => Promise[IssueOrError] .> apply(e)
+    end
+
 primitive GetSubIssues
   """
   List the direct sub-issues of an issue. Public data needs no token.
@@ -615,6 +669,8 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
   based on `repository_url`. The `lock` and `unlock` methods send any
   token to `<repository_url>/issues/<number>/lock`. The `lock` method
   also sends any reason you supply.
+  The `get_parent_issue` method sends any token to
+  `<repository_url>/issues/<number>/parent`.
   The `get_sub_issues` method sends any token to
   `<repository_url>/issues/<number>/sub_issues`.
   A non-null `assignees` field must be an array of users. A malformed field
