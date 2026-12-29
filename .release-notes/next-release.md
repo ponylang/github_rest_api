@@ -1036,3 +1036,9 @@ You can now list the check suites for a commit, branch or tag with `GetCommitChe
 
 Use `app_id` to select a GitHub App. GitHub can return no suites for `check_name` even when a run has that name. Use `GetCommitCheckRuns` to find runs by name.
 
+## Get a check suite by ID
+
+You can now refresh one check suite with `GetCheckSuite(owner, repo, check_suite_id, creds)` or `repository.get_check_suite(check_suite_id)`. Use the ID from `CheckSuite.id` or `CheckRun.check_suite_id`. The latter can be `None`.
+
+Read `status` and `conclusion` on the returned `CheckSuite`. Pass its ID to `GetCheckSuiteRuns` to inspect the individual runs.
+
