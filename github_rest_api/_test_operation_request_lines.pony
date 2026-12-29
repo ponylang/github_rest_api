@@ -956,6 +956,73 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-check-suite-runs",
+      "52300",
+      "GET /repos/a%2Fb/r%20x/check-suites/161373622260/check-runs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        GetCheckSuiteRuns._apply_at(base_url, "a/b", "r x", 161373622260, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-check-suite-runs/filters",
+      "52301",
+      "GET /repos/a%2Fb/r%20x/check-suites/161373622261/check-runs" +
+        "?per_page=9&check_name=a%2Fb&status=completed&filter=all HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetCheckSuiteRuns._apply_at(
+            base_url,
+            "a/b",
+            "r x",
+            161373622261,
+            creds,
+            size,
+            "a/b",
+            CompletedChecks,
+            AllCheckRuns)
+        else
+          Promise[(PaginatedList[CheckRun] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-check-suite-runs-oo",
+      "52302",
+      "GET /mock/check-suites/161373622262/check-runs HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_check_suite_runs(161373622262)
+        else
+          Promise[(PaginatedList[CheckRun] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
+      "operation-request-line/get-check-suite-runs-oo/filters",
+      "52303",
+      "GET /mock/check-suites/161373622263/check-runs" +
+        "?per_page=9&check_name=a%2Fb&status=completed&filter=all HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          let size = MakePerPage(9) as PerPage
+          repo.get_check_suite_runs(
+            161373622263, size, "a/b", CompletedChecks, AllCheckRuns)
+        else
+          Promise[(PaginatedList[CheckRun] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[CheckRun]](
       "operation-request-line/get-commit-check-runs",
       "48852",
       "GET /repos/a%2Fb/r%20x/commits/heads%2Fx/check-runs HTTP/1.1",

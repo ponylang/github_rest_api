@@ -96,6 +96,55 @@ primitive \nodoc\ _CheckRunTests
         GetCommitCheckRuns._apply_at(
           base_url, "o", "r", "abc", creds where filter = AllCheckRuns)
       } val where authenticated = true))
+    for (name, owner, repo) in
+      [("Owner", "", "r"); ("Repository", "o", "..")].values()
+    do
+      test(_TestInvalidPathSegmentError[PaginatedList[CheckRun]](
+        "suite-runs/" + name,
+        name + " cannot be empty, \".\", or \"..\"",
+        {(creds: req.Credentials)(owner, repo)
+          : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+        =>
+          GetCheckSuiteRuns._apply_at("https://x", owner, repo, 7, creds)
+        } val))
+    end
+    test(_TestInvalidWriteTemplate[PaginatedList[CheckRun]](
+      "suite-runs/template",
+      {(creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        GetCheckSuiteRuns._apply_at("https://bad{", "o", "r", 7, creds)
+      } val))
+    for (name, suffix) in [("query", "?q"); ("fragment", "#f")].values() do
+      test(_TestInvalidPathSegmentError[PaginatedList[CheckRun]](
+        "suite-runs/" + name,
+        msg,
+        {(creds: req.Credentials)(suffix)
+          : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+        =>
+          try
+            _WorkflowDispatchTests.repo("https://x" + suffix, creds)?
+              .get_check_suite_runs(7)
+          else
+            Promise[(PaginatedList[CheckRun] | req.RequestError)]
+              .> apply(req.ConversionFailed)
+          end
+        } val))
+    end
+    test(_TestFollowsNextPage[CheckRun](
+      "suite-runs/follows-next-page",
+      "52304",
+      page(data("one")),
+      page(data("two")),
+      "one",
+      "two",
+      {(check: CheckRun): String => check.name } val,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[CheckRun] | req.RequestError)]
+      =>
+        GetCheckSuiteRuns._apply_at(
+          base_url, "o", "r", 141965046867, creds where filter = AllCheckRuns)
+      } val where authenticated = true))
     test(_TestCheckRun("48871", 200))
     test(_TestCheckRun("48872", 404))
     test(_TestCheckRun("48873", 200 where malformed = true))
