@@ -75,6 +75,7 @@ All notable changes to this project will be documented in this file. This projec
 - List GitHub Actions caches ([PR #333](https://github.com/ponylang/github_rest_api/pull/333))
 - Delete a GitHub Actions cache ([PR #334](https://github.com/ponylang/github_rest_api/pull/334))
 - List repository topics ([PR #335](https://github.com/ponylang/github_rest_api/pull/335))
+- Set repository topics ([PR #336](https://github.com/ponylang/github_rest_api/pull/336))
 
 ### Changed
 
