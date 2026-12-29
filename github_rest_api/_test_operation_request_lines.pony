@@ -39,6 +39,24 @@ primitive \nodoc\ _OperationRequestLineTests
         GetUserFollowers._apply_at(base_url, "octocat", creds)
       } val))
 
+    test(_TestOperationRequestLine[Array[String] val](
+      "operation-request-line/set-repository-topics",
+      "51920",
+      "PUT /repos/a%2Fb/r%20x/topics HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryTopicsOrError]
+      =>
+        SetRepositoryTopics._apply_at(base, "a/b", "r x", ["one"], creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[String] val](
+      "operation-request-line/set-repository-topics-oo",
+      "51921",
+      "PUT /mock/topics HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryTopicsOrError]
+      =>
+        _SetRepositoryTopicsTests.via_repo(base, creds, ["one"])
+      } val where authenticated = true))
     test(_TestOperationRequestLine[WorkflowRunRequestAccepted](
       "operation-request-line/rerun-workflow-run",
       "49600",

@@ -10,6 +10,45 @@ primitive \nodoc\ _OperationRequestBodyTests
   covering each optional argument both set and left out.
   """
   fun tests(test: PonyTest) =>
+    test(_TestOperationRequestBody[Array[String] val](
+      "operation-request-body/set-repository-topics",
+      "51922",
+      """{"names":["Z\"x","a\nb"]}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryTopicsOrError]
+      =>
+        SetRepositoryTopics._apply_at(
+          base, "a/b", "r x", ["Z\"x"; "a\nb"], creds)
+      } val))
+    test(_TestOperationRequestBody[Array[String] val](
+      "operation-request-body/set-repository-topics-oo",
+      "51923",
+      """{"names":["Z\"x","a\nb"]}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryTopicsOrError]
+      =>
+        _SetRepositoryTopicsTests.via_repo(base, creds, ["Z\"x"; "a\nb"])
+      } val))
+    test(_TestOperationRequestBody[Array[String] val](
+      "operation-request-body/set-repository-topics/empty",
+      "51924",
+      """{"names":[]}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryTopicsOrError]
+      =>
+        SetRepositoryTopics._apply_at(
+          base, "a/b", "r x", recover val Array[String] end, creds)
+      } val))
+    test(_TestOperationRequestBody[Array[String] val](
+      "operation-request-body/set-repository-topics-oo/empty",
+      "51925",
+      """{"names":[]}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryTopicsOrError]
+      =>
+        _SetRepositoryTopicsTests.via_repo(
+          base, creds, recover val Array[String] end)
+      } val))
     test(_TestOperationRequestBody[RepositoryFileUpdate](
       "operation-request-body/create-repository-file",
       "51502",
