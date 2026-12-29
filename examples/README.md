@@ -72,6 +72,8 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `get-repository-labels-oo` | OO | List the first page of labels for `ponylang/github_rest_api` with `Repository.get_labels` |
 | `get-repository-forks` | Functional | List forks of `ponylang/ponyc` with `GetRepositoryForks` |
 | `get-repository-forks-oo` | OO | List forks of `ponylang/ponyc` with `Repository.get_forks` |
+| `get-repository-collaborators` | Functional | List collaborator logins and roles with `GetRepositoryCollaborators` |
+| `get-repository-collaborators-oo` | OO | List collaborator logins and roles with `Repository.get_collaborators` |
 | `get-repository-contributors` | Functional | Print logins and commit counts from the first page of contributors to `ponylang/github_rest_api` with `GetRepositoryContributors` |
 | `get-repository-contributors-oo` | OO | Print logins and commit counts from the first page of contributors to `ponylang/github_rest_api` with `Repository.get_contributors` |
 | `get-repository-assignees` | Functional | List assignees for `ponylang/github_rest_api` with `GetRepositoryAssignees` |
@@ -84,6 +86,10 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `unstar-repository-oo` | OO | Unstar a repository for the authenticated user with `Repository.unstar` |
 | `check-repository-star` | Functional | Check whether a repository is starred by the authenticated user with `CheckRepositoryStar` |
 | `check-repository-star-oo` | OO | Check whether a repository is starred by the authenticated user with `Repository.is_starred` |
+
+Both collaborator examples print the login and highest role of each collaborator across all pages. Pass `OWNER REPO`. Use an account with write, maintain or admin access. For an organization repository, the account must also belong to the organization. Set `GITHUB_TOKEN` to a fine-grained token with read access to Metadata or a classic token with the `repo` and `read:org` scopes. Treat the output as access information.
+
+The OO collaborator example checks that the repository URL matches the owner and repository names, including case. If an empty repository has a null `pushed_at`, the lookup fails. Use the functional example in that case.
 
 The `get-repository-topics` and `get-repository-topics-oo` examples list the topics on `ponylang/ponyc` without a token. They request two names per page and follow `next_page` to print one topic per line.
 
