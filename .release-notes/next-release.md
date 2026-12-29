@@ -1024,3 +1024,9 @@ You can now check whether GitHub lists an account as a collaborator. Call `Check
 
 A 204 response gives `true`. A 404 gives `false`. GitHub can also return 404 when the repository is missing or inaccessible. An account can read a public repository even if this check returns `false`. Use `GetRepositoryPermission` to check the account's access level.
 
+## List check runs for a check suite
+
+You can now list the checks in one suite with `GetCheckSuiteRuns(owner, repo, check_suite_id, creds)` or `repository.get_check_suite_runs(check_suite_id)`. If a `CheckRun` has a `check_suite_id`, use it to find other checks in the same suite.
+
+Filter by name or status. GitHub returns the latest runs by default. Pass `where filter = AllCheckRuns` to include earlier runs. Use `next_page` to fetch more checks.
+
