@@ -14,8 +14,8 @@ class val Repository
   releases and release assets. Compare refs and list, fetch or start workflows.
   List workflow runs, artifacts and Actions caches. Fetch a workflow run, job,
   artifact, check run or check suite by ID. Send events with `create_dispatch`.
-  Read topics, repository contents and the preferred README. Use `create_file`,
-  `update_file` and `delete_file` to change files.
+  Read languages, topics, repository contents and the preferred README.
+  Use `create_file`, `update_file` and `delete_file` to change files.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
   `None` when the response omits the field or its value is null. An empty
@@ -325,6 +325,14 @@ class val Repository
     `get_forks` sends it there.
     """
     _GetPaginatedRepositories(forks_url, _creds, per_page)
+
+  fun get_languages(): Promise[RepositoryLanguagesOrError] =>
+    """
+    List language names and byte counts. Use a trusted `languages_url`.
+    The request sends any token to that URL. See `GetRepositoryLanguages`
+    for access and errors.
+    """
+    GetRepositoryLanguages._get(languages_url, _creds)
 
   fun get_topics(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[String] | req.RequestError)]
