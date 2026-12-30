@@ -85,6 +85,7 @@ All notable changes to this project will be documented in this file. This projec
 - List sub-issues ([PR #343](https://github.com/ponylang/github_rest_api/pull/343))
 - Get the parent of an issue ([PR #344](https://github.com/ponylang/github_rest_api/pull/344))
 - List issues that block an issue ([PR #345](https://github.com/ponylang/github_rest_api/pull/345))
+- List issues blocked by an issue ([PR #346](https://github.com/ponylang/github_rest_api/pull/346))
 
 ### Changed
 
