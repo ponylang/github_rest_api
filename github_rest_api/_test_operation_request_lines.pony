@@ -4273,6 +4273,25 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[GitBlobSummary](
+      "operation-request-line/create-git-blob",
+      "53300",
+      "POST /repos/a%2Fb/r%20x/git/blobs HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[GitBlobSummaryOrError] =>
+        CreateGitBlob._apply_at(base, "a/b", "r x", "abc".array(), creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitBlobSummary](
+      "operation-request-line/create-git-blob-oo",
+      "53305",
+      "POST /mock/git/blobs HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[GitBlobSummaryOrError] =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.create_git_blob("abc".array())
+        else
+          Promise[GitBlobSummaryOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[GitTag](
       "operation-request-line/create-git-tag",
       "50100",

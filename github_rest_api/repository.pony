@@ -43,6 +43,8 @@ class val Repository
   Deleting a workflow artifact or Actions cache sends the ID and any
   token to an endpoint under `url`. Code that receives the repository
   can use its stored credentials to delete artifacts or caches.
+  The `create_git_blob` method sends the content and any token to
+  `url + "/git/blobs"`.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
   File writes send the path, commit message, any branch and any token
@@ -692,6 +694,15 @@ class val Repository
     """
     DeleteGitReference._send(
       _RepositoryURL.from_repository(url), git_ref, _creds)
+
+  fun create_git_blob(data: Array[U8] val): Promise[GitBlobSummaryOrError] =>
+    """
+    Store raw bytes as a Git blob. See `CreateGitBlob` for permissions,
+    visibility and errors. Use a trusted `url`. The request sends the
+    content and any token to `url + "/git/blobs"`. A query or fragment
+    in `url` causes `InvalidURL`.
+    """
+    CreateGitBlob._send(_RepositoryURL.from_repository(url), data, _creds)
 
   fun create_git_tag(
     tag_name: String,
@@ -2037,6 +2048,8 @@ primitive RepositoryJSONConverter
   Deleting a workflow artifact or Actions cache sends the ID and any
   token to an endpoint under `url`. Code that receives the repository
   can use its stored credentials to delete artifacts or caches.
+  The `create_git_blob` method sends the content and any token to
+  `url + "/git/blobs"`.
   The `create_git_tag` method sends the tag name, message, target type
   and SHA, any tagger details and any token to `url + "/git/tags"`.
   File writes send the path, commit message, any branch and any token

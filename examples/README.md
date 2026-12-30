@@ -519,6 +519,8 @@ Pass one suite ID to `get-check-suite-runs` or `get-check-suite-runs-oo`. Both e
 | `get-git-reference-oo` | OO | Look up the target of `tags/0.16.0` with `Repository.get_git_reference` |
 | `get-matching-git-references` | Functional | List branch references with `GetMatchingGitReferences` |
 | `get-matching-git-references-oo` | OO | List branch references with `Repository.get_matching_git_references` |
+| `create-git-blob` | Functional | Store a blob with `CreateGitBlob` |
+| `create-git-blob-oo` | OO | Store a blob with `Repository.create_git_blob` |
 | `create-git-tag` | Functional | Create a tag object for a commit with `CreateGitTag` |
 | `create-git-tag-oo` | OO | Create a tag object for a commit with `Repository.create_git_tag` |
 | `create-git-reference` | Functional | Create a branch with `CreateGitReference` |
@@ -535,6 +537,8 @@ The `get-git-tag`, `get-git-reference` and `get-matching-git-references` example
 The `get-git-blob` and `get-git-blob-oo` examples find `README.md` in the root directory of `ponylang/github_rest_api`. They fetch the blob by SHA and print the SHA, byte count and encoding.
 
 The `get-git-commit` and `get-git-commit-oo` examples read merge commit `3606d61` in `ponylang/ponyc`. They print the commit SHA, the root tree SHA and both parent SHAs in order, one per line.
+
+The `create-git-blob` and `create-git-blob-oo` examples store `Hello, Pony!` as a real blob and print its SHA. Use a test repository with an initial commit. The OO example can fail to read an empty repository. Set `GITHUB_TOKEN` to a token with write access to Contents. Pass `OWNER REPO create` with the exact case of the owner and repository names. The last word confirms the write. The OO example stops if the repository URL differs. Neither example creates a commit or changes a branch.
 
 The `create-git-tag` and `create-git-tag-oo` examples write a real tag object to a test repository. Set `GITHUB_TOKEN` to a token with write access to Contents. Pass `OWNER REPO NAME SHA MESSAGE create`. Use a name such as `v1`, the full 40-digit hexadecimal commit SHA and a nonempty message. Use public sample text. The command line and tag object can expose the message. The last word confirms the write. Use the exact case of the owner and repository names. The OO example stops if the repository URL differs. Each example prints the new object SHA. Neither publishes a reference.
 
