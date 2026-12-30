@@ -294,6 +294,30 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[(String, I64)] val](
+      "operation-request-line/get-repository-languages",
+      "53000",
+      "GET /repos/a%2Fb/r%20x/languages HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryLanguagesOrError]
+      =>
+        GetRepositoryLanguages._apply_at(base, "a/b", "r x", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[(String, I64)] val](
+      "operation-request-line/get-repository-languages-oo",
+      "53001",
+      "GET /custom/languages HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[RepositoryLanguagesOrError]
+      =>
+        try
+          let data = _TestRepositoryJSON("x")
+            .update("languages_url", base + "/custom/languages")
+          RepositoryJSONConverter(JSONNav(data), creds)?.get_languages()
+        else
+          Promise[RepositoryLanguagesOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[String]](
       "operation-request-line/get-repository-topics",
       "51900",

@@ -54,6 +54,8 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 |---------|-------|-------------|
 | `get-repository` | Functional | Fetch a repository by owner and name, and handle a failure by its kind |
 | `get-repository-oo` | OO | Same as `get-repository`, using `GitHub.get_repo()` |
+| `get-repository-languages` | Functional | List language byte counts with `GetRepositoryLanguages` |
+| `get-repository-languages-oo` | OO | List language byte counts with `Repository.get_languages` |
 | `get-repository-topics` | Functional | List topics with `GetRepositoryTopics` |
 | `get-repository-topics-oo` | OO | List topics with `Repository.get_topics` |
 | `set-repository-topics` | Functional | Replace all topics with one topic using `SetRepositoryTopics` |
@@ -98,6 +100,8 @@ The `get-repository-collaborators-oo` example checks that the repository URL mat
 Both `check-repository-collaborator` examples check whether GitHub lists an account as a collaborator. Pass `OWNER REPO USERNAME`. The owner of `GITHUB_TOKEN` needs push access to the repository. Set `GITHUB_TOKEN` to a fine-grained token with read access to Metadata or a classic token with the `repo` and `read:org` scopes. A 404 can mean that the account is not a collaborator. GitHub also returns 404 for missing or inaccessible repositories. The OO example checks the repository URL after lookup. Use the exact case of the owner and repository names. If an empty repository has a null `pushed_at`, use the functional example.
 
 Both `get-repository-permission` examples print the base permission and highest role for one account. Set `GITHUB_TOKEN` to a fine-grained token with read access to Metadata. Pass `OWNER REPO USERNAME`. The OO example checks the repository URL after lookup. Use the exact case of the owner and repository names. If an empty repository has a null `pushed_at`, use the functional example.
+
+The `get-repository-languages` and `get-repository-languages-oo` examples list the languages in `ponylang/github_rest_api` without a token. Each line shows a language name and the number of bytes of code in that language. The lines can appear in any order.
 
 The `get-repository-topics` and `get-repository-topics-oo` examples list the topics on `ponylang/ponyc` without a token. They request two names per page and follow `next_page` to print one topic per line.
 
