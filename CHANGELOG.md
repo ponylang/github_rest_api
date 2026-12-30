@@ -91,6 +91,7 @@ All notable changes to this project will be documented in this file. This projec
 - Get a Git commit object ([PR #350](https://github.com/ponylang/github_rest_api/pull/350))
 - Create a Git blob ([PR #351](https://github.com/ponylang/github_rest_api/pull/351))
 - Create a Git tree ([PR #352](https://github.com/ponylang/github_rest_api/pull/352))
+- Create a Git commit ([PR #353](https://github.com/ponylang/github_rest_api/pull/353))
 
 ### Changed
 
