@@ -4,7 +4,7 @@ use req = "request"
 
 type GitTreeOrError is (GitTree | req.RequestError)
   """
-  The result of fetching a Git tree.
+  The result of fetching or creating a Git tree.
   """
 
 class val GitTreeEntry
@@ -43,9 +43,10 @@ class val GitTreeEntry
 
 class val GitTree
   """
-  A Git tree listing in the order GitHub returned. For a branch,
-  `sha` can identify the commit. If GitHub omits the tree URL or
-  returns null, `url` is `None`.
+  A Git tree listing in the order GitHub returned. After `CreateGitTree`
+  succeeds, `sha` identifies the new tree. For a branch, `sha` can
+  identify the commit.
+  If GitHub omits the tree URL or returns null, `url` is `None`.
 
   If `truncated` is true, the listing is incomplete. Fetch one level
   at a time with `GetGitTree`. For each entry of kind `"tree"`, pass

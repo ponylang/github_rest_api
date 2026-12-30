@@ -4273,6 +4273,25 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[GitTree](
+      "operation-request-line/create-git-tree",
+      "53400",
+      "POST /repos/a%2Fb/r%20x/git/trees HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[GitTreeOrError] =>
+        CreateGitTree._apply_at(base, "a/b", "r x", [], creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[GitTree](
+      "operation-request-line/create-git-tree-oo",
+      "53405",
+      "POST /mock/git/trees HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[GitTreeOrError] =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base, creds)?
+          repo.create_git_tree([])
+        else
+          Promise[GitTreeOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[GitBlobSummary](
       "operation-request-line/create-git-blob",
       "53300",

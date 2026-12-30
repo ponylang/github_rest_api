@@ -219,6 +219,7 @@ actor \nodoc\ Main is TestList
     _GitReferenceTests.tests(test)
     _GitTreeTests.tests(test)
     _GitTagTests.tests(test)
+    _CreateGitTreeTests.tests(test)
     _CreateGitBlobTests.tests(test)
     _CreateGitTagTests.tests(test)
     _GitReferenceWriteTests.tests(test)
