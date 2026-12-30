@@ -43,6 +43,8 @@ class val Repository
   Deleting a workflow artifact or Actions cache sends the ID and any
   token to an endpoint under `url`. Code that receives the repository
   can use its stored credentials to delete artifacts or caches.
+  The `create_git_tree` method sends the changes, any base tree SHA and
+  any token to `url + "/git/trees"`.
   The `create_git_blob` method sends the content and any token to
   `url + "/git/blobs"`.
   The `create_git_tag` method sends the tag name, message, target type
@@ -694,6 +696,21 @@ class val Repository
     """
     DeleteGitReference._send(
       _RepositoryURL.from_repository(url), git_ref, _creds)
+
+  fun create_git_tree(
+    changes: Array[GitTreeChange] val,
+    base_tree: (String | None) = None)
+    : Promise[GitTreeOrError]
+  =>
+    """
+    Create a Git tree. Pass a base tree SHA to keep other paths.
+    See `CreateGitTree` for permissions, visibility and errors.
+    Use a trusted `url`. The request sends the changes, any base tree
+    SHA and any token to `url + "/git/trees"`. A query or fragment in
+    `url` causes `InvalidURL`.
+    """
+    CreateGitTree._send(
+      _RepositoryURL.from_repository(url), changes, _creds, base_tree)
 
   fun create_git_blob(data: Array[U8] val): Promise[GitBlobSummaryOrError] =>
     """
@@ -2048,6 +2065,8 @@ primitive RepositoryJSONConverter
   Deleting a workflow artifact or Actions cache sends the ID and any
   token to an endpoint under `url`. Code that receives the repository
   can use its stored credentials to delete artifacts or caches.
+  The `create_git_tree` method sends the changes, any base tree SHA and
+  any token to `url + "/git/trees"`.
   The `create_git_blob` method sends the content and any token to
   `url + "/git/blobs"`.
   The `create_git_tag` method sends the tag name, message, target type
