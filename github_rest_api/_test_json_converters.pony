@@ -865,6 +865,7 @@ class \nodoc\ _TestIssueJSONConverterPreservesValues is UnitTest
         let cmnts_url_val: String val = "curl_" + b
         let events_url_val: String val = "evurl_" + b
         let html_url_val: String val = "html_" + b
+        let id_val: I64 = 7358712786
         let number_val: I64 = 42
         let title_val: String val = "title_" + b
         let state_val: String val = "state_" + b
@@ -876,6 +877,7 @@ class \nodoc\ _TestIssueJSONConverterPreservesValues is UnitTest
           .update("comments_url", cmnts_url_val)
           .update("events_url", events_url_val)
           .update("html_url", html_url_val)
+          .update("id", id_val)
           .update("number", number_val)
           .update("title", title_val)
           .update("user", _TestUserJSON(b))
@@ -910,6 +912,7 @@ class \nodoc\ _TestIssueJSONConverterPreservesValues is UnitTest
             events_url_val, issue.events_url)
           h.assert_eq[String](
             html_url_val, issue.html_url)
+          h.assert_eq[I64](id_val, issue.id)
           h.assert_eq[I64](number_val, issue.number)
           h.assert_eq[String](title_val, issue.title)
           h.assert_eq[String](
@@ -1122,6 +1125,7 @@ class \nodoc\ _TestIssueJSONConverterMissingField is UnitTest
         .update("comments_url", "curl_test")
         .update("events_url", "evurl_test")
         .update("html_url", "html_test")
+        .update("id", I64(7358712786))
         .update("number", I64(42))
         .update("title", "title_test")
         .update("user", _TestUserJSON("test"))
@@ -1130,8 +1134,18 @@ class \nodoc\ _TestIssueJSONConverterMissingField is UnitTest
         .update("labels", JSONArray.push(_TestLabelJSON("test")))
     let required: Array[String] val =
       [ "url"; "repository_url"; "labels_url"; "comments_url"; "events_url"
-        "html_url"; "number"; "title"; "user"; "state"; "body"; "labels" ]
+        "html_url"; "id"; "number"; "title"; "user"; "state"; "body"; "labels" ]
     _TestRequiredFields(h, IssueJSONConverter, base, required)
+
+class \nodoc\ _TestIssueJSONConverterInvalidID is UnitTest
+  fun name(): String => "issue-json-converter/invalid-id"
+
+  fun ref apply(h: TestHelper) =>
+    let base = _IssueWriteResponse.json("https://example.com", "open")
+    let invalid: Array[(String, JSONValue)] val =
+      [ ("id", None); ("id", "7358712786"); ("id", F64(1.5))
+        ("id", true); ("id", JSONObject); ("id", JSONArray) ]
+    _TestRejectsMalformed(h, IssueJSONConverter, base, invalid)
 
 class \nodoc\ _TestIssueJSONConverterAbsentPullRequest is UnitTest
   fun name(): String =>
@@ -1150,6 +1164,7 @@ class \nodoc\ _TestIssueJSONConverterAbsentPullRequest is UnitTest
           .update("comments_url", "curl_" + b)
           .update("events_url", "evurl_" + b)
           .update("html_url", "html_" + b)
+          .update("id", I64(7358712786))
           .update("number", I64(42))
           .update("title", "title_" + b)
           .update("user", _TestUserJSON(b))

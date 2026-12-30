@@ -285,7 +285,7 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `add-issue-assignees-oo` | OO | Assign a user to an issue or pull request with `Issue.add_assignees` |
 | `remove-issue-assignees` | Functional | Remove an assignee from an issue or pull request with `RemoveIssueAssignees` |
 | `remove-issue-assignees-oo` | OO | Remove an assignee from an issue or pull request with `Issue.remove_assignees` |
-| `get-issue` | Functional | Fetch an issue by number |
+| `get-issue` | Functional | Fetch an issue with `GetIssue` and print `Issue.number` and `Issue.id` |
 | `get-issue-oo` | OO | Same as `get-issue`, chaining through `Repository.get_issue()` |
 | `get-issues` | Functional | List issues in a repository with sort, direction, and filter options |
 | `get-issues-oo` | OO | Same as `get-issues`, chaining through `Repository.get_issues()` |

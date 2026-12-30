@@ -73,6 +73,7 @@ actor \nodoc\ Main is TestList
     test(_TestPRReviewCommentJSONConverterOptionalFields)
     test(_TestIssueJSONConverterPreservesValues)
     test(_TestIssueJSONConverterMissingField)
+    test(_TestIssueJSONConverterInvalidID)
     test(_TestIssueJSONConverterAbsentPullRequest)
     test(_TestRepoJSONConverterPreservesValues)
     test(_TestRepoJSONConverterMissingField)

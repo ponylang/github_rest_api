@@ -96,7 +96,8 @@ primitive PrintIssue
   fun apply(out: OutStream, i: IssueOrError) =>
     match \exhaustive\ i
     | let issue: Issue =>
-      out.print(issue.number.string())
+      out.print("Number: " + issue.number.string())
+      out.print("ID: " + issue.id.string())
       out.print(issue.title)
       try
         out.print(issue.body as String)

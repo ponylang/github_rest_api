@@ -133,6 +133,7 @@ primitive \nodoc\ _IssueWriteResponse
       .update("comments_url", base_url + "/comments")
       .update("events_url", base_url + "/events")
       .update("html_url", base_url + "/web")
+      .update("id", I64(7358712786))
       .update("number", I64(42))
       .update("title", "server " + state)
       .update("user", _TestUserJSON("x"))
