@@ -519,6 +519,8 @@ Pass one suite ID to `get-check-suite-runs` or `get-check-suite-runs-oo`. Both e
 | `get-git-reference-oo` | OO | Look up the target of `tags/0.16.0` with `Repository.get_git_reference` |
 | `get-matching-git-references` | Functional | List branch references with `GetMatchingGitReferences` |
 | `get-matching-git-references-oo` | OO | List branch references with `Repository.get_matching_git_references` |
+| `create-git-commit` | Functional | Create a commit with `CreateGitCommit` |
+| `create-git-commit-oo` | OO | Create a commit with `Repository.create_git_commit` |
 | `create-git-tree` | Functional | Store two files in a tree with `CreateGitTree` |
 | `create-git-tree-oo` | OO | Create the same tree with `Repository.create_git_tree` |
 | `create-git-blob` | Functional | Store a blob with `CreateGitBlob` |
@@ -539,6 +541,8 @@ The `get-git-tag`, `get-git-reference` and `get-matching-git-references` example
 The `get-git-blob` and `get-git-blob-oo` examples find `README.md` in the root directory of `ponylang/github_rest_api`. They fetch the blob by SHA and print the SHA, byte count and encoding.
 
 The `get-git-commit` and `get-git-commit-oo` examples read merge commit `3606d61` in `ponylang/ponyc`. They print the commit SHA, the root tree SHA and both parent SHAs in order, one per line.
+
+The `create-git-commit` and `create-git-commit-oo` examples write a real commit and print its SHA. Use a test repository with an initial commit. Set `GITHUB_TOKEN` to a token with write access to Contents. Pass `OWNER REPO TREE_SHA PARENT_SHA create`. The final `create` confirms the write. Use the exact case of the owner and repository names. The OO example stops if the repository URL differs. For `TREE_SHA`, supply the SHA of the root tree for the complete snapshot. For `PARENT_SHA`, supply the SHA of the new commit’s parent. Use 40 hexadecimal digits for each SHA. Neither example moves a branch. Repository readers may see the commit and the identity GitHub records for your token.
 
 The `create-git-tree` and `create-git-tree-oo` examples write a real tree with only `hello.txt` and `docs/index.md`. They print the tree SHA and leave all branches unchanged. Use a test repository with an initial commit. The OO example can fail to read an empty repository. Set `GITHUB_TOKEN` to a token with write access to Contents. Pass `OWNER REPO create` with the exact case of the owner and repository names. The last word confirms the write. The OO example stops if the repository URL differs.
 

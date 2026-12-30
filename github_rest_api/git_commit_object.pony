@@ -4,7 +4,7 @@ use req = "request"
 
 type GitCommitObjectOrError is (GitCommitObject | req.RequestError)
   """
-  The result of fetching a Git commit.
+  The result of fetching or creating a Git commit.
   """
 
 class val GitCommitObject
