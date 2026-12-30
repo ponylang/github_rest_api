@@ -43,6 +43,8 @@ class val Repository
   Deleting a workflow artifact or Actions cache sends the ID and any
   token to an endpoint under `url`. Code that receives the repository
   can use its stored credentials to delete artifacts or caches.
+  The `create_git_commit` method sends the message, tree and parent
+  SHAs, any identities, signature and token to `url + "/git/commits"`.
   The `create_git_tree` method sends the changes, any base tree SHA and
   any token to `url + "/git/trees"`.
   The `create_git_blob` method sends the content and any token to
@@ -696,6 +698,32 @@ class val Repository
     """
     DeleteGitReference._send(
       _RepositoryURL.from_repository(url), git_ref, _creds)
+
+  fun create_git_commit(
+    message: String,
+    tree_sha: String,
+    parent_shas: Array[String] val,
+    author: (GitCommitIdentity | None) = None,
+    committer: (GitCommitIdentity | None) = None,
+    signature: (String | None) = None)
+    : Promise[GitCommitObjectOrError]
+  =>
+    """
+    Create a commit without moving a branch. An empty parent array
+    creates a root commit. See `CreateGitCommit` for permissions,
+    visibility, defaults and errors. Use a trusted `url`. The request
+    sends all arguments and any token to `url + "/git/commits"`.
+    A query or fragment in `url` causes `InvalidURL`.
+    """
+    CreateGitCommit._send(
+      _RepositoryURL.from_repository(url),
+      message,
+      tree_sha,
+      parent_shas,
+      _creds,
+      author,
+      committer,
+      signature)
 
   fun create_git_tree(
     changes: Array[GitTreeChange] val,
@@ -2065,6 +2093,8 @@ primitive RepositoryJSONConverter
   Deleting a workflow artifact or Actions cache sends the ID and any
   token to an endpoint under `url`. Code that receives the repository
   can use its stored credentials to delete artifacts or caches.
+  The `create_git_commit` method sends the message, tree and parent
+  SHAs, any identities, signature and token to `url + "/git/commits"`.
   The `create_git_tree` method sends the changes, any base tree SHA and
   any token to `url + "/git/trees"`.
   The `create_git_blob` method sends the content and any token to
