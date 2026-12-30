@@ -287,6 +287,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `get-sub-issues-oo` | OO | List direct sub-issues with `Issue.get_sub_issues` |
 | `get-issue-blockers` | Functional | List issues that block an issue with `GetIssueBlockers` |
 | `get-issue-blockers-oo` | OO | List issues that block an issue with `Issue.get_blockers` |
+| `get-blocked-issues` | Functional | List issues blocked by an issue with `GetBlockedIssues` |
+| `get-blocked-issues-oo` | OO | List issues blocked by an issue with `Issue.get_blocked_issues` |
 | `get-issue-comments` | Functional | List comments on an issue with pagination |
 | `get-issue-comments-oo` | OO | Same as `get-issue-comments`, chaining through `Issue.get_comments()` |
 | `create-issue-comment` | Functional | Create a comment on an issue |
@@ -306,6 +308,8 @@ The `get-parent-issue` and `get-parent-issue-oo` examples print the URL of the p
 The `get-sub-issues` and `get-sub-issues-oo` examples list the direct sub-issues of `dotnet/runtime` issue #140004 without a token. They request one item per page and follow `next_page`. Each line shows a sub-issue URL. If the parent has no sub-issues, the examples print nothing.
 
 The `get-issue-blockers` and `get-issue-blockers-oo` examples list the issues that block `corekraft/kore` issue #9384 without a token. They request five items per page and follow `next_page`. Each line shows a blocker URL. If the issue has no blockers, the examples print nothing.
+
+Without a token, the `get-blocked-issues` and `get-blocked-issues-oo` examples list the issues that `corekraft/kore` issue #9380 blocks. They request one item per page and follow `next_page`. Each line shows a blocked issue URL. If the issue blocks no issues, the examples print nothing.
 
 The issue creation and update examples change real GitHub data. Set `GITHUB_TOKEN` to a personal access token with write access. For `create-issue` and `create-issue-oo`, pass the owner, repository name, title, and body as positional arguments. For `update-issue` and `update-issue-oo`, pass the owner, repository name, issue number, and replacement title. A pull request number changes that pull request’s title.
 
