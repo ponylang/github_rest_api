@@ -87,6 +87,7 @@ All notable changes to this project will be documented in this file. This projec
 - List issues that block an issue ([PR #345](https://github.com/ponylang/github_rest_api/pull/345))
 - List issues blocked by an issue ([PR #346](https://github.com/ponylang/github_rest_api/pull/346))
 - List repository languages ([PR #347](https://github.com/ponylang/github_rest_api/pull/347))
+- Get the license file for a repository ([PR #349](https://github.com/ponylang/github_rest_api/pull/349))
 
 ### Changed
 
