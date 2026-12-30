@@ -110,7 +110,8 @@ class val Issue
   A GitHub issue. You can update it, create or list its comments, and change
   its labels and assignees. Use `get_parent_issue` to fetch its parent or
   `get_sub_issues` to list its direct children. Use `get_blockers` to list
-  the issues that block this issue.
+  the issues that block this issue. Use `get_blocked_issues` to list the
+  issues that this issue blocks.
 
   The `assignees` array lists the users GitHub returned. An empty array means
   no assignments. `None` means the response omitted the list or set it to
@@ -138,6 +139,8 @@ class val Issue
   `<repository_url>/issues/<number>/parent`.
   The `get_blockers` method sends any token to
   `<repository_url>/issues/<number>/dependencies/blocked_by`.
+  The `get_blocked_issues` method sends any token to
+  `<repository_url>/issues/<number>/dependencies/blocking`.
   The `get_sub_issues` method sends any token to
   `<repository_url>/issues/<number>/sub_issues`.
   """
@@ -259,6 +262,20 @@ class val Issue
     retains the credentials. See `GetIssueBlockers` for details.
     """
     GetIssueBlockers._get(
+      _RepositoryURL.from_repository(repository_url), number, _creds, per_page)
+
+  fun get_blocked_issues(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Issue] | req.RequestError)]
+  =>
+    """
+    List issues that this issue blocks. Use a trusted `repository_url`
+    and `number`.
+    A query or fragment in `repository_url` gives `InvalidURL`.
+    The request sends any token to the repository. Page requests send
+    the token to the corresponding `Link` targets. Each returned issue
+    retains the credentials. See `GetBlockedIssues` for details.
+    """
+    GetBlockedIssues._get(
       _RepositoryURL.from_repository(repository_url), number, _creds, per_page)
 
   fun get_sub_issues(per_page: (PerPage | None) = None)
@@ -571,6 +588,60 @@ primitive GetIssueBlockers
       Promise[(PaginatedList[Issue] | req.RequestError)] .> apply(e)
     end
 
+primitive GetBlockedIssues
+  """
+  List the issues that the supplied issue blocks. To list the issues that
+  block it, use `GetIssueBlockers` instead. Public data needs no token.
+  A fine-grained token needs read access to Issues.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    number: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Issue] | req.RequestError)]
+  =>
+    """
+    Pass the blocking issue number. An empty string, `.` or `..` for
+    `owner` or `repo` gives `InvalidURL`. Use `MakePerPage` to set the
+    page size and `next_page` to fetch more issues.
+
+    A blocked issue can belong to another repository. Use its own
+    `repository_url` and `number` to identify it. Each returned issue
+    retains the credentials. If conversion fails for any issue,
+    the promise resolves to `ConversionFailed` for the whole page.
+    A null `user` or a string in `labels` causes this error.
+    """
+    _apply_at("https://api.github.com", owner, repo, number, creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    number: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[Issue] | req.RequestError)]
+  =>
+    _get(_RepositoryURL(base_url, owner, repo), number, creds, per_page)
+
+  fun _get(
+    repository_url: (String | req.InvalidURL),
+    number: I64,
+    creds: req.Credentials,
+    per_page: (PerPage | None))
+    : Promise[(PaginatedList[Issue] | req.RequestError)]
+  =>
+    match \exhaustive\ repository_url
+    | let url: String =>
+      let target: String =
+        url + "/issues/" + number.string() + "/dependencies/blocking"
+      _GetPaginatedList[Issue](target, IssueJSONConverter, creds, per_page)
+    | let e: req.InvalidURL =>
+      Promise[(PaginatedList[Issue] | req.RequestError)] .> apply(e)
+    end
+
 primitive GetSubIssues
   """
   List the direct sub-issues of an issue. Public data needs no token.
@@ -745,6 +816,8 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
   `<repository_url>/issues/<number>/parent`.
   The `get_blockers` method sends any token to
   `<repository_url>/issues/<number>/dependencies/blocked_by`.
+  The `get_blocked_issues` method sends any token to
+  `<repository_url>/issues/<number>/dependencies/blocking`.
   The `get_sub_issues` method sends any token to
   `<repository_url>/issues/<number>/sub_issues`.
   A non-null `assignees` field must be an array of users. A malformed field
