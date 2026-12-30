@@ -5423,6 +5423,48 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val where authenticated = true))
     test(_TestOperationRequestLine[Issue](
+      "operation-request-line/add-issue-blocker",
+      "53700",
+      "POST /repos/a%2Fb/x%20y/issues/5000000000/" +
+        "dependencies/blocked_by HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        AddIssueBlocker._apply_at(
+          base_url, "a/b", "x y", 5000000000, 7358712786, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/add-issue-blocker-oo",
+      "53701",
+      "POST /custom/issues/42/dependencies/blocked_by HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        try
+          _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+            .add_blocker(7358712786)
+        else
+          Promise[IssueOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/remove-issue-blocker",
+      "53702",
+      "DELETE /repos/a%2Fb/x%20y/issues/5000000000/" +
+        "dependencies/blocked_by/7358712786 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        RemoveIssueBlocker._apply_at(
+          base_url, "a/b", "x y", 5000000000, 7358712786, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/remove-issue-blocker-oo",
+      "53703",
+      "DELETE /custom/issues/42/dependencies/blocked_by/7358712786 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        try
+          _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+            .remove_blocker(7358712786)
+        else
+          Promise[IssueOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
       "operation-request-line/add-issue-assignees",
       "49200",
       "POST /repos/a%2Fb/x%20y/issues/5000000000/assignees HTTP/1.1",
