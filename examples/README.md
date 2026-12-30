@@ -70,6 +70,8 @@ Set `GITHUB_TOKEN` to a personal access token for the `get-authenticated-user` e
 | `delete-repository-file-oo` | OO | Delete `sample.txt` with `Repository.delete_file` |
 | `get-repository-readme` | Functional | Read the preferred README with `GetRepositoryReadme` |
 | `get-repository-readme-oo` | OO | Read the preferred README with `Repository.get_readme` |
+| `get-repository-license` | Functional | Fetch the license file and metadata with `GetRepositoryLicense` |
+| `get-repository-license-oo` | OO | Fetch the license file and metadata with `Repository.get_license` |
 | `get-repository-labels` | Functional | List labels for a repository with pagination |
 | `get-repository-labels-oo` | OO | List the first page of labels for `ponylang/github_rest_api` with `Repository.get_labels` |
 | `get-repository-forks` | Functional | List forks of `ponylang/ponyc` with `GetRepositoryForks` |
@@ -108,6 +110,8 @@ The `get-repository-topics` and `get-repository-topics-oo` examples list the top
 Both `set-repository-topics` examples **replace all topics with one topic**. Use a disposable repository with an initial commit. The OO example can fail to read an empty repository. Set `GITHUB_TOKEN` to a token with write access to Administration. Pass `OWNER REPO TOPIC replace`. The final word confirms replacement. The OO example checks the repository URL after lookup. Use the exact case of the owner and repository names. Both examples print the names GitHub returns. Check the topics before you retry a failed request.
 
 The content and README examples read `ponylang/github_rest_api` without a token. The content examples list a directory on `main`. The README examples print the path, byte count and encoding of the preferred README on the default branch.
+
+The `get-repository-license` and `get-repository-license-oo` examples read the license file on the default branch of `ponylang/github_rest_api` without a token. They print the path, license key, size in bytes and content encoding.
 
 Both file creation examples **make a real commit**. Use a disposable branch in a test repository. Check that `sample.txt` does not exist at the root of the branch. The examples create that file with `First sample` and a newline.
 

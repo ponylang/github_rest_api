@@ -14,7 +14,8 @@ class val Repository
   releases and release assets. Compare refs and list, fetch or start workflows.
   List workflow runs, artifacts and Actions caches. Fetch a workflow run, job,
   artifact, check run or check suite by ID. Send events with `create_dispatch`.
-  Read languages, topics, repository contents and the preferred README.
+  Read languages, topics, repository contents, the license file and the
+  preferred README.
   Use `create_file`, `update_file` and `delete_file` to change files.
 
   `organization`, `network_count`, `subscribers_count`, and `license` are
@@ -54,8 +55,8 @@ class val Repository
   The `get_permission` and `is_collaborator` methods send the login
   and any token to endpoints under `url`.
   Use read-only credentials for inspection.
-  Content and README lookups send any supplied path, Git reference and
-  token to endpoints under `url`.
+  Content, README and license lookups send any supplied path, Git reference
+  and token to endpoints under `url`.
   """
   let _creds: req.Credentials
   let id: I64
@@ -538,6 +539,20 @@ class val Repository
       message,
       _creds,
       branch)
+
+  fun get_license(git_ref: (String | None) = None)
+    : Promise[RepositoryLicenseOrError]
+  =>
+    """
+    Fetch the license file and its metadata. The `license` field on this
+    repository contains only metadata when present. Omit `git_ref` for
+    the default branch. Use a trusted `url`. The request sends any
+    supplied ref and token to an endpoint under that URL. A query or
+    fragment in `url` gives `InvalidURL`. See `GetRepositoryLicense`
+    for access and errors.
+    """
+    GetRepositoryLicense._get(
+      _RepositoryURL.from_repository(url), _creds, git_ref)
 
   fun get_readme(git_ref: (String | None) = None)
     : Promise[RepositoryFileOrError]
