@@ -146,6 +146,9 @@ class val Issue
   `<repository_url>/issues/<number>/dependencies/blocking`.
   The `get_sub_issues` method sends any token to
   `<repository_url>/issues/<number>/sub_issues`.
+  The `add_sub_issue` method sends the child ID, `replace_parent` and any
+  token to that same URL. The `remove_sub_issue` method sends the child ID
+  and any token to `<repository_url>/issues/<number>/sub_issue`.
   """
   let _creds: req.Credentials
   let id: I64
@@ -301,6 +304,38 @@ class val Issue
     """
     GetSubIssues._get(
       _RepositoryURL.from_repository(repository_url), number, _creds, per_page)
+
+  fun add_sub_issue(sub_issue_id: I64, replace_parent: Bool = false)
+    : Promise[IssueOrError]
+  =>
+    """
+    Add a child by its `id`. Set `replace_parent` to true only to move it
+    from another parent. Use a trusted `repository_url` and `number`.
+    A query or fragment in `repository_url` gives `InvalidURL`.
+    This method sends the child ID, replacement flag and any token to the
+    repository. See `AddSubIssue` for permissions and retry guidance.
+    """
+    _SubIssueWrite(
+      _RepositoryURL.from_repository(repository_url),
+      number,
+      sub_issue_id,
+      _creds,
+      AddSubIssue,
+      replace_parent)
+
+  fun remove_sub_issue(sub_issue_id: I64): Promise[IssueOrError] =>
+    """
+    Detach a child by its `id`. Both issues remain. Use a trusted
+    `repository_url` and `number`. A query or fragment in `repository_url`
+    gives `InvalidURL`. This method sends the child ID and any token to
+    the repository. See `RemoveSubIssue` for permissions and retry guidance.
+    """
+    _SubIssueWrite(
+      _RepositoryURL.from_repository(repository_url),
+      number,
+      sub_issue_id,
+      _creds,
+      RemoveSubIssue)
 
   fun lock(reason: (IssueLockReason | None) = None)
     : Promise[req.DeletedOrError]
@@ -831,6 +866,9 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
   `<repository_url>/issues/<number>/dependencies/blocking`.
   The `get_sub_issues` method sends any token to
   `<repository_url>/issues/<number>/sub_issues`.
+  The `add_sub_issue` method sends the child ID, `replace_parent` and any
+  token to that same URL. The `remove_sub_issue` method sends the child ID
+  and any token to `<repository_url>/issues/<number>/sub_issue`.
   A non-null `assignees` field must be an array of users. A malformed field
   or user fails conversion of the issue and any page that contains it.
   """

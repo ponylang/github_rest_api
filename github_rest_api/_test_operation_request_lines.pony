@@ -5383,6 +5383,46 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val where authenticated = true))
     test(_TestOperationRequestLine[Issue](
+      "operation-request-line/add-sub-issue",
+      "53600",
+      "POST /repos/a%2Fb/x%20y/issues/5000000000/sub_issues HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        AddSubIssue._apply_at(
+          base_url, "a/b", "x y", 5000000000, 7358712786, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/add-sub-issue-oo",
+      "53601",
+      "POST /custom/issues/42/sub_issues HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        try
+          _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+            .add_sub_issue(7358712786)
+        else
+          Promise[IssueOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/remove-sub-issue",
+      "53602",
+      "DELETE /repos/a%2Fb/x%20y/issues/5000000000/sub_issue HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        RemoveSubIssue._apply_at(
+          base_url, "a/b", "x y", 5000000000, 7358712786, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/remove-sub-issue-oo",
+      "53603",
+      "DELETE /custom/issues/42/sub_issue HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        try
+          _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+            .remove_sub_issue(7358712786)
+        else
+          Promise[IssueOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
       "operation-request-line/add-issue-assignees",
       "49200",
       "POST /repos/a%2Fb/x%20y/issues/5000000000/assignees HTTP/1.1",
