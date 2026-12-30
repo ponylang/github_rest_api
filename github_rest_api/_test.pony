@@ -209,6 +209,7 @@ actor \nodoc\ Main is TestList
     _MergePullRequestTests.tests(test)
     _BranchAndTagTests.tests(test)
     _RepositoryContentTests.tests(test)
+    _RepositoryLicenseTests.tests(test)
     _RepositoryFileUpdateTests.tests(test)
     _RepositoryFileDeletionTests.tests(test)
     _CheckCollaboratorTests.tests(test)

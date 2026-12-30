@@ -4143,6 +4143,44 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[RepositoryFileOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryLicense](
+      "operation-request-line/get-repository-license",
+      "53104",
+      "GET /repos/a%2Fb/x%20y/license?ref=t%2Fx%20%23%2B%25%3F%26 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryLicenseOrError]
+      =>
+        GetRepositoryLicense._apply_at(
+          base_url, "a/b", "x y", creds, "t/x #+%?&")
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryLicense](
+      "operation-request-line/get-repository-license-oo",
+      "53105",
+      "GET /mock/license HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryLicenseOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_license()
+        else
+          Promise[RepositoryLicenseOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[RepositoryLicense](
+      "operation-request-line/get-repository-license-oo/ref",
+      "53106",
+      "GET /mock/license?ref=v1 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[RepositoryLicenseOrError]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_license("v1")
+        else
+          Promise[RepositoryLicenseOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[GitReference](
       "operation-request-line/create-git-reference",
       "49400",
