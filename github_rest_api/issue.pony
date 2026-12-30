@@ -113,6 +113,9 @@ class val Issue
   the issues that block this issue. Use `get_blocked_issues` to list the
   issues that this issue blocks.
 
+  Use `number` to look up the issue in its repository. To add this issue
+  as a sub-issue, use `id` as the value of `sub_issue_id`.
+
   The `assignees` array lists the users GitHub returned. An empty array means
   no assignments. `None` means the response omitted the list or set it to
   `null`.
@@ -145,6 +148,7 @@ class val Issue
   `<repository_url>/issues/<number>/sub_issues`.
   """
   let _creds: req.Credentials
+  let id: I64
   let number: I64
   let title: String
   let user: User
@@ -168,6 +172,7 @@ class val Issue
     comments_url': String,
     events_url': String,
     html_url': String,
+    id': I64,
     number': I64,
     title': String,
     user': User,
@@ -177,6 +182,11 @@ class val Issue
     pull_request': (IssuePullRequest | None) = None,
     assignees': (Array[User] val | None) = None)
   =>
+    """
+    Pass the numeric issue ID in `id'` and the issue number within the
+    repository in `number'`. Use named arguments to avoid swapping these
+    two `I64` values.
+    """
     _creds = creds
     url = url'
     repository_url = repository_url'
@@ -184,6 +194,7 @@ class val Issue
     comments_url = comments_url'
     events_url = events_url'
     html_url = html_url'
+    id = id'
     number = number'
     title = title'
     user = user'
@@ -828,7 +839,7 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
     creds: req.Credentials): Issue ?
   =>
     """
-    Builds an Issue from its JSON representation.
+    Builds an issue from JSON. Both `id` and `number` must be integers.
     """
     let url = json("url").as_string()?
     let repository_url =
@@ -841,6 +852,7 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
       json("events_url").as_string()?
     let html_url = json("html_url").as_string()?
 
+    let id = json("id").as_i64()?
     let number = json("number").as_i64()?
     let title = json("title").as_string()?
     let user =
@@ -887,6 +899,7 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
       comments_url,
       events_url,
       html_url,
+      id,
       number,
       title,
       user,
