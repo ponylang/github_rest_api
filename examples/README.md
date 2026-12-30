@@ -513,6 +513,8 @@ Pass one suite ID to `get-check-suite-runs` or `get-check-suite-runs-oo`. Both e
 | `get-git-tag-oo` | OO | Read the annotated tag `0.16.0` with `Repository.get_git_tag` |
 | `get-git-blob` | Functional | Read the README blob with `GetGitBlob` |
 | `get-git-blob-oo` | OO | Read the same blob with `Repository.get_git_blob` |
+| `get-git-commit` | Functional | Read a merge commit with `GetGitCommit` |
+| `get-git-commit-oo` | OO | Read the same merge with `Repository.get_git_commit` |
 | `get-git-reference` | Functional | Look up the target of `tags/0.16.0` with `GetGitReference` |
 | `get-git-reference-oo` | OO | Look up the target of `tags/0.16.0` with `Repository.get_git_reference` |
 | `get-matching-git-references` | Functional | List branch references with `GetMatchingGitReferences` |
@@ -531,6 +533,8 @@ The `get-git-tree` and `get-git-tree-oo` examples list the paths on `main` in `p
 The `get-git-tag`, `get-git-reference` and `get-matching-git-references` examples and their `-oo` versions read `ponylang/github_rest_api`. For an annotated tag, the Git reference points to a tag object. Pass that object’s SHA to `GetGitTag`. The `get-repository-tags` example prints the commit SHA.
 
 The `get-git-blob` and `get-git-blob-oo` examples find `README.md` in the root directory of `ponylang/github_rest_api`. They fetch the blob by SHA and print the SHA, byte count and encoding.
+
+The `get-git-commit` and `get-git-commit-oo` examples read merge commit `3606d61` in `ponylang/ponyc`. They print the commit SHA, the root tree SHA and both parent SHAs in order, one per line.
 
 The `create-git-tag` and `create-git-tag-oo` examples write a real tag object to a test repository. Set `GITHUB_TOKEN` to a token with write access to Contents. Pass `OWNER REPO NAME SHA MESSAGE create`. Use a name such as `v1`, the full 40-digit hexadecimal commit SHA and a nonempty message. Use public sample text. The command line and tag object can expose the message. The last word confirms the write. Use the exact case of the owner and repository names. The OO example stops if the repository URL differs. Each example prints the new object SHA. Neither publishes a reference.
 

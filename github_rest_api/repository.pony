@@ -32,8 +32,8 @@ class val Repository
   `create_commit_status` method sends the report to `statuses_url`.
   Git reference operations send reference names, any target SHA and any
   token to endpoints under `url`.
-  Annotated tag and blob lookups send the object SHA and any token to
-  endpoints under `url`.
+  Annotated tag, blob and Git commit lookups send the object SHA and
+  any token to endpoints under `url`.
   Tree lookups send the SHA or reference name and any token to an
   endpoint under `url`.
   A job rerun sends the job ID, debug logging setting and any token to
@@ -614,6 +614,15 @@ class val Repository
     URL. A query or fragment in `url` causes `InvalidURL`.
     """
     GetGitBlob._get(_RepositoryURL.from_repository(url), blob_sha, _creds)
+
+  fun get_git_commit(commit_sha: String): Promise[GitCommitObjectOrError] =>
+    """
+    Fetch a Git commit object by SHA. See `GetGitCommit` for permissions
+    and errors. Use a trusted `url`. The request sends the SHA and any
+    token to an endpoint under that URL. A query or fragment in `url`
+    causes `InvalidURL`.
+    """
+    GetGitCommit._get(_RepositoryURL.from_repository(url), commit_sha, _creds)
 
   fun get_git_reference(git_ref: String): Promise[GitReferenceOrError] =>
     """
@@ -2016,8 +2025,9 @@ primitive RepositoryJSONConverter
   sends the event name, payload and any token to `url + "/dispatches"`.
   Calling `create_commit_status` sends the report and any token to the
   expanded `statuses_url`. Git reference writes send names, any target
-  SHA and any token to endpoints under `url`. Annotated tag and blob
-  lookups send the object SHA and any token to endpoints under `url`.
+  SHA and any token to endpoints under `url`. Annotated tag, blob and
+  Git commit lookups send the object SHA and any token to endpoints
+  under `url`.
   Tree lookups send the SHA or reference name and any token to an
   endpoint under `url`.
   A job rerun sends the job ID, debug logging setting and any token to
