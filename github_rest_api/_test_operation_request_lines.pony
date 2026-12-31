@@ -5383,6 +5383,26 @@ primitive \nodoc\ _OperationRequestLineTests
         end
       } val where authenticated = true))
     test(_TestOperationRequestLine[Issue](
+      "operation-request-line/reprioritize-sub-issue",
+      "53800",
+      "PATCH /repos/a%2Fb/x%20y/issues/5000000000/sub_issues/priority HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        ReprioritizeSubIssue._apply_at(
+          base_url, "a/b", "x y", 5000000000, 7, BeforeSubIssue(8), creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
+      "operation-request-line/reprioritize-sub-issue-oo",
+      "53801",
+      "PATCH /custom/issues/42/sub_issues/priority HTTP/1.1",
+      {(base_url: String, creds: req.Credentials): Promise[IssueOrError] =>
+        try
+          _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+            .reprioritize_sub_issue(7, AfterSubIssue(8))
+        else
+          Promise[IssueOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Issue](
       "operation-request-line/add-sub-issue",
       "53600",
       "POST /repos/a%2Fb/x%20y/issues/5000000000/sub_issues HTTP/1.1",

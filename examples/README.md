@@ -297,6 +297,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `add-sub-issue-oo` | OO | Attach a child with `Issue.add_sub_issue` |
 | `remove-sub-issue` | Functional | Detach a child with `RemoveSubIssue` |
 | `remove-sub-issue-oo` | OO | Detach a child with `Issue.remove_sub_issue` |
+| `reprioritize-sub-issue` | Functional | Move a sub-issue with `ReprioritizeSubIssue` |
+| `reprioritize-sub-issue-oo` | OO | Move a sub-issue with `Issue.reprioritize_sub_issue` |
 | `get-issue-blockers` | Functional | List issues that block an issue with `GetIssueBlockers` |
 | `get-issue-blockers-oo` | OO | List issues that block an issue with `Issue.get_blockers` |
 | `add-issue-blocker` | Functional | Add a blocker with `AddIssueBlocker` |
@@ -326,6 +328,10 @@ The `get-sub-issues` and `get-sub-issues-oo` examples list the direct sub-issues
 The `add-sub-issue` and `remove-sub-issue` examples and their `-oo` variants change real issue relationships. Use two issues in a public test repository. Set `GITHUB_TOKEN` to a token with Issues write permission. Run `get-issue` for the child and copy the value labeled `ID`. Pass `OWNER REPO PARENT_NUMBER CHILD_ID` followed by `add` or `remove` to confirm the change. Use the exact case of the owner and repository names. The `-oo` variants check the parent's repository URL and number before writing.
 
 The add examples leave `replace_parent` false. The remove examples detach the child and keep both issues. Each example prints the issue URL from the response. Check the parent's sub-issues before you retry a failed request.
+
+The `reprioritize-sub-issue` and `reprioritize-sub-issue-oo` examples change the order of real sub-issues and can trigger notifications. Use a parent with two children in a public test repository. Set `GITHUB_TOKEN` to a token with Issues write permission. Run `get-issue` for each child and copy the value labeled `ID`.
+
+Pass `OWNER REPO PARENT_NUMBER CHILD_ID before SIBLING_ID move` to move the first child before the second. Substitute `after` to move it after the second. Use the exact case of the owner and repository names. The `-oo` example checks the parent's repository URL and number before writing. Both examples print the issue URL from the response. Check the order before retrying a failed request.
 
 The `get-issue-blockers` and `get-issue-blockers-oo` examples list the issues that block `corekraft/kore` issue #9384 without a token. They request five items per page and follow `next_page`. Each line shows a blocker URL. If the issue has no blockers, the examples print nothing.
 
