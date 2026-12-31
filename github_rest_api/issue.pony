@@ -140,6 +140,8 @@ class val Issue
   sends any reason you supply.
   The `get_field_values` method sends any token to
   `<repository_url>/issues/<number>/issue-field-values`.
+  The `update_field_value` method sends the field ID, value and any
+  token to the same URL.
   The `get_parent_issue` method sends any token to
   `<repository_url>/issues/<number>/parent`.
   The `get_blockers` method sends any token to
@@ -273,6 +275,22 @@ class val Issue
     """
     GetIssueFieldValues._get(
       _RepositoryURL.from_repository(repository_url), number, _creds, per_page)
+
+  fun update_field_value(field_id: I64, value: IssueFieldInput)
+    : Promise[IssueFieldValuesOrError]
+  =>
+    """
+    Set one field on this issue. Use a trusted `repository_url` and
+    `number`. This sends the field ID, value and any token to the
+    repository. A query or fragment in `repository_url` gives `InvalidURL`.
+    See `UpdateIssueFieldValue` for permissions and retry guidance.
+    """
+    UpdateIssueFieldValue._send(
+      _RepositoryURL.from_repository(repository_url),
+      number,
+      field_id,
+      value,
+      _creds)
 
   fun get_parent_issue(): Promise[IssueOrError] =>
     """
@@ -928,6 +946,8 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
   also sends any reason you supply.
   The `get_field_values` method sends any token to
   `<repository_url>/issues/<number>/issue-field-values`.
+  The `update_field_value` method sends the field ID, value and any
+  token to the same URL.
   The `get_parent_issue` method sends any token to
   `<repository_url>/issues/<number>/parent`.
   The `get_blockers` method sends any token to
