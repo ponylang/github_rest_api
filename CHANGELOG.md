@@ -97,6 +97,7 @@ All notable changes to this project will be documented in this file. This projec
 - Reprioritize a sub-issue ([PR #357](https://github.com/ponylang/github_rest_api/pull/357))
 - List issue field values ([PR #359](https://github.com/ponylang/github_rest_api/pull/359))
 - List organization issue fields ([PR #361](https://github.com/ponylang/github_rest_api/pull/361))
+- Update one issue field ([PR #362](https://github.com/ponylang/github_rest_api/pull/362))
 
 ### Changed
 
