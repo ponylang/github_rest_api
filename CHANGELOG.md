@@ -96,6 +96,7 @@ All notable changes to this project will be documented in this file. This projec
 - Add and remove issue blockers ([PR #356](https://github.com/ponylang/github_rest_api/pull/356))
 - Reprioritize a sub-issue ([PR #357](https://github.com/ponylang/github_rest_api/pull/357))
 - List issue field values ([PR #359](https://github.com/ponylang/github_rest_api/pull/359))
+- List organization issue fields ([PR #361](https://github.com/ponylang/github_rest_api/pull/361))
 
 ### Changed
 
