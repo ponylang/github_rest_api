@@ -2569,6 +2569,63 @@ primitive \nodoc\ _OperationRequestLineTests
             .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueEvent]](
+      "operation-request-line/get-issue-events",
+      "54300",
+      "GET /repos/a%2Fb/r%20x/issues/12345678901/events HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+      =>
+        GetIssueEvents._apply_at(base_url, "a/b", "r x", 12345678901, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueEvent]](
+      "operation-request-line/get-issue-events/size",
+      "54301",
+      "GET /repos/a%2Fb/r%20x/issues/12345678901/events" +
+        "?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetIssueEvents._apply_at(
+            base_url, "a/b", "r x", 12345678901, creds, size)
+        else
+          Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueEvent]](
+      "operation-request-line/get-issue-events-oo",
+      "54302",
+      "GET /custom/events HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+      =>
+        try
+          let issue = _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+          issue.get_events()
+        else
+          Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueEvent]](
+      "operation-request-line/get-issue-events-oo/size",
+      "54303",
+      "GET /custom/events?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let issue = _IssueAssigneeTests.issue(base_url + "/custom", creds)?
+          issue.get_events(size)
+        else
+          Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[IssueFieldValue]](
       "operation-request-line/get-issue-field-values",
       "53900",

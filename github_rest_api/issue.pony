@@ -126,18 +126,23 @@ class val Issue
   the entire repository, not just on this issue.
 
   If you construct an issue or convert JSON yourself, use trusted values for
-  `url`, `comments_url`, `repository_url`, `labels_url` and each item's `url`
-  in `labels`. If your credentials include a token, `update` sends it to `url`,
-  `get_comments` or `create_comment` sends it to `comments_url`, and
-  `get_labels`, `add_labels`, `set_labels`, `remove_label` or
-  `remove_all_labels` sends it to a URL from `labels_url`. Both `add_labels`
-  and `set_labels` send label names there even without a token. Calling
-  `update` or `delete` on an item in `labels` sends that token to that
-  label's `url`. Both `add_assignees` and `remove_assignees` send logins
-  and any token to a URL that starts with `repository_url`.
+  `url`, `comments_url`, `events_url`, `repository_url`, `labels_url` and each
+  item's `url` in `labels`. If your credentials include a token, `update` sends
+  it to `url`, `get_comments` or `create_comment` sends it to `comments_url`,
+  and `get_labels`, `add_labels`, `set_labels`, `remove_label` or
+  `remove_all_labels` sends it to a URL from `labels_url`. Both `add_labels` and
+  `set_labels` send label names there even without a token. Calling `update` or
+  `delete` on an item in `labels` sends that token to that label's `url`. Both
+  `add_assignees` and `remove_assignees` send logins and any token to a URL that
+  starts with `repository_url`.
   The `lock` and `unlock` methods send any token to
   `<repository_url>/issues/<number>/lock`. The `lock` method also
   sends any reason you supply.
+
+  The `get_events` method sends any token to `events_url`. If you request
+  another page, the request sends the token to the corresponding `Link`
+  target. Users in events retain the credentials.
+
   The `get_field_values` method sends any token to
   `<repository_url>/issues/<number>/issue-field-values`.
   The `update_field_value` method sends the field ID, value and any
@@ -264,6 +269,16 @@ class val Issue
     Fetches the comments on this issue as a paginated list.
     """
     GetIssueComments.by_url(comments_url, _creds)
+
+  fun get_events(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+  =>
+    """
+    List events at `events_url` with this issue's credentials. Use a
+    trusted URL. A query or fragment gives `InvalidURL`. See
+    `GetIssueEvents` for pagination and access.
+    """
+    GetIssueEvents._get(events_url, _creds, per_page)
 
   fun get_field_values(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[IssueFieldValue] | req.RequestError)]
@@ -957,6 +972,11 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
   based on `repository_url`. The `lock` and `unlock` methods send any
   token to `<repository_url>/issues/<number>/lock`. The `lock` method
   also sends any reason you supply.
+
+  The `get_events` method sends any token to `events_url`. If you request
+  another page, the request sends the token to the corresponding `Link`
+  target. Users in events retain the credentials.
+
   The `get_field_values` method sends any token to
   `<repository_url>/issues/<number>/issue-field-values`.
   The `update_field_value` method sends the field ID, value and any
