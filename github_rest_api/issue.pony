@@ -142,6 +142,9 @@ class val Issue
   `<repository_url>/issues/<number>/parent`.
   The `get_blockers` method sends any token to
   `<repository_url>/issues/<number>/dependencies/blocked_by`.
+  The `add_blocker` method sends the blocker ID and any token to that URL.
+  The `remove_blocker` method appends `/<blocker_id>` to that URL and
+  sends any token there.
   The `get_blocked_issues` method sends any token to
   `<repository_url>/issues/<number>/dependencies/blocking`.
   The `get_sub_issues` method sends any token to
@@ -277,6 +280,36 @@ class val Issue
     """
     GetIssueBlockers._get(
       _RepositoryURL.from_repository(repository_url), number, _creds, per_page)
+
+  fun add_blocker(blocker_id: I64): Promise[IssueOrError] =>
+    """
+    Add a blocker by its `id`.
+    Use a trusted `repository_url` and `number`. A query or fragment in
+    `repository_url` gives `InvalidURL`. This method sends the blocker ID
+    and any token to the repository. See `AddIssueBlocker` for permissions
+    and retry guidance.
+    """
+    _IssueBlockerWrite(
+      _RepositoryURL.from_repository(repository_url),
+      number,
+      blocker_id,
+      _creds,
+      AddIssueBlocker)
+
+  fun remove_blocker(blocker_id: I64): Promise[IssueOrError] =>
+    """
+    Remove a blocker by its `id`. Both issues remain.
+    Use a trusted `repository_url` and `number`. A query or fragment in
+    `repository_url` gives `InvalidURL`. This method sends the blocker ID
+    and any token to the repository. See `RemoveIssueBlocker` for permissions
+    and retry guidance.
+    """
+    _IssueBlockerWrite(
+      _RepositoryURL.from_repository(repository_url),
+      number,
+      blocker_id,
+      _creds,
+      RemoveIssueBlocker)
 
   fun get_blocked_issues(per_page: (PerPage | None) = None)
     : Promise[(PaginatedList[Issue] | req.RequestError)]
@@ -862,6 +895,9 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
   `<repository_url>/issues/<number>/parent`.
   The `get_blockers` method sends any token to
   `<repository_url>/issues/<number>/dependencies/blocked_by`.
+  The `add_blocker` method sends the blocker ID and any token to that URL.
+  The `remove_blocker` method appends `/<blocker_id>` to that URL and
+  sends any token there.
   The `get_blocked_issues` method sends any token to
   `<repository_url>/issues/<number>/dependencies/blocking`.
   The `get_sub_issues` method sends any token to

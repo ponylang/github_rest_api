@@ -299,6 +299,10 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `remove-sub-issue-oo` | OO | Detach a child with `Issue.remove_sub_issue` |
 | `get-issue-blockers` | Functional | List issues that block an issue with `GetIssueBlockers` |
 | `get-issue-blockers-oo` | OO | List issues that block an issue with `Issue.get_blockers` |
+| `add-issue-blocker` | Functional | Add a blocker with `AddIssueBlocker` |
+| `add-issue-blocker-oo` | OO | Add a blocker with `Issue.add_blocker` |
+| `remove-issue-blocker` | Functional | Remove a blocker with `RemoveIssueBlocker` |
+| `remove-issue-blocker-oo` | OO | Remove a blocker with `Issue.remove_blocker` |
 | `get-blocked-issues` | Functional | List issues blocked by an issue with `GetBlockedIssues` |
 | `get-blocked-issues-oo` | OO | List issues blocked by an issue with `Issue.get_blocked_issues` |
 | `get-issue-comments` | Functional | List comments on an issue with pagination |
@@ -324,6 +328,10 @@ The `add-sub-issue` and `remove-sub-issue` examples and their `-oo` variants cha
 The add examples leave `replace_parent` false. The remove examples detach the child and keep both issues. Each example prints the issue URL from the response. Check the parent's sub-issues before you retry a failed request.
 
 The `get-issue-blockers` and `get-issue-blockers-oo` examples list the issues that block `corekraft/kore` issue #9384 without a token. They request five items per page and follow `next_page`. Each line shows a blocker URL. If the issue has no blockers, the examples print nothing.
+
+The `add-issue-blocker` and `remove-issue-blocker` examples and their `-oo` variants change real issue dependencies. Adding or removing a blocker can trigger notifications. Run only one example for each change. Use two issues in a public test repository. Set `GITHUB_TOKEN` to a token with Issues write permission. Run `get-issue` for the blocking issue and copy the value labeled `ID`.
+
+Pass `OWNER REPO ISSUE_NUMBER BLOCKER_ID` followed by `add` or `remove` to confirm the change. Use the number of the blocked issue for `ISSUE_NUMBER`. Use the exact case of the owner and repository names. The `-oo` variants check the blocked issue's repository URL and number before writing. Each example prints the issue URL from the response. Check the blockers before you retry a failed request.
 
 Without a token, the `get-blocked-issues` and `get-blocked-issues-oo` examples list the issues that `corekraft/kore` issue #9380 blocks. They request one item per page and follow `next_page`. Each line shows a blocked issue URL. If the issue blocks no issues, the examples print nothing.
 
