@@ -170,6 +170,7 @@ actor \nodoc\ Main is TestList
     _IssueBlockerTests.tests(test)
     _BlockedIssueTests.tests(test)
     _SubIssueTests.tests(test)
+    _OrganizationIssueFieldTests.tests(test)
     _IssueFieldValueTests.tests(test)
     _SubIssueWriteTests.tests(test)
     _ReprioritizeSubIssueTests.tests(test)

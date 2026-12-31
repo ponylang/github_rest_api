@@ -294,6 +294,15 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[OrganizationIssueField] val](
+      "operation-request-line/get-organization-issue-fields",
+      "54000",
+      "GET /orgs/a%2Fb%20%23%25/issue-fields HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[OrganizationIssueFieldsOrError]
+      =>
+        GetOrganizationIssueFields._apply_at(base, "a/b #%", creds)
+      } val where authenticated = true))
     test(_TestOperationRequestLine[Array[(String, I64)] val](
       "operation-request-line/get-repository-languages",
       "53000",

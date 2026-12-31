@@ -57,6 +57,15 @@ class val GitHub
     """
     GetRepository(owner, repo, _creds)
 
+  fun get_org_issue_fields(org: String)
+    : Promise[OrganizationIssueFieldsOrError]
+  =>
+    """
+    List the organization's issue fields and their available options.
+    See `GetOrganizationIssueFields` for token permissions.
+    """
+    GetOrganizationIssueFields(org, _creds)
+
   fun get_org_repos(
     org: String,
     per_page: (PerPage | None) = None)
