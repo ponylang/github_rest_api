@@ -36,9 +36,16 @@ class val IssueEvent
   `event` is the name GitHub sends, such as `labeled` or `closed`.
   `user` is the account that performed the action (the `actor` in JSON).
 
-  The commit ID and URL can be `None`. The remaining fields describe
+  The commit ID and URL can be `None`. The change details describe
   label, assignment, milestone and title changes. They are `None` when
   absent or null. Other details, such as project changes, are omitted.
+
+  Repository events can include the affected `issue`. It is `None` if
+  GitHub omits the issue or returns null, as when you list events for
+  one issue. The issue retains the credentials for subsequent requests.
+  The issue can reflect later changes. Use the event details for historical
+  values. For example, a label added by this event can be absent from
+  `issue.labels` if someone has since removed it.
   """
   let id: I64
   let node_id: String
@@ -53,6 +60,7 @@ class val IssueEvent
   let assigner: (User | None)
   let milestone_title: (String | None)
   let rename: (IssueEventRename | None)
+  let issue: (Issue | None)
 
   new val create(
     id': I64,
@@ -67,7 +75,8 @@ class val IssueEvent
     assignee': (User | None) = None,
     assigner': (User | None) = None,
     milestone_title': (String | None) = None,
-    rename': (IssueEventRename | None) = None)
+    rename': (IssueEventRename | None) = None,
+    issue': (Issue | None) = None)
   =>
     """
     Use the event ID for `id'` and the account that performed the action
@@ -86,6 +95,7 @@ class val IssueEvent
     assigner = assigner'
     milestone_title = milestone_title'
     rename = rename'
+    issue = issue'
 
 primitive IssueEventLabelJSONConverter is req.JSONConverter[IssueEventLabel]
   """
@@ -109,20 +119,25 @@ primitive IssueEventRenameJSONConverter is req.JSONConverter[IssueEventRename]
 
 primitive IssueEventJSONConverter is req.JSONConverter[IssueEvent]
   """
-  Convert an event from an issue's history. Use trusted JSON. Each `User`
-  in the event retains the supplied credentials for subsequent requests.
+  Convert an issue event. Use trusted JSON. Each `User` and the optional
+  `Issue` retain the supplied credentials. See `IssueJSONConverter` for
+  the requests you can make with the issue.
   """
   fun apply(json: JSONNav, creds: req.Credentials): IssueEvent ? =>
     """
     Require an actor and both commit keys, even for null commit values.
     Preserve unfamiliar event names. Convert the change details that
-    GitHub supplies regardless of the event name.
+    GitHub supplies regardless of the event name. Skip `issue` when it
+    is absent or null. If `IssueJSONConverter` rejects a supplied issue,
+    `GetIssueEvents` and `GetRepositoryIssueEvents` return
+    `ConversionFailed` for the whole page.
     """
     let label = json("label")
     let assignee = json("assignee")
     let assigner = json("assigner")
     let milestone = json("milestone")
     let rename = json("rename")
+    let issue = json("issue")
     IssueEvent(
       json("id").as_i64()?,
       json("node_id").as_string()?,
@@ -146,6 +161,9 @@ primitive IssueEventJSONConverter is req.JSONConverter[IssueEvent]
       end,
       if not _JSONAbsentOrNull(rename) then
         IssueEventRenameJSONConverter(rename, creds)?
+      end,
+      if not _JSONAbsentOrNull(issue) then
+        IssueJSONConverter(issue, creds)?
       end)
 
 primitive GetIssueEvents
@@ -198,4 +216,52 @@ primitive GetIssueEvents
     else
       _GetPaginatedList[IssueEvent](
         url, IssueEventJSONConverter, creds, per_page)
+    end
+
+primitive GetRepositoryIssueEvents
+  """
+  List events for issues and pull requests in a repository. Public data
+  needs no token. A fine-grained token needs read access to Issues.
+  """
+  fun apply(
+    owner: String,
+    repo: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+  =>
+    """
+    Use `MakePerPage` to request a page size. Follow `next_page` to read
+    more events. An empty string, `.` or `..` for `owner` or `repo` gives
+    `InvalidURL`.
+
+    Check `IssueEvent.issue` for the affected issue or pull request.
+    GitHub permits a null actor, but `IssueEvent` requires an account.
+    A supplied issue needs an author and label objects. A null
+    actor or a malformed event gives `ConversionFailed` for the whole page.
+    """
+    _apply_at("https://api.github.com", owner, repo, creds, per_page)
+
+  fun _apply_at(
+    base_url: String,
+    owner: String,
+    repo: String,
+    creds: req.Credentials,
+    per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+  =>
+    _get(_RepositoryURL(base_url, owner, repo), creds, per_page)
+
+  fun _get(
+    repository_url: (String | req.InvalidURL),
+    creds: req.Credentials,
+    per_page: (PerPage | None))
+    : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+  =>
+    match \exhaustive\ repository_url
+    | let url: String =>
+      _GetPaginatedList[IssueEvent](
+        url + "/issues/events", IssueEventJSONConverter, creds, per_page)
+    | let e: req.InvalidURL =>
+      Promise[(PaginatedList[IssueEvent] | req.RequestError)] .> apply(e)
     end

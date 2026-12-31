@@ -324,6 +324,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `search-issues` | Functional | Search issues across repositories with pagination |
 | `get-issue-comment` | Functional | Fetch one conversation comment by ID with `GetIssueComment` |
 | `get-issue-comment-oo` | OO | Fetch one conversation comment by ID with `Repository.get_issue_comment` |
+| `get-repository-issue-events` | Functional | List recent issue events with `GetRepositoryIssueEvents` |
+| `get-repository-issue-events-oo` | OO | List recent issue events with `Repository.get_issue_events` |
 | `get-repository-issue-comments` | Functional | List recent issue and pull request comments with `GetRepositoryIssueComments` |
 | `get-repository-issue-comments-oo` | OO | List recent issue and pull request comments with `Repository.get_issue_comments` |
 | `update-issue-comment` | Functional | Replace the text of an existing comment with `UpdateIssueComment` |
@@ -334,6 +336,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 The `get-parent-issue` and `get-parent-issue-oo` examples print the URL of the parent of `dotnet/runtime` issue #140005 without a token. If the issue no longer has a parent, GitHub can return 404.
 
 The `get-organization-issue-fields` and `get-organization-issue-fields-oo` examples print each `ponylang` field ID and name followed by its choices. The output can include restricted fields. Set `GITHUB_TOKEN` to a fine-grained token with read access to Issue Fields for the organization or a classic token with `read:org`.
+
+The `get-repository-issue-events` and `get-repository-issue-events-oo` examples request the first five issue and pull request events for `ponylang/github_rest_api` without a token. They print the timestamp, login, event name and issue number. A question mark means GitHub did not supply the issue.
 
 The `get-issue-events` and `get-issue-events-oo` examples read the history of [pull request #363](https://github.com/ponylang/github_rest_api/pull/363) without a token. They request five events per page and follow `next_page`. For each label change, they print the timestamp, login, action and label name.
 
