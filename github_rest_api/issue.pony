@@ -152,6 +152,8 @@ class val Issue
   The `add_sub_issue` method sends the child ID, `replace_parent` and any
   token to that same URL. The `remove_sub_issue` method sends the child ID
   and any token to `<repository_url>/issues/<number>/sub_issue`.
+  The `reprioritize_sub_issue` method sends the child ID, position and any
+  token to `<repository_url>/issues/<number>/sub_issues/priority`.
   """
   let _creds: req.Credentials
   let id: I64
@@ -369,6 +371,24 @@ class val Issue
       sub_issue_id,
       _creds,
       RemoveSubIssue)
+
+  fun reprioritize_sub_issue(sub_issue_id: I64, position: SubIssuePosition)
+    : Promise[IssueOrError]
+  =>
+    """
+    Move a child by its `id`. Pass `BeforeSubIssue(sibling.id)` or
+    `AfterSubIssue(sibling.id)` to place it relative to another child.
+    Use a trusted `repository_url` and `number`. A query or fragment in
+    `repository_url` gives `InvalidURL`. This method sends both IDs, the
+    direction and any token to the repository. See `ReprioritizeSubIssue`
+    for permissions and retry guidance.
+    """
+    ReprioritizeSubIssue._send(
+      _RepositoryURL.from_repository(repository_url),
+      number,
+      sub_issue_id,
+      position,
+      _creds)
 
   fun lock(reason: (IssueLockReason | None) = None)
     : Promise[req.DeletedOrError]
@@ -905,6 +925,8 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
   The `add_sub_issue` method sends the child ID, `replace_parent` and any
   token to that same URL. The `remove_sub_issue` method sends the child ID
   and any token to `<repository_url>/issues/<number>/sub_issue`.
+  The `reprioritize_sub_issue` method sends the child ID, position and any
+  token to `<repository_url>/issues/<number>/sub_issues/priority`.
   A non-null `assignees` field must be an array of users. A malformed field
   or user fails conversion of the issue and any page that contains it.
   """
