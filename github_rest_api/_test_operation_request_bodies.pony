@@ -2007,6 +2007,85 @@ primitive \nodoc\ _OperationRequestBodyTests
         RemoveIssueAssignees._apply_at(
           base_url, "a/b", "x y", 7, [], creds)
       } val))
+    test(_TestOperationRequestBody[Array[IssueFieldValue] val](
+      "operation-request-body/update-issue-field-value",
+      "54102",
+      """{"issue_field_values":[{"field_id":7000000001,"value":"a\"b\nc"}]}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[IssueFieldValuesOrError]
+      =>
+        UpdateIssueFieldValue._apply_at(
+          base, "o", "r", 7, 7000000001, "a\"b\nc", creds)
+      } val))
+    test(_TestOperationRequestBody[Array[IssueFieldValue] val](
+      "operation-request-body/update-issue-field-value-oo",
+      "54103",
+      """{"issue_field_values":[{"field_id":7000000001,"value":"High"}]}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[IssueFieldValuesOrError]
+      =>
+        try
+          _IssueAssigneeTests.issue(base, creds)?
+            .update_field_value(7000000001, "High")
+        else
+          Promise[IssueFieldValuesOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[Array[IssueFieldValue] val](
+      "operation-request-body/update-issue-field-value/integer",
+      "54104",
+      """
+      {"issue_field_values":
+        [{"field_id":7000000001,"value":9007199254740993}]}
+      """,
+      {(base: String, creds: req.Credentials)
+        : Promise[IssueFieldValuesOrError]
+      =>
+        UpdateIssueFieldValue._apply_at(
+          base, "o", "r", 7, 7000000001, I64(9007199254740993), creds)
+      } val))
+    test(_TestOperationRequestBody[Array[IssueFieldValue] val](
+      "operation-request-body/update-issue-field-value/float",
+      "54105",
+      """{"issue_field_values":[{"field_id":7000000001,"value":1.25}]}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[IssueFieldValuesOrError]
+      =>
+        try
+          let value = MakeIssueFieldFloat(1.25) as IssueFieldFloat
+          _IssueAssigneeTests.issue(base, creds)?
+            .update_field_value(7000000001, value)
+        else
+          Promise[IssueFieldValuesOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[Array[IssueFieldValue] val](
+      "operation-request-body/update-issue-field-value/choices",
+      "54106",
+      """
+      {"issue_field_values":
+        [{"field_id":7000000001,"value":["a\"b","x\ny"]}]}
+      """,
+      {(base: String, creds: req.Credentials)
+        : Promise[IssueFieldValuesOrError]
+      =>
+        try
+          _IssueAssigneeTests.issue(base, creds)?
+            .update_field_value(7000000001, ["a\"b"; "x\ny"])
+        else
+          Promise[IssueFieldValuesOrError] .> apply(req.ConversionFailed)
+        end
+      } val))
+    test(_TestOperationRequestBody[Array[IssueFieldValue] val](
+      "operation-request-body/update-issue-field-value/empty",
+      "54107",
+      """{"issue_field_values":[{"field_id":7000000001,"value":[]}]}""",
+      {(base: String, creds: req.Credentials)
+        : Promise[IssueFieldValuesOrError]
+      =>
+        UpdateIssueFieldValue._apply_at(
+          base, "o", "r", 7, 7000000001, recover val Array[String] end, creds)
+      } val))
     test(_TestOperationRequestBody[Array[Label] val](
       "operation-request-body/add-issue-labels",
       "48716",

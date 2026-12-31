@@ -5509,6 +5509,30 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[IssueOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[IssueFieldValue] val](
+      "operation-request-line/update-issue-field-value",
+      "54100",
+      "POST /repos/a%2Fb/r%20x/issues/5000000000/issue-field-values HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[IssueFieldValuesOrError]
+      =>
+        UpdateIssueFieldValue._apply_at(
+          base, "a/b", "r x", 5000000000, 7000000001, "High", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[Array[IssueFieldValue] val](
+      "operation-request-line/update-issue-field-value-oo",
+      "54101",
+      "POST /custom/issues/42/issue-field-values HTTP/1.1",
+      {(base: String, creds: req.Credentials)
+        : Promise[IssueFieldValuesOrError]
+      =>
+        try
+          _IssueAssigneeTests.issue(base + "/custom", creds)?
+            .update_field_value(7000000001, "High")
+        else
+          Promise[IssueFieldValuesOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[Issue](
       "operation-request-line/add-issue-blocker",
       "53700",

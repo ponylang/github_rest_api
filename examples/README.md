@@ -291,6 +291,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `get-organization-issue-fields-oo` | OO | List issue fields and choices with `GitHub.get_org_issue_fields` |
 | `get-issue-field-values` | Functional | Read selected options with `GetIssueFieldValues` |
 | `get-issue-field-values-oo` | OO | Read selected options with `Issue.get_field_values` |
+| `update-issue-field-value` | Functional | Set one issue field with `UpdateIssueFieldValue` |
+| `update-issue-field-value-oo` | OO | Set one issue field with `Issue.update_field_value` |
 | `get-issues` | Functional | List issues in a repository with sort, direction, and filter options |
 | `get-issues-oo` | OO | Same as `get-issues`, chaining through `Repository.get_issues()` |
 | `get-parent-issue` | Functional | Fetch the parent of a sub-issue with `GetParentIssue` |
@@ -330,6 +332,19 @@ The `get-parent-issue` and `get-parent-issue-oo` examples print the URL of the p
 The `get-organization-issue-fields` and `get-organization-issue-fields-oo` examples print each `ponylang` field ID and name followed by its choices. The output can include restricted fields. Set `GITHUB_TOKEN` to a fine-grained token with read access to Issue Fields for the organization or a classic token with `read:org`.
 
 The `get-issue-field-values` and `get-issue-field-values-oo` examples read `ponylang/ponyc` issue #7755 without a token. They print each single-select option with its field name or ID. If no single-select options are available, they print nothing. They request one field per page and follow `next_page`, but GitHub can return more fields than requested.
+
+The `update-issue-field-value` and `update-issue-field-value-oo` examples change a single-select field on a real issue. GitHub sends notifications. Use an organization-owned test repository where you have push access. Set `GITHUB_TOKEN` to a token with Issues write access.
+
+Look up the field ID and option name with `GetOrganizationIssueFields(owner, creds)` for the organization that owns the test repository. If you use the `get-organization-issue-fields` example, replace `"ponylang"` with your organization and rebuild the example first. The lookup needs the separate read permission described above.
+
+Run one of the following commands. Replace the uppercase arguments and keep the final `update` to confirm the write.
+
+```sh
+build/release/update-issue-field-value OWNER REPO ISSUE_NUMBER FIELD_ID "OPTION_NAME" update
+build/release/update-issue-field-value-oo OWNER REPO ISSUE_NUMBER FIELD_ID "OPTION_NAME" update
+```
+
+Each example prints the number of field values GitHub returned. The OO example checks that the issue number and repository URL match the request before writing. Use the exact case of the owner and repository names.
 
 The `get-sub-issues` and `get-sub-issues-oo` examples list the direct sub-issues of `dotnet/runtime` issue #140004 without a token. They request one item per page and follow `next_page`. Each line shows a sub-issue URL. If the parent has no sub-issues, the examples print nothing.
 
