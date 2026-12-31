@@ -2626,6 +2626,62 @@ primitive \nodoc\ _OperationRequestLineTests
             .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueEvent]](
+      "operation-request-line/get-repository-issue-events",
+      "54400",
+      "GET /repos/a%2Fb/r%20x/issues/events HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+      =>
+        GetRepositoryIssueEvents._apply_at(base_url, "a/b", "r x", creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueEvent]](
+      "operation-request-line/get-repository-issue-events/size",
+      "54401",
+      "GET /repos/a%2Fb/r%20x/issues/events?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          GetRepositoryIssueEvents._apply_at(
+            base_url, "a/b", "r x", creds, size)
+        else
+          Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueEvent]](
+      "operation-request-line/get-repository-issue-events-oo",
+      "54402",
+      "GET /mock/issues/events HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+      =>
+        try
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_issue_events()
+        else
+          Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[PaginatedList[IssueEvent]](
+      "operation-request-line/get-repository-issue-events-oo/size",
+      "54403",
+      "GET /mock/issues/events?per_page=9 HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+      =>
+        try
+          let size = MakePerPage(9) as PerPage
+          let repo = _WorkflowDispatchTests.repo(base_url, creds)?
+          repo.get_issue_events(size)
+        else
+          Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[PaginatedList[IssueFieldValue]](
       "operation-request-line/get-issue-field-values",
       "53900",

@@ -17,6 +17,7 @@ primitive \nodoc\ _IssueEventTests
       .update("commit_url", None)
 
   fun tests(test: PonyTest) =>
+    repository_tests(test)
     test(_TestIssueEvents)
     test(_TestIssueEventInvalid)
     test(_TestIssueEventResponse("54305", 200))
@@ -101,6 +102,105 @@ primitive \nodoc\ _IssueEventTests
       =>
         GetIssueEvents._apply_at(base_url, "o", "r", 7, creds)
       } val where authenticated = true))
+
+  fun repository_tests(test: PonyTest) =>
+    test(_TestIssueEventIssue)
+    test(_TestIssueEventResponse("54405", 200 where repository = true))
+    test(_TestIssueEventResponse("54406", 404 where repository = true))
+    for (port, is_repo) in [("54407", true); ("54408", false)].values() do
+      test(_TestIssueEventResponse(
+        port, 200 where repository = is_repo, bad_issue = true))
+    end
+    test(_TestOperationRequestLine[PaginatedList[IssueEvent]](
+      "repository-issue-events/credentials",
+      "54409",
+      "GET /events HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+      =>
+        try
+          let data = _IssueEventTests.entry("node")
+            .update("issue", _IssueWriteResponse.json(base_url, "open"))
+          let item = IssueEventJSONConverter(JSONNav(data), creds)?
+          let issue = item.issue as Issue
+          issue.get_events()
+        else
+          Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+            .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
+    for (name, owner, repo) in
+      [("Owner", "", "r"); ("Repository", "o", "..")].values()
+    do
+      test(_TestInvalidPathSegmentError[PaginatedList[IssueEvent]](
+        "repository-issue-events/" + name,
+        name + " cannot be empty, \".\", or \"..\"",
+        {(creds: req.Credentials)(owner, repo)
+          : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+        =>
+          GetRepositoryIssueEvents._apply_at("https://x", owner, repo, creds)
+        } val))
+    end
+    test(_TestInvalidWriteTemplate[PaginatedList[IssueEvent]](
+      "repository-issue-events/template",
+      {(creds: req.Credentials)
+        : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+      =>
+        GetRepositoryIssueEvents._apply_at("https://bad{", "o", "r", creds)
+      } val))
+    for (label, suffix) in [("query", "?q"); ("fragment", "#f")].values() do
+      test(_TestInvalidPathSegmentError[PaginatedList[IssueEvent]](
+        "repository-issue-events/" + label,
+        "Expected a repository URL without a query or fragment",
+        {(creds: req.Credentials)(suffix)
+          : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+        =>
+          try
+            let base: String = "https://x" + suffix
+            let repo = _WorkflowDispatchTests.repo(base, creds)?
+            repo.get_issue_events()
+          else
+            Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+              .> apply(req.ConversionFailed)
+          end
+        } val))
+    end
+    test(_TestFollowsNextPage[IssueEvent](
+      "repository-issue-events/follows-next-page",
+      "54404",
+      JSONArray.push(entry("first")).print(),
+      JSONArray.push(entry("second")).print(),
+      "first",
+      "second",
+      {(item: IssueEvent): String => item.node_id } val,
+      {(base_url: String, creds: req.Credentials)
+        : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+      =>
+        GetRepositoryIssueEvents._apply_at(base_url, "o", "r", creds)
+      } val where authenticated = true))
+
+class \nodoc\ iso _TestIssueEventIssue is UnitTest
+  fun name(): String => "repository-issue-events/issue"
+
+  fun ref apply(h: TestHelper) ? =>
+    let creds = _TestDummyCredentials(h)
+    let convert = IssueEventJSONConverter
+    let base = _IssueEventTests.entry("node")
+    h.assert_true(convert(JSONNav(base), creds)?.issue is None)
+    let empty = base.update("issue", None)
+    h.assert_true(convert(JSONNav(empty), creds)?.issue is None)
+    let data = _IssueWriteResponse.json("https://x", "open")
+    let full = base.update("issue", data)
+    let item = convert(JSONNav(full), creds)?
+    let issue = item.issue as Issue
+    h.assert_eq[I64](7358712786, issue.id)
+    h.assert_eq[I64](42, issue.number)
+    h.assert_eq[String]("server open", issue.title)
+    _TestRejectsMalformed(
+      h,
+      convert,
+      base,
+      [("issue", false); ("issue", data.update("number", "42"))])
 
 class \nodoc\ iso _TestIssueEvents is UnitTest
   fun name(): String => "issue-events/fields"
@@ -188,27 +288,46 @@ class \nodoc\ iso _TestIssueEventResponse is UnitTest
   let _port: String
   let _status: U16
   let _malformed: Bool
+  let _repository: Bool
+  let _bad_issue: Bool
 
-  new iso create(port: String, status: U16, malformed: Bool = false) =>
+  new iso create(
+    port: String,
+    status: U16,
+    malformed: Bool = false,
+    repository: Bool = false,
+    bad_issue: Bool = false)
+  =>
     _port = port
     _status = status
     _malformed = malformed
+    _repository = repository
+    _bad_issue = bad_issue
 
   fun name(): String =>
-    "issue-events/" + _status.string() +
-      if _malformed then "/malformed" else "" end
+    let prefix = if _repository then "repository-" else "" end
+    let suffix =
+      if _bad_issue then "/bad-issue"
+      elseif _malformed then "/malformed"
+      else ""
+      end
+    prefix + "issue-events/" + _status.string() + suffix
 
   fun ref apply(h: TestHelper) ? =>
     let sslctx = _TestSSLContext(h)?
     let creds =
       req.Credentials(TCPConnectAuth(h.env.root) where ssl_ctx' = sslctx)
     let url = _TestURL(_TestHost(), _port, "")
-    let issue = _IssueAssigneeTests.issue(url, creds)?
+    let source: (Issue | Repository) =
+      if _repository then _WorkflowDispatchTests.repo(url, creds)?
+      else _IssueAssigneeTests.issue(url, creds)?
+      end
+    let path = if _repository then "/mock/issues/events" else "/events" end
+    let bad_issue = _bad_issue
     let status = _status
-    let malformed = _malformed
+    let malformed = _malformed or bad_issue
     let responder: _Responder =
       {(request: String): String =>
-        let path = "/events"
         if not request.at("GET " + path + " HTTP/1.1\r\n") then
           return "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"
         end
@@ -218,7 +337,11 @@ class \nodoc\ iso _TestIssueEventResponse is UnitTest
         let body: String val =
           if malformed then
             let item = _IssueEventTests.entry("node")
-            JSONArray.push(item).push(item.update("actor", None)).print()
+            let broken =
+              if bad_issue then item.update("issue", JSONObject)
+              else item.update("actor", None)
+              end
+            JSONArray.push(item).push(broken).print()
           else
             "[]"
           end
@@ -233,24 +356,28 @@ class \nodoc\ iso _TestIssueEventResponse is UnitTest
         sslctx,
         responder,
         {()(h, status, malformed) =>
-          issue.get_events()
-            .next[None](
-              {(result: (PaginatedList[IssueEvent] | req.RequestError))
+          let events =
+            match \exhaustive\ source
+            | let issue: Issue => issue.get_events()
+            | let repo: Repository => repo.get_issue_events()
+            end
+          events.next[None](
+            {(result: (PaginatedList[IssueEvent] | req.RequestError))
+            =>
+              match result
+              | let page: PaginatedList[IssueEvent]
+                if (status == 200) and not malformed
               =>
-                match result
-                | let page: PaginatedList[IssueEvent]
-                  if (status == 200) and not malformed
-                =>
-                  h.assert_eq[USize](0, page.results.size())
-                  h.assert_true(page.next_page() is None)
-                | req.ConversionFailed if malformed => None
-                | let e: req.UnexpectedStatus if status == 404 =>
-                  _TestAssertRequestError(
-                    h, req.UnexpectedStatus(404, "oops"), e)
-                | let e: req.RequestError => h.fail(e.message())
-                else h.fail("expected a request error")
-                end
-                h.complete(true)
-              })
+                h.assert_eq[USize](0, page.results.size())
+                h.assert_true(page.next_page() is None)
+              | req.ConversionFailed if malformed => None
+              | let e: req.UnexpectedStatus if status == 404 =>
+                _TestAssertRequestError(
+                  h, req.UnexpectedStatus(404, "oops"), e)
+              | let e: req.RequestError => h.fail(e.message())
+              else h.fail("expected a request error")
+              end
+              h.complete(true)
+            })
         } val)
     h.dispose_when_done(listener)

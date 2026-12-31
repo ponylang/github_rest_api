@@ -141,7 +141,7 @@ class val Issue
 
   The `get_events` method sends any token to `events_url`. If you request
   another page, the request sends the token to the corresponding `Link`
-  target. Users in events retain the credentials.
+  target. Users and any issue in an event retain the credentials.
 
   The `get_field_values` method sends any token to
   `<repository_url>/issues/<number>/issue-field-values`.
@@ -975,7 +975,7 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
 
   The `get_events` method sends any token to `events_url`. If you request
   another page, the request sends the token to the corresponding `Link`
-  target. Users in events retain the credentials.
+  target. Users and any issue in an event retain the credentials.
 
   The `get_field_values` method sends any token to
   `<repository_url>/issues/<number>/issue-field-values`.

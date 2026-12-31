@@ -58,6 +58,10 @@ class val Repository
   The `set_topics` method sends topic names and any token to an endpoint
   under `url`. Code that receives the repository can use its credentials
   to replace or clear all topics.
+  The `get_issue_events` method sends any token to `url + "/issues/events"`.
+  If you request another page, the request sends the token to the
+  corresponding `Link` target. Users and any issue in an event
+  retain the credentials.
   The `get_permission` and `is_collaborator` methods send the login
   and any token to endpoints under `url`.
   Use read-only credentials for inspection.
@@ -1067,6 +1071,17 @@ class val Repository
     | let e: ut.URITemplateParseError =>
       Promise[IssueCommentOrError] .> apply(req.InvalidURL(e.message))
     end
+
+  fun get_issue_events(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[IssueEvent] | req.RequestError)]
+  =>
+    """
+    List events for this repository's issues and pull requests. Use a
+    trusted `url`. A query or fragment gives `InvalidURL`. See
+    `GetRepositoryIssueEvents` for access, pagination and errors.
+    """
+    GetRepositoryIssueEvents._get(
+      _RepositoryURL.from_repository(url), _creds, per_page)
 
   fun get_issue_comments(
     sort: (SortByCreated | SortByUpdated) = SortByCreated,
@@ -2108,6 +2123,10 @@ primitive RepositoryJSONConverter
   The `set_topics` method sends topic names and any token to an endpoint
   under `url`. Code that receives the repository can use its credentials
   to replace or clear all topics.
+  The `get_issue_events` method sends any token to `url + "/issues/events"`.
+  If you request another page, the request sends the token to the
+  corresponding `Link` target. Users and any issue in an event
+  retain the credentials.
   The `get_permission` and `is_collaborator` methods send the login
   and any token to endpoints under `url`.
   Use read-only credentials for inspection.
