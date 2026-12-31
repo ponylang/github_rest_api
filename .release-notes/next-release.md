@@ -1249,3 +1249,17 @@ let pending = issue.delete_field_value(field_id)
 
 Both calls return a promise for `Deleted` or a request error. GitHub returns 404 if the field has no value on this issue. The promise then resolves to `UnexpectedStatus`. Check the current value before retrying a failed request. A retry can delete a newer assignment.
 
+## List events for an issue
+
+You can now see who changed an issue or pull request and when. For example, you can check when a bot added or removed a label.
+
+```pony
+// With a repository and issue number
+GetIssueEvents("ponylang", "github_rest_api", 363, creds)
+
+// With an Issue for the same pull request
+issue.get_events()
+```
+
+Each page contains `IssueEvent` values. Follow `next_page` to read the rest of the history.
+
