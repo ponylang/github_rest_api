@@ -1212,3 +1212,19 @@ let pending = github.get_org_issue_fields("ponylang")
 
 Both calls return a promise for an array of `OrganizationIssueField` objects or a request error. If the field list or an options array contains a `null` entry, the promise resolves to `ConversionFailed`. A fine-grained token needs read access to Issue Fields for the organization. A classic token needs `read:org`.
 
+## Update one issue field
+
+Use `UpdateIssueFieldValue` to set one field without replacing the other assignments. For example, to set Priority to High, pass the numeric field ID and the option name. You can look up both with `GetOrganizationIssueFields`.
+
+```pony
+let pending = UpdateIssueFieldValue(owner, repo, number, priority_id, "High", creds)
+```
+
+If you have the issue, use its `update_field_value` method.
+
+```pony
+let pending = issue.update_field_value(priority_id, "High")
+```
+
+Both calls return a promise for the current array of `IssueFieldValue` objects or a request error. Check the issue before retrying a failed call. GitHub can apply the change even if the response fails to convert.
+
