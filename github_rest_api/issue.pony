@@ -138,6 +138,8 @@ class val Issue
   The `lock` and `unlock` methods send any token to
   `<repository_url>/issues/<number>/lock`. The `lock` method also
   sends any reason you supply.
+  The `get_field_values` method sends any token to
+  `<repository_url>/issues/<number>/issue-field-values`.
   The `get_parent_issue` method sends any token to
   `<repository_url>/issues/<number>/parent`.
   The `get_blockers` method sends any token to
@@ -258,6 +260,19 @@ class val Issue
     Fetches the comments on this issue as a paginated list.
     """
     GetIssueComments.by_url(comments_url, _creds)
+
+  fun get_field_values(per_page: (PerPage | None) = None)
+    : Promise[(PaginatedList[IssueFieldValue] | req.RequestError)]
+  =>
+    """
+    List the values assigned to this issue's fields. Use a trusted
+    `repository_url` and `number`. A query or fragment in `repository_url`
+    gives `InvalidURL`. This method sends any token to the repository.
+    Page requests send the token to the corresponding `Link` targets.
+    See `GetIssueFieldValues` for pagination and conversion limits.
+    """
+    GetIssueFieldValues._get(
+      _RepositoryURL.from_repository(repository_url), number, _creds, per_page)
 
   fun get_parent_issue(): Promise[IssueOrError] =>
     """
@@ -911,6 +926,8 @@ primitive IssueJSONConverter is req.JSONConverter[Issue]
   based on `repository_url`. The `lock` and `unlock` methods send any
   token to `<repository_url>/issues/<number>/lock`. The `lock` method
   also sends any reason you supply.
+  The `get_field_values` method sends any token to
+  `<repository_url>/issues/<number>/issue-field-values`.
   The `get_parent_issue` method sends any token to
   `<repository_url>/issues/<number>/parent`.
   The `get_blockers` method sends any token to
