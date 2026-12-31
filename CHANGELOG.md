@@ -99,6 +99,7 @@ All notable changes to this project will be documented in this file. This projec
 - List organization issue fields ([PR #361](https://github.com/ponylang/github_rest_api/pull/361))
 - Update one issue field ([PR #362](https://github.com/ponylang/github_rest_api/pull/362))
 - Delete one issue field value ([PR #363](https://github.com/ponylang/github_rest_api/pull/363))
+- List events for an issue ([PR #364](https://github.com/ponylang/github_rest_api/pull/364))
 
 ### Changed
 
