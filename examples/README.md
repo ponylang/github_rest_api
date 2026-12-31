@@ -287,6 +287,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `remove-issue-assignees-oo` | OO | Remove an assignee from an issue or pull request with `Issue.remove_assignees` |
 | `get-issue` | Functional | Fetch an issue with `GetIssue` and print `Issue.number` and `Issue.id` |
 | `get-issue-oo` | OO | Same as `get-issue`, chaining through `Repository.get_issue()` |
+| `get-issue-field-values` | Functional | Read selected options with `GetIssueFieldValues` |
+| `get-issue-field-values-oo` | OO | Read selected options with `Issue.get_field_values` |
 | `get-issues` | Functional | List issues in a repository with sort, direction, and filter options |
 | `get-issues-oo` | OO | Same as `get-issues`, chaining through `Repository.get_issues()` |
 | `get-parent-issue` | Functional | Fetch the parent of a sub-issue with `GetParentIssue` |
@@ -322,6 +324,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `delete-issue-comment-oo` | OO | Permanently delete a comment with `IssueComment.delete` |
 
 The `get-parent-issue` and `get-parent-issue-oo` examples print the URL of the parent of `dotnet/runtime` issue #140005 without a token. If the issue no longer has a parent, GitHub can return 404.
+
+The `get-issue-field-values` and `get-issue-field-values-oo` examples read `ponylang/ponyc` issue #7755 without a token. They print each single-select option with its field name or ID. If no single-select options are available, they print nothing. They request one field per page and follow `next_page`, but GitHub can return more fields than requested.
 
 The `get-sub-issues` and `get-sub-issues-oo` examples list the direct sub-issues of `dotnet/runtime` issue #140004 without a token. They request one item per page and follow `next_page`. Each line shows a sub-issue URL. If the parent has no sub-issues, the examples print nothing.
 
