@@ -5533,6 +5533,29 @@ primitive \nodoc\ _OperationRequestLineTests
           Promise[IssueFieldValuesOrError] .> apply(req.ConversionFailed)
         end
       } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-issue-field-value",
+      "54200",
+      "DELETE /repos/a%2Fb/x%20y/issues/5000000000/" +
+        "issue-field-values/7000000001 HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[req.DeletedOrError] =>
+        DeleteIssueFieldValue._apply_at(
+          base, "a/b", "x y", 5000000000, 7000000001, creds)
+      } val where authenticated = true))
+    test(_TestOperationRequestLine[req.Deleted](
+      "operation-request-line/delete-issue-field-value-oo",
+      "54201",
+      "DELETE /custom/issues/6000000000/issue-field-values/7000000001 HTTP/1.1",
+      {(base: String, creds: req.Credentials): Promise[req.DeletedOrError] =>
+        try
+          let data = _IssueWriteResponse.json(base + "/custom", "open")
+            .update("number", I64(6000000000))
+          IssueJSONConverter(JSONNav(data), creds)?
+            .delete_field_value(7000000001)
+        else
+          Promise[req.DeletedOrError] .> apply(req.ConversionFailed)
+        end
+      } val where authenticated = true))
     test(_TestOperationRequestLine[Issue](
       "operation-request-line/add-issue-blocker",
       "53700",

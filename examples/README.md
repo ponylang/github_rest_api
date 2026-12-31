@@ -293,6 +293,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `get-issue-field-values-oo` | OO | Read selected options with `Issue.get_field_values` |
 | `update-issue-field-value` | Functional | Set one issue field with `UpdateIssueFieldValue` |
 | `update-issue-field-value-oo` | OO | Set one issue field with `Issue.update_field_value` |
+| `delete-issue-field-value` | Functional | Clear one field on an issue with `DeleteIssueFieldValue` |
+| `delete-issue-field-value-oo` | OO | Clear one field on an issue with `Issue.delete_field_value` |
 | `get-issues` | Functional | List issues in a repository with sort, direction, and filter options |
 | `get-issues-oo` | OO | Same as `get-issues`, chaining through `Repository.get_issues()` |
 | `get-parent-issue` | Functional | Fetch the parent of a sub-issue with `GetParentIssue` |
@@ -345,6 +347,17 @@ build/release/update-issue-field-value-oo OWNER REPO ISSUE_NUMBER FIELD_ID "OPTI
 ```
 
 Each example prints the number of field values GitHub returned. The OO example checks that the issue number and repository URL match the request before writing. Use the exact case of the owner and repository names.
+
+The `delete-issue-field-value` and `delete-issue-field-value-oo` examples clear one field on a real issue. GitHub sends notifications. Use a test repository where you have push access. Set `GITHUB_TOKEN` to a token with Issues write access. Check the current value with `GetIssueFieldValues` for the target issue. Use `IssueFieldValue.issue_field_id` for `FIELD_ID`. Use positive decimal numbers without leading zeros for `ISSUE_NUMBER` and `FIELD_ID`.
+
+Run one command. Replace the uppercase arguments and keep the final `delete` to confirm the deletion. The OO example checks the exact case of the owner and repository names and the issue number before writing.
+
+```sh
+build/release/delete-issue-field-value OWNER REPO ISSUE_NUMBER FIELD_ID delete
+build/release/delete-issue-field-value-oo OWNER REPO ISSUE_NUMBER FIELD_ID delete
+```
+
+Both examples print a confirmation on success. Check the current value before retrying a failed command. A retry can remove a newer value.
 
 The `get-sub-issues` and `get-sub-issues-oo` examples list the direct sub-issues of `dotnet/runtime` issue #140004 without a token. They request one item per page and follow `next_page`. Each line shows a sub-issue URL. If the parent has no sub-issues, the examples print nothing.
 
