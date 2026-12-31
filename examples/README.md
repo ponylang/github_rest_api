@@ -289,6 +289,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 | `get-issue-oo` | OO | Same as `get-issue`, chaining through `Repository.get_issue()` |
 | `get-organization-issue-fields` | Functional | List issue fields and choices with `GetOrganizationIssueFields` |
 | `get-organization-issue-fields-oo` | OO | List issue fields and choices with `GitHub.get_org_issue_fields` |
+| `get-issue-events` | Functional | Show label changes with `GetIssueEvents` |
+| `get-issue-events-oo` | OO | Show label changes with `Issue.get_events` |
 | `get-issue-field-values` | Functional | Read selected options with `GetIssueFieldValues` |
 | `get-issue-field-values-oo` | OO | Read selected options with `Issue.get_field_values` |
 | `update-issue-field-value` | Functional | Set one issue field with `UpdateIssueFieldValue` |
@@ -332,6 +334,8 @@ Both examples send a real `repository_dispatch` event without a client payload. 
 The `get-parent-issue` and `get-parent-issue-oo` examples print the URL of the parent of `dotnet/runtime` issue #140005 without a token. If the issue no longer has a parent, GitHub can return 404.
 
 The `get-organization-issue-fields` and `get-organization-issue-fields-oo` examples print each `ponylang` field ID and name followed by its choices. The output can include restricted fields. Set `GITHUB_TOKEN` to a fine-grained token with read access to Issue Fields for the organization or a classic token with `read:org`.
+
+The `get-issue-events` and `get-issue-events-oo` examples read the history of [pull request #363](https://github.com/ponylang/github_rest_api/pull/363) without a token. They request five events per page and follow `next_page`. For each label change, they print the timestamp, login, action and label name.
 
 The `get-issue-field-values` and `get-issue-field-values-oo` examples read `ponylang/ponyc` issue #7755 without a token. They print each single-select option with its field name or ID. If no single-select options are available, they print nothing. They request one field per page and follow `next_page`, but GitHub can return more fields than requested.
 
